@@ -1,0 +1,1502 @@
+// Vorcyc.Mathematics.Extensions.Cuda
+// Embedded PTX. The NVIDIA driver JITs this image; the package does not ship cudart, cuFFT, or cuBLAS.
+// .target sm_75 is a virtual architecture. sm_70+ is required for shfl.sync and atom.add.f32.
+// Reduction kernels are launched with a block of 256 threads (8 warps).
+
+.version 7.4
+.target sm_75
+.address_size 64
+
+.visible .entry scale_f32(
+    .param .u64 src,
+    .param .u64 dst,
+    .param .f32 factor,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %src, %dst, %addr, %off;
+    .reg .f32 %factor, %v;
+
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.f32 %factor, [factor];
+    ld.param.u32 %n, [n];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %src, %off;
+    ld.global.f32 %v, [%addr];
+    mul.f32 %v, %v, %factor;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %v;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry mul_f32(
+    .param .u64 a,
+    .param .u64 b,
+    .param .u64 dst,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %a, %b, %dst, %addr, %off;
+    .reg .f32 %av, %bv, %v;
+
+    ld.param.u64 %a, [a];
+    ld.param.u64 %b, [b];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %a, %off;
+    ld.global.f32 %av, [%addr];
+    add.u64 %addr, %b, %off;
+    ld.global.f32 %bv, [%addr];
+    mul.f32 %v, %av, %bv;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %v;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry complex_mul(
+    .param .u64 aRe,
+    .param .u64 aIm,
+    .param .u64 bRe,
+    .param .u64 bIm,
+    .param .u64 dRe,
+    .param .u64 dIm,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %aRe, %aIm, %bRe, %bIm, %dRe, %dIm, %addr, %off;
+    .reg .f32 %ar, %ai, %br, %bi, %pr, %pi, %tmp;
+
+    ld.param.u64 %aRe, [aRe];
+    ld.param.u64 %aIm, [aIm];
+    ld.param.u64 %bRe, [bRe];
+    ld.param.u64 %bIm, [bIm];
+    ld.param.u64 %dRe, [dRe];
+    ld.param.u64 %dIm, [dIm];
+    ld.param.u32 %n, [n];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %aRe, %off;
+    ld.global.f32 %ar, [%addr];
+    add.u64 %addr, %aIm, %off;
+    ld.global.f32 %ai, [%addr];
+    add.u64 %addr, %bRe, %off;
+    ld.global.f32 %br, [%addr];
+    add.u64 %addr, %bIm, %off;
+    ld.global.f32 %bi, [%addr];
+    mul.f32 %pr, %ar, %br;
+    mul.f32 %tmp, %ai, %bi;
+    sub.f32 %pr, %pr, %tmp;
+    mul.f32 %pi, %ar, %bi;
+    mul.f32 %tmp, %ai, %br;
+    add.f32 %pi, %pi, %tmp;
+    add.u64 %addr, %dRe, %off;
+    st.global.f32 [%addr], %pr;
+    add.u64 %addr, %dIm, %off;
+    st.global.f32 [%addr], %pi;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry complex_mul_real(
+    .param .u64 re,
+    .param .u64 im,
+    .param .u64 mask,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %re, %im, %mask, %addr, %off;
+    .reg .f32 %rv, %iv, %mv;
+
+    ld.param.u64 %re, [re];
+    ld.param.u64 %im, [im];
+    ld.param.u64 %mask, [mask];
+    ld.param.u32 %n, [n];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %mask, %off;
+    ld.global.f32 %mv, [%addr];
+    add.u64 %addr, %re, %off;
+    ld.global.f32 %rv, [%addr];
+    mul.f32 %rv, %rv, %mv;
+    st.global.f32 [%addr], %rv;
+    add.u64 %addr, %im, %off;
+    ld.global.f32 %iv, [%addr];
+    mul.f32 %iv, %iv, %mv;
+    st.global.f32 [%addr], %iv;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry magnitude(
+    .param .u64 re,
+    .param .u64 im,
+    .param .u64 dst,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %re, %im, %dst, %addr, %off;
+    .reg .f32 %rv, %iv, %m;
+
+    ld.param.u64 %re, [re];
+    ld.param.u64 %im, [im];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %re, %off;
+    ld.global.f32 %rv, [%addr];
+    add.u64 %addr, %im, %off;
+    ld.global.f32 %iv, [%addr];
+    mul.f32 %m, %rv, %rv;
+    fma.rn.f32 %m, %iv, %iv, %m;
+    sqrt.rn.f32 %m, %m;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %m;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry log_floor(
+    .param .u64 src,
+    .param .u64 dst,
+    .param .f32 floor,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %src, %dst, %addr, %off;
+    .reg .f32 %floor, %ln2, %v;
+
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.f32 %floor, [floor];
+    ld.param.u32 %n, [n];
+    mov.f32 %ln2, 0f3F317218;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %src, %off;
+    ld.global.f32 %v, [%addr];
+    max.f32 %v, %v, %floor;
+    lg2.approx.f32 %v, %v;
+    mul.f32 %v, %v, %ln2;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %v;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry sin_f32(
+    .param .u64 src,
+    .param .u64 dst,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %src, %dst, %addr, %off;
+    .reg .f32 %twoPi, %negTwoPi, %x, %q, %s;
+
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    mov.f32 %twoPi, 0f40C90FDB;
+    mov.f32 %negTwoPi, 0fC0C90FDB;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %src, %off;
+    ld.global.f32 %x, [%addr];
+    div.rn.f32 %q, %x, %twoPi;
+    cvt.rni.f32.f32 %q, %q;
+    fma.rn.f32 %x, %q, %negTwoPi, %x;
+    sin.approx.f32 %s, %x;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %s;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry cos_f32(
+    .param .u64 src,
+    .param .u64 dst,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %src, %dst, %addr, %off;
+    .reg .f32 %twoPi, %negTwoPi, %x, %q, %c;
+
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    mov.f32 %twoPi, 0f40C90FDB;
+    mov.f32 %negTwoPi, 0fC0C90FDB;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %src, %off;
+    ld.global.f32 %x, [%addr];
+    div.rn.f32 %q, %x, %twoPi;
+    cvt.rni.f32.f32 %q, %q;
+    fma.rn.f32 %x, %q, %negTwoPi, %x;
+    cos.approx.f32 %c, %x;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %c;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry polar_f32(
+    .param .u64 mag,
+    .param .u64 phase,
+    .param .u64 re,
+    .param .u64 im,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %mag, %phase, %re, %im, %addr, %off;
+    .reg .f32 %twoPi, %negTwoPi, %m, %x, %q, %s, %c;
+
+    ld.param.u64 %mag, [mag];
+    ld.param.u64 %phase, [phase];
+    ld.param.u64 %re, [re];
+    ld.param.u64 %im, [im];
+    ld.param.u32 %n, [n];
+    mov.f32 %twoPi, 0f40C90FDB;
+    mov.f32 %negTwoPi, 0fC0C90FDB;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %mag, %off;
+    ld.global.f32 %m, [%addr];
+    add.u64 %addr, %phase, %off;
+    ld.global.f32 %x, [%addr];
+    div.rn.f32 %q, %x, %twoPi;
+    cvt.rni.f32.f32 %q, %q;
+    fma.rn.f32 %x, %q, %negTwoPi, %x;
+    sin.approx.f32 %s, %x;
+    cos.approx.f32 %c, %x;
+    mul.f32 %c, %m, %c;
+    mul.f32 %s, %m, %s;
+    add.u64 %addr, %re, %off;
+    st.global.f32 [%addr], %c;
+    add.u64 %addr, %im, %off;
+    st.global.f32 [%addr], %s;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry atan2_f32(
+    .param .u64 y,
+    .param .u64 x,
+    .param .u64 dst,
+    .param .u32 n)
+{
+    .reg .pred %p, %pax, %pay, %pzero, %swap, %xneg, %yneg;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx, %xb, %yb, %sign;
+    .reg .b64 %y, %x, %dst, %addr, %off;
+    .reg .f32 %yv, %xv, %ax, %ay, %num, %den, %z, %z2, %poly, %ang, %comp;
+    .reg .f32 %zero, %a1, %a3, %a5, %a7, %a9, %a11, %halfPi, %pi;
+
+    ld.param.u64 %y, [y];
+    ld.param.u64 %x, [x];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    mov.f32 %zero, 0f00000000;
+    mov.f32 %a1, 0f3F7FFE82;
+    mov.f32 %a3, 0fBEAA4DA0;
+    mov.f32 %a5, 0f3E463042;
+    mov.f32 %a7, 0fBDEE745B;
+    mov.f32 %a9, 0f3D57AB02;
+    mov.f32 %a11, 0fBC400A47;
+    mov.f32 %halfPi, 0f3FC90FDB;
+    mov.f32 %pi, 0f40490FDB;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %y, %off;
+    ld.global.f32 %yv, [%addr];
+    add.u64 %addr, %x, %off;
+    ld.global.f32 %xv, [%addr];
+    abs.f32 %ax, %xv;
+    abs.f32 %ay, %yv;
+    mov.b32 %xb, %xv;
+    mov.b32 %yb, %yv;
+    and.b32 %sign, %xb, 0x80000000;
+    setp.ne.u32 %xneg, %sign, 0;
+    and.b32 %sign, %yb, 0x80000000;
+    setp.ne.u32 %yneg, %sign, 0;
+    setp.eq.f32 %pax, %ax, %zero;
+    setp.eq.f32 %pay, %ay, %zero;
+    and.pred %pzero, %pax, %pay;
+    @%pzero bra zeros;
+    setp.gt.f32 %swap, %ay, %ax;
+    selp.f32 %num, %ax, %ay, %swap;
+    selp.f32 %den, %ay, %ax, %swap;
+    div.rn.f32 %z, %num, %den;
+    mul.f32 %z2, %z, %z;
+    mov.f32 %poly, %a11;
+    fma.rn.f32 %poly, %poly, %z2, %a9;
+    fma.rn.f32 %poly, %poly, %z2, %a7;
+    fma.rn.f32 %poly, %poly, %z2, %a5;
+    fma.rn.f32 %poly, %poly, %z2, %a3;
+    fma.rn.f32 %poly, %poly, %z2, %a1;
+    mul.f32 %ang, %z, %poly;
+    sub.f32 %comp, %halfPi, %ang;
+    selp.f32 %ang, %comp, %ang, %swap;
+    @%xneg sub.f32 %ang, %pi, %ang;
+    @%yneg neg.f32 %ang, %ang;
+    bra store;
+zeros:
+    mov.f32 %ang, %zero;
+    @%xneg mov.f32 %ang, %pi;
+    @%yneg neg.f32 %ang, %ang;
+store:
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %ang;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry reduce_f32(
+    .param .u64 src,
+    .param .u64 partial,
+    .param .u32 n,
+    .param .u32 trips,
+    .param .u32 mode)
+{
+    .reg .pred %in, %isMax, %notMax, %doSum, %doMax, %p, %leader;
+    .reg .b32 %k, %i, %gid, %n, %trips, %mode, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b32 %lane, %wib, %warp, %bits, %obits;
+    .reg .b64 %src, %partial, %addr, %off;
+    .reg .f32 %acc, %v, %other;
+
+    ld.param.u64 %src, [src];
+    ld.param.u64 %partial, [partial];
+    ld.param.u32 %n, [n];
+    ld.param.u32 %trips, [trips];
+    ld.param.u32 %mode, [mode];
+    setp.eq.u32 %isMax, %mode, 1;
+    not.pred %notMax, %isMax;
+    mov.f32 %acc, 0f00000000;
+    @%isMax mov.f32 %acc, 0fFF800000;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %gid, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+    mov.u32 %k, 0;
+
+loop:
+    setp.ge.u32 %p, %k, %trips;
+    @%p bra reduced;
+    mad.lo.u32 %i, %k, %stride, %gid;
+    setp.lt.u32 %in, %i, %n;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %src, %off;
+    @%in ld.global.f32 %v, [%addr];
+    and.pred %doSum, %in, %notMax;
+    and.pred %doMax, %in, %isMax;
+    @%doSum add.f32 %acc, %acc, %v;
+    @%doMax max.f32 %acc, %acc, %v;
+    add.u32 %k, %k, 1;
+    bra loop;
+
+reduced:
+    mov.b32 %bits, %acc;
+    shfl.sync.bfly.b32 %obits, %bits, 0x10, 0x1f, 0xffffffff;
+    mov.b32 %other, %obits;
+    @%isMax max.f32 %acc, %acc, %other;
+    @%notMax add.f32 %acc, %acc, %other;
+    mov.b32 %bits, %acc;
+    shfl.sync.bfly.b32 %obits, %bits, 0x8, 0x1f, 0xffffffff;
+    mov.b32 %other, %obits;
+    @%isMax max.f32 %acc, %acc, %other;
+    @%notMax add.f32 %acc, %acc, %other;
+    mov.b32 %bits, %acc;
+    shfl.sync.bfly.b32 %obits, %bits, 0x4, 0x1f, 0xffffffff;
+    mov.b32 %other, %obits;
+    @%isMax max.f32 %acc, %acc, %other;
+    @%notMax add.f32 %acc, %acc, %other;
+    mov.b32 %bits, %acc;
+    shfl.sync.bfly.b32 %obits, %bits, 0x2, 0x1f, 0xffffffff;
+    mov.b32 %other, %obits;
+    @%isMax max.f32 %acc, %acc, %other;
+    @%notMax add.f32 %acc, %acc, %other;
+    mov.b32 %bits, %acc;
+    shfl.sync.bfly.b32 %obits, %bits, 0x1, 0x1f, 0xffffffff;
+    mov.b32 %other, %obits;
+    @%isMax max.f32 %acc, %acc, %other;
+    @%notMax add.f32 %acc, %acc, %other;
+
+    mov.u32 %lane, %laneid;
+    setp.eq.u32 %leader, %lane, 0;
+    @!%leader bra done;
+    shr.u32 %wib, %tx, 5;
+    mad.lo.u32 %warp, %bx, 8, %wib;
+    mul.wide.u32 %off, %warp, 4;
+    add.u64 %addr, %partial, %off;
+    st.global.f32 [%addr], %acc;
+done:
+    ret;
+}
+
+.visible .entry serial_f32(
+    .param .u64 src,
+    .param .u64 dst,
+    .param .u32 n,
+    .param .u32 mode)
+{
+    .reg .pred %p, %isMax;
+    .reg .b32 %tx, %i, %n, %mode;
+    .reg .b64 %src, %dst, %addr, %off;
+    .reg .f32 %acc, %v;
+
+    mov.u32 %tx, %tid.x;
+    setp.ne.u32 %p, %tx, 0;
+    @%p bra done;
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    ld.param.u32 %mode, [mode];
+    setp.eq.u32 %isMax, %mode, 1;
+    mov.f32 %acc, 0f00000000;
+    @%isMax mov.f32 %acc, 0fFF800000;
+    mov.u32 %i, 0;
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra store;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %src, %off;
+    ld.global.f32 %v, [%addr];
+    @%isMax max.f32 %acc, %acc, %v;
+    @!%isMax add.f32 %acc, %acc, %v;
+    add.u32 %i, %i, 1;
+    bra loop;
+store:
+    st.global.f32 [%dst], %acc;
+done:
+    ret;
+}
+
+.visible .entry reduce_count(
+    .param .u64 src,
+    .param .u64 partial,
+    .param .f32 threshold,
+    .param .u32 n,
+    .param .u32 trips)
+{
+    .reg .pred %in, %gt, %take, %p, %leader;
+    .reg .b32 %k, %i, %gid, %n, %trips, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b32 %lane, %wib, %warp, %acc, %other, %bit;
+    .reg .b64 %src, %partial, %addr, %off;
+    .reg .f32 %threshold, %v;
+
+    ld.param.u64 %src, [src];
+    ld.param.u64 %partial, [partial];
+    ld.param.f32 %threshold, [threshold];
+    ld.param.u32 %n, [n];
+    ld.param.u32 %trips, [trips];
+    mov.u32 %acc, 0;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %gid, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+    mov.u32 %k, 0;
+
+loop:
+    setp.ge.u32 %p, %k, %trips;
+    @%p bra reduced;
+    mad.lo.u32 %i, %k, %stride, %gid;
+    setp.lt.u32 %in, %i, %n;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %src, %off;
+    mov.f32 %v, 0f00000000;
+    @%in ld.global.f32 %v, [%addr];
+    setp.gt.f32 %gt, %v, %threshold;
+    and.pred %take, %gt, %in;
+    selp.u32 %bit, 1, 0, %take;
+    add.u32 %acc, %acc, %bit;
+    add.u32 %k, %k, 1;
+    bra loop;
+
+reduced:
+    shfl.sync.bfly.b32 %other, %acc, 0x10, 0x1f, 0xffffffff;
+    add.u32 %acc, %acc, %other;
+    shfl.sync.bfly.b32 %other, %acc, 0x8, 0x1f, 0xffffffff;
+    add.u32 %acc, %acc, %other;
+    shfl.sync.bfly.b32 %other, %acc, 0x4, 0x1f, 0xffffffff;
+    add.u32 %acc, %acc, %other;
+    shfl.sync.bfly.b32 %other, %acc, 0x2, 0x1f, 0xffffffff;
+    add.u32 %acc, %acc, %other;
+    shfl.sync.bfly.b32 %other, %acc, 0x1, 0x1f, 0xffffffff;
+    add.u32 %acc, %acc, %other;
+    mov.u32 %lane, %laneid;
+    setp.eq.u32 %leader, %lane, 0;
+    @!%leader bra done;
+    shr.u32 %wib, %tx, 5;
+    mad.lo.u32 %warp, %bx, 8, %wib;
+    mul.wide.u32 %off, %warp, 4;
+    add.u64 %addr, %partial, %off;
+    st.global.u32 [%addr], %acc;
+done:
+    ret;
+}
+
+.visible .entry serial_u32(
+    .param .u64 src,
+    .param .u64 dst,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %tx, %i, %n, %acc, %v;
+    .reg .b64 %src, %dst, %addr, %off;
+
+    mov.u32 %tx, %tid.x;
+    setp.ne.u32 %p, %tx, 0;
+    @%p bra done;
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    mov.u32 %acc, 0;
+    mov.u32 %i, 0;
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra store;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %src, %off;
+    ld.global.u32 %v, [%addr];
+    add.u32 %acc, %acc, %v;
+    add.u32 %i, %i, 1;
+    bra loop;
+store:
+    st.global.u32 [%dst], %acc;
+done:
+    ret;
+}
+
+.visible .entry bitreverse(
+    .param .u64 srcRe,
+    .param .u64 srcIm,
+    .param .u64 dstRe,
+    .param .u64 dstIm,
+    .param .u32 n,
+    .param .u32 nMask,
+    .param .u32 logn,
+    .param .u32 shift,
+    .param .u32 count)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %nMask, %logn, %shift, %count, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b32 %col, %row, %rev, %dstIndex;
+    .reg .b64 %srcRe, %srcIm, %dstRe, %dstIm, %addr, %off, %doff;
+    .reg .f32 %rv, %iv;
+
+    ld.param.u64 %srcRe, [srcRe];
+    ld.param.u64 %srcIm, [srcIm];
+    ld.param.u64 %dstRe, [dstRe];
+    ld.param.u64 %dstIm, [dstIm];
+    ld.param.u32 %n, [n];
+    ld.param.u32 %nMask, [nMask];
+    ld.param.u32 %logn, [logn];
+    ld.param.u32 %shift, [shift];
+    ld.param.u32 %count, [count];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %count;
+    @%p bra done;
+    and.b32 %col, %i, %nMask;
+    shr.u32 %row, %i, %logn;
+    brev.b32 %rev, %col;
+    shr.u32 %rev, %rev, %shift;
+    mad.lo.u32 %dstIndex, %row, %n, %rev;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %srcRe, %off;
+    ld.global.f32 %rv, [%addr];
+    add.u64 %addr, %srcIm, %off;
+    ld.global.f32 %iv, [%addr];
+    mul.wide.u32 %doff, %dstIndex, 4;
+    add.u64 %addr, %dstRe, %doff;
+    st.global.f32 [%addr], %rv;
+    add.u64 %addr, %dstIm, %doff;
+    st.global.f32 [%addr], %iv;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry fft_stage(
+    .param .u64 re,
+    .param .u64 im,
+    .param .u64 twRe,
+    .param .u64 twIm,
+    .param .u32 n,
+    .param .u32 step,
+    .param .u32 logStep,
+    .param .u32 logHalf,
+    .param .u32 halfMask,
+    .param .u32 stepMask,
+    .param .u32 count)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %step, %logStep, %logHalf, %halfMask, %stepMask, %count;
+    .reg .b32 %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b32 %row, %local, %bfly, %group, %jump, %base, %pair, %match;
+    .reg .b64 %re, %im, %twRe, %twIm, %addr, %off;
+    .reg .f32 %ar, %ai, %br, %bi, %wr, %wi, %pr, %pi, %tmp, %sr, %si, %dr, %di;
+
+    ld.param.u64 %re, [re];
+    ld.param.u64 %im, [im];
+    ld.param.u64 %twRe, [twRe];
+    ld.param.u64 %twIm, [twIm];
+    ld.param.u32 %n, [n];
+    ld.param.u32 %step, [step];
+    ld.param.u32 %logStep, [logStep];
+    ld.param.u32 %logHalf, [logHalf];
+    ld.param.u32 %halfMask, [halfMask];
+    ld.param.u32 %stepMask, [stepMask];
+    ld.param.u32 %count, [count];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %count;
+    @%p bra done;
+    shr.u32 %row, %i, %logHalf;
+    and.b32 %local, %i, %halfMask;
+    shr.u32 %bfly, %local, %logStep;
+    and.b32 %group, %local, %stepMask;
+    shl.b32 %jump, %step, 1;
+    mul.lo.u32 %base, %row, %n;
+    mad.lo.u32 %pair, %bfly, %jump, %group;
+    add.u32 %pair, %pair, %base;
+    add.u32 %match, %pair, %step;
+
+    mul.wide.u32 %off, %group, 4;
+    add.u64 %addr, %twRe, %off;
+    ld.global.f32 %wr, [%addr];
+    add.u64 %addr, %twIm, %off;
+    ld.global.f32 %wi, [%addr];
+
+    mul.wide.u32 %off, %pair, 4;
+    add.u64 %addr, %re, %off;
+    ld.global.f32 %ar, [%addr];
+    add.u64 %addr, %im, %off;
+    ld.global.f32 %ai, [%addr];
+    mul.wide.u32 %off, %match, 4;
+    add.u64 %addr, %re, %off;
+    ld.global.f32 %br, [%addr];
+    add.u64 %addr, %im, %off;
+    ld.global.f32 %bi, [%addr];
+
+    mul.f32 %pr, %wr, %br;
+    mul.f32 %tmp, %wi, %bi;
+    sub.f32 %pr, %pr, %tmp;
+    mul.f32 %pi, %wr, %bi;
+    mul.f32 %tmp, %wi, %br;
+    add.f32 %pi, %pi, %tmp;
+    add.f32 %sr, %ar, %pr;
+    add.f32 %si, %ai, %pi;
+    sub.f32 %dr, %ar, %pr;
+    sub.f32 %di, %ai, %pi;
+
+    mul.wide.u32 %off, %pair, 4;
+    add.u64 %addr, %re, %off;
+    st.global.f32 [%addr], %sr;
+    add.u64 %addr, %im, %off;
+    st.global.f32 [%addr], %si;
+    mul.wide.u32 %off, %match, 4;
+    add.u64 %addr, %re, %off;
+    st.global.f32 [%addr], %dr;
+    add.u64 %addr, %im, %off;
+    st.global.f32 [%addr], %di;
+
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry hermitian_expand(
+    .param .u64 srcRe,
+    .param .u64 srcIm,
+    .param .u64 dstRe,
+    .param .u64 dstIm,
+    .param .u32 n,
+    .param .u32 nMask,
+    .param .u32 logn,
+    .param .u32 specStride,
+    .param .u32 count)
+{
+    .reg .pred %p, %low, %high, %dc, %ny, %kill;
+    .reg .b32 %i, %n, %nMask, %logn, %specStride, %count, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b32 %row, %k, %half, %mirror, %srcK, %srcIndex;
+    .reg .b64 %srcRe, %srcIm, %dstRe, %dstIm, %addr, %off;
+    .reg .f32 %rv, %iv, %zero;
+
+    ld.param.u64 %srcRe, [srcRe];
+    ld.param.u64 %srcIm, [srcIm];
+    ld.param.u64 %dstRe, [dstRe];
+    ld.param.u64 %dstIm, [dstIm];
+    ld.param.u32 %n, [n];
+    ld.param.u32 %nMask, [nMask];
+    ld.param.u32 %logn, [logn];
+    ld.param.u32 %specStride, [specStride];
+    ld.param.u32 %count, [count];
+    mov.f32 %zero, 0f00000000;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+    shr.u32 %half, %n, 1;
+
+loop:
+    setp.ge.u32 %p, %i, %count;
+    @%p bra done;
+    shr.u32 %row, %i, %logn;
+    and.b32 %k, %i, %nMask;
+    setp.le.u32 %low, %k, %half;
+    sub.u32 %mirror, %n, %k;
+    selp.b32 %srcK, %k, %mirror, %low;
+    mad.lo.u32 %srcIndex, %row, %specStride, %srcK;
+    mul.wide.u32 %off, %srcIndex, 4;
+    add.u64 %addr, %srcRe, %off;
+    ld.global.f32 %rv, [%addr];
+    add.u64 %addr, %srcIm, %off;
+    ld.global.f32 %iv, [%addr];
+    not.pred %high, %low;
+    @%high neg.f32 %iv, %iv;
+    setp.eq.u32 %dc, %k, 0;
+    setp.eq.u32 %ny, %k, %half;
+    or.pred %kill, %dc, %ny;
+    @%kill mov.f32 %iv, %zero;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %dstRe, %off;
+    st.global.f32 [%addr], %rv;
+    add.u64 %addr, %dstIm, %off;
+    st.global.f32 [%addr], %iv;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry pack_onesided(
+    .param .u64 srcRe,
+    .param .u64 srcIm,
+    .param .u64 dstRe,
+    .param .u64 dstIm,
+    .param .u32 n,
+    .param .u32 half,
+    .param .u32 specStride,
+    .param .u32 count)
+{
+    .reg .pred %p, %dc, %ny, %kill;
+    .reg .b32 %i, %n, %half, %specStride, %count, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b32 %row, %k, %srcIndex;
+    .reg .b64 %srcRe, %srcIm, %dstRe, %dstIm, %addr, %off;
+    .reg .f32 %rv, %iv, %zero;
+
+    ld.param.u64 %srcRe, [srcRe];
+    ld.param.u64 %srcIm, [srcIm];
+    ld.param.u64 %dstRe, [dstRe];
+    ld.param.u64 %dstIm, [dstIm];
+    ld.param.u32 %n, [n];
+    ld.param.u32 %half, [half];
+    ld.param.u32 %specStride, [specStride];
+    ld.param.u32 %count, [count];
+    mov.f32 %zero, 0f00000000;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %count;
+    @%p bra done;
+    div.u32 %row, %i, %specStride;
+    rem.u32 %k, %i, %specStride;
+    mad.lo.u32 %srcIndex, %row, %n, %k;
+    mul.wide.u32 %off, %srcIndex, 4;
+    add.u64 %addr, %srcRe, %off;
+    ld.global.f32 %rv, [%addr];
+    add.u64 %addr, %srcIm, %off;
+    ld.global.f32 %iv, [%addr];
+    setp.eq.u32 %dc, %k, 0;
+    setp.eq.u32 %ny, %k, %half;
+    or.pred %kill, %dc, %ny;
+    @%kill mov.f32 %iv, %zero;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %dstRe, %off;
+    st.global.f32 [%addr], %rv;
+    add.u64 %addr, %dstIm, %off;
+    st.global.f32 [%addr], %iv;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry unfold(
+    .param .u64 input,
+    .param .u64 window,
+    .param .u64 frames,
+    .param .u32 frameLength,
+    .param .u32 hop,
+    .param .u32 total)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %frameLength, %hop, %total, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b32 %frame, %s, %inIndex;
+    .reg .b64 %input, %window, %frames, %addr, %off;
+    .reg .f32 %v, %w;
+
+    ld.param.u64 %input, [input];
+    ld.param.u64 %window, [window];
+    ld.param.u64 %frames, [frames];
+    ld.param.u32 %frameLength, [frameLength];
+    ld.param.u32 %hop, [hop];
+    ld.param.u32 %total, [total];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %total;
+    @%p bra done;
+    div.u32 %frame, %i, %frameLength;
+    rem.u32 %s, %i, %frameLength;
+    mad.lo.u32 %inIndex, %frame, %hop, %s;
+    mul.wide.u32 %off, %inIndex, 4;
+    add.u64 %addr, %input, %off;
+    ld.global.f32 %v, [%addr];
+    mul.wide.u32 %off, %s, 4;
+    add.u64 %addr, %window, %off;
+    ld.global.f32 %w, [%addr];
+    mul.f32 %v, %v, %w;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %frames, %off;
+    st.global.f32 [%addr], %v;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry overlap_add(
+    .param .u64 frames,
+    .param .u64 output,
+    .param .u32 frameLength,
+    .param .u32 hop,
+    .param .u32 total)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %frameLength, %hop, %total, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b32 %frame, %s, %outIndex;
+    .reg .b64 %frames, %output, %addr, %off;
+    .reg .f32 %v, %old;
+
+    ld.param.u64 %frames, [frames];
+    ld.param.u64 %output, [output];
+    ld.param.u32 %frameLength, [frameLength];
+    ld.param.u32 %hop, [hop];
+    ld.param.u32 %total, [total];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %total;
+    @%p bra done;
+    div.u32 %frame, %i, %frameLength;
+    rem.u32 %s, %i, %frameLength;
+    mad.lo.u32 %outIndex, %frame, %hop, %s;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %frames, %off;
+    ld.global.f32 %v, [%addr];
+    mul.wide.u32 %off, %outIndex, 4;
+    add.u64 %addr, %output, %off;
+    atom.global.add.f32 %old, [%addr], %v;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry random_phase(
+    .param .u64 dst,
+    .param .u32 n,
+    .param .u32 seed)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %seed, %stride, %tx, %bdx, %bx, %gdx, %h, %t;
+    .reg .b64 %dst, %addr, %off;
+    .reg .f32 %u, %twoPi;
+
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    ld.param.u32 %seed, [seed];
+    mov.f32 %twoPi, 0f40C90FDB;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.lo.u32 %h, %i, 2654435769;
+    add.u32 %h, %h, %seed;
+    shl.b32 %t, %h, 13;
+    xor.b32 %h, %h, %t;
+    shr.u32 %t, %h, 17;
+    xor.b32 %h, %h, %t;
+    shl.b32 %t, %h, 5;
+    xor.b32 %h, %h, %t;
+    shr.u32 %h, %h, 9;
+    cvt.rn.f32.u32 %u, %h;
+    mul.f32 %u, %u, 0f34000000;
+    mul.f32 %u, %u, %twoPi;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %u;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry sum_columns(
+    .param .u64 src,
+    .param .u64 dst,
+    .param .u32 columns,
+    .param .u32 rows)
+{
+    .reg .pred %p, %rowDone;
+    .reg .b32 %i, %columns, %rows, %stride, %tx, %bdx, %bx, %gdx, %r, %idx;
+    .reg .b64 %src, %dst, %addr, %off;
+    .reg .f32 %acc, %v;
+
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %columns, [columns];
+    ld.param.u32 %rows, [rows];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %columns;
+    @%p bra done;
+    mov.f32 %acc, 0f00000000;
+    mov.u32 %r, 0;
+nextrow:
+    setp.ge.u32 %rowDone, %r, %rows;
+    @%rowDone bra store;
+    mad.lo.u32 %idx, %r, %columns, %i;
+    mul.wide.u32 %off, %idx, 4;
+    add.u64 %addr, %src, %off;
+    ld.global.f32 %v, [%addr];
+    add.f32 %acc, %acc, %v;
+    add.u32 %r, %r, 1;
+    bra nextrow;
+store:
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %acc;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry power_f32(
+    .param .u64 re,
+    .param .u64 im,
+    .param .u64 dst,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %re, %im, %dst, %addr, %off;
+    .reg .f32 %rv, %iv;
+
+    ld.param.u64 %re, [re];
+    ld.param.u64 %im, [im];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %re, %off;
+    ld.global.f32 %rv, [%addr];
+    add.u64 %addr, %im, %off;
+    ld.global.f32 %iv, [%addr];
+    mul.f32 %rv, %rv, %rv;
+    fma.rn.f32 %rv, %iv, %iv, %rv;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %rv;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry sqrt_f32(
+    .param .u64 src,
+    .param .u64 dst,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %src, %dst, %addr, %off;
+    .reg .f32 %v;
+
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %src, %off;
+    ld.global.f32 %v, [%addr];
+    sqrt.rn.f32 %v, %v;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %v;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry apply_window(
+    .param .u64 frames,
+    .param .u64 window,
+    .param .u32 frameLength,
+    .param .u32 total)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %frameLength, %total, %stride, %tx, %bdx, %bx, %gdx, %s;
+    .reg .b64 %frames, %window, %addr, %off;
+    .reg .f32 %v, %w;
+
+    ld.param.u64 %frames, [frames];
+    ld.param.u64 %window, [window];
+    ld.param.u32 %frameLength, [frameLength];
+    ld.param.u32 %total, [total];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %total;
+    @%p bra done;
+    rem.u32 %s, %i, %frameLength;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %frames, %off;
+    ld.global.f32 %v, [%addr];
+    mul.wide.u32 %off, %s, 4;
+    add.u64 %addr, %window, %off;
+    ld.global.f32 %w, [%addr];
+    mul.f32 %v, %v, %w;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %frames, %off;
+    st.global.f32 [%addr], %v;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry reverse_f32(
+    .param .u64 src,
+    .param .u64 dst,
+    .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx, %j;
+    .reg .b64 %src, %dst, %addr, %off;
+    .reg .f32 %v;
+
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    sub.u32 %j, %n, 1;
+    sub.u32 %j, %j, %i;
+    mul.wide.u32 %off, %j, 4;
+    add.u64 %addr, %src, %off;
+    ld.global.f32 %v, [%addr];
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %v;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry welch_scale(
+    .param .u64 src,
+    .param .u64 dst,
+    .param .u32 n,
+    .param .f32 factor)
+{
+    .reg .pred %p, %dc, %ny, %end;
+    .reg .b32 %i, %n, %last, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %src, %dst, %addr, %off;
+    .reg .f32 %factor, %half, %v;
+
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    ld.param.f32 %factor, [factor];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+    mov.f32 %half, 0f3F000000;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %src, %off;
+    ld.global.f32 %v, [%addr];
+    mul.f32 %v, %v, %factor;
+    setp.eq.u32 %dc, %i, 0;
+    @%dc mul.f32 %v, %v, %half;
+    sub.u32 %last, %n, 1;
+    setp.eq.u32 %ny, %i, %last;
+    setp.ne.u32 %end, %n, 1;
+    and.pred %ny, %ny, %end;
+    @%ny mul.f32 %v, %v, %half;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %v;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry hilbert_mask(
+    .param .u64 re,
+    .param .u64 im,
+    .param .u32 n)
+{
+    .reg .pred %p, %low, %high, %pos;
+    .reg .b32 %i, %n, %half, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %re, %im, %addr, %off;
+    .reg .f32 %rv, %iv, %two, %zero;
+
+    ld.param.u64 %re, [re];
+    ld.param.u64 %im, [im];
+    ld.param.u32 %n, [n];
+    mov.f32 %two, 0f40000000;
+    mov.f32 %zero, 0f00000000;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+    shr.u32 %half, %n, 1;
+
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %re, %off;
+    ld.global.f32 %rv, [%addr];
+    add.u64 %addr, %im, %off;
+    ld.global.f32 %iv, [%addr];
+    setp.gt.u32 %pos, %i, 0;
+    setp.lt.u32 %low, %i, %half;
+    and.pred %low, %low, %pos;
+    setp.gt.u32 %high, %i, %half;
+    @%low mul.f32 %rv, %rv, %two;
+    @%low mul.f32 %iv, %iv, %two;
+    @%high mov.f32 %rv, %zero;
+    @%high mov.f32 %iv, %zero;
+    add.u64 %addr, %re, %off;
+    st.global.f32 [%addr], %rv;
+    add.u64 %addr, %im, %off;
+    st.global.f32 [%addr], %iv;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry istft_normalize(
+    .param .u64 data,
+    .param .u64 windowSum,
+    .param .u32 length,
+    .param .u32 windowSize,
+    .param .u32 hop,
+    .param .f32 gain,
+    .param .u32 perfect)
+{
+    .reg .pred %p, %use, %left, %hasWin, %geEnd, %ltLim, %inRight, %big, %longer, %geOff, %ltEnd, %center;
+    .reg .b32 %i, %length, %windowSize, %hop, %perfect, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b32 %offset, %end, %rightLimit, %j, %rem, %k;
+    .reg .b64 %data, %windowSum, %addr, %off;
+    .reg .f32 %gain, %v, %w, %abs, %eps;
+
+    ld.param.u64 %data, [data];
+    ld.param.u64 %windowSum, [windowSum];
+    ld.param.u32 %length, [length];
+    ld.param.u32 %windowSize, [windowSize];
+    ld.param.u32 %hop, [hop];
+    ld.param.f32 %gain, [gain];
+    ld.param.u32 %perfect, [perfect];
+    mov.f32 %eps, 0f0DA24260;
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+
+loop:
+    setp.ge.u32 %p, %i, %length;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %data, %off;
+    ld.global.f32 %v, [%addr];
+    mul.f32 %v, %v, %gain;
+
+    setp.ne.u32 %use, %perfect, 0;
+    mov.u32 %offset, 0;
+    mov.u32 %end, 0;
+    mov.u32 %rightLimit, 0;
+    @%use sub.u32 %offset, %windowSize, %hop;
+
+    setp.lt.u32 %left, %i, %offset;
+    and.pred %left, %left, %use;
+    @%left mul.wide.u32 %off, %i, 4;
+    @%left add.u64 %addr, %windowSum, %off;
+    @%left ld.global.f32 %w, [%addr];
+    @%left abs.f32 %abs, %w;
+    setp.eq.u32 %big, 0, 1;
+    @%left setp.gt.f32 %big, %abs, %eps;
+    @%big div.rn.f32 %v, %v, %w;
+
+    setp.ge.u32 %hasWin, %length, %windowSize;
+    and.pred %hasWin, %hasWin, %use;
+    @%hasWin sub.u32 %end, %length, %windowSize;
+    @%hasWin sub.u32 %rightLimit, %length, %hop;
+    setp.ge.u32 %geEnd, %i, %end;
+    setp.lt.u32 %ltLim, %i, %rightLimit;
+    and.pred %inRight, %hasWin, %geEnd;
+    and.pred %inRight, %inRight, %ltLim;
+    @%inRight sub.u32 %j, %rightLimit, 1;
+    @%inRight sub.u32 %j, %j, %i;
+    @%inRight mul.wide.u32 %off, %j, 4;
+    @%inRight add.u64 %addr, %windowSum, %off;
+    @%inRight ld.global.f32 %w, [%addr];
+    @%inRight abs.f32 %abs, %w;
+    setp.eq.u32 %big, 0, 1;
+    @%inRight setp.gt.f32 %big, %abs, %eps;
+    and.pred %big, %big, %inRight;
+    @%big div.rn.f32 %v, %v, %w;
+
+    setp.gt.u32 %longer, %length, %windowSize;
+    and.pred %longer, %longer, %use;
+    @%longer sub.u32 %end, %length, %windowSize;
+    setp.ge.u32 %geOff, %i, %offset;
+    setp.lt.u32 %ltEnd, %i, %end;
+    and.pred %center, %longer, %geOff;
+    and.pred %center, %center, %ltEnd;
+    @%center sub.u32 %rem, %i, %offset;
+    @%center rem.u32 %rem, %rem, %hop;
+    @%center add.u32 %k, %offset, %rem;
+    @%center mul.wide.u32 %off, %k, 4;
+    @%center add.u64 %addr, %windowSum, %off;
+    @%center ld.global.f32 %w, [%addr];
+    @%center div.rn.f32 %v, %v, %w;
+
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %data, %off;
+    st.global.f32 [%addr], %v;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}

@@ -44,9 +44,9 @@ internal static class MfccMean_training_test
             && logits[1, 0, 0, 1] > logits[1, 0, 0, 0];
     }
 
-    private static Signal MakeSine(int length, float rate, float frequency)
+    private static SignalFp32 MakeSine(int length, float rate, float frequency)
     {
-        var signal = new Signal(length, rate);
+        var signal = new SignalFp32(length, rate);
         signal.GenerateWave(WaveShape.Sine, frequency, Behaviour.Replace);
         return signal;
     }

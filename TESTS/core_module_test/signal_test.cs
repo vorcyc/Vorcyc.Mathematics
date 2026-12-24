@@ -9,7 +9,7 @@ internal class signal_test
     public static void go()
     {
 
-        var s = new Signal(100, 8000);
+        var s = new SignalFp32(100, 8000);
         Console.WriteLine(s.AveragePower);
 
         var seg = s[10, 50];

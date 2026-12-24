@@ -138,7 +138,7 @@ internal class CubicSplineInterpolation<T>
     /// <returns>A <see cref="FitResult{T}"/> containing the prediction function, the coefficients of the fitted cubic spline, and the mean squared
     /// error of the fit.</returns>
     public static FitResult<T> Fit_CubicSpline(
-        Span<T> xData, Span<T> yData, ComputingContext? computingContext = null,
+        Span<T> xData, Span<T> yData, ComputingContext? context = null,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -149,11 +149,11 @@ internal class CubicSplineInterpolation<T>
         T[] xArr = xData.ToArray();
         T[] yArr = yData.ToArray();
         int n = xArr.Length;
-        var dispatch = CurveFittingExecution.ResolveDispatch<T>(computingContext, n, workPerItem: 1);
+        var dispatch = CurveFittingExecution.ResolveDispatch<T>(context, n, workPerItem: 1);
         bool useSimd = dispatch == CurveFitDispatchKind.Simd;
 
         T[] fitted = new T[n];
-        ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+        ComputingContextExecution.ForEach(context, 0, n, i =>
         {
             fitted[i] = predict(xArr[i]);
         }, cancellationToken: cancellationToken);

@@ -956,6 +956,12 @@ public class Number : IComparable<Number>
         return new Number((decimal)numberToConvert);
     }
 
+    /// <summary>
+    /// This conversion is not implemented.
+    /// </summary>
+    /// <param name="v">The text that would be converted.</param>
+    /// <returns>This method does not return.</returns>
+    /// <exception cref="NotImplementedException">Always thrown.</exception>
     public static implicit operator Number(string v)
     {
         throw new NotImplementedException();

@@ -43,17 +43,84 @@ internal static class ExponentialRegression
     /// <param name="xData">自变量数据。</param>
     /// <param name="yData">因变量数据。</param>
     [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FitResult<T> Fit_SIMD<T>(
+    internal static FitResult<T> Fit_Simd<T>(
         Span<T> xData, Span<T> yData, CancellationToken cancellationToken = default)
+        where T : unmanaged, IFloatingPointIeee754<T>
+        => FitExponential(xData, yData, parallel: false, context: null, cancellationToken);
+
+    /// <summary>
+    /// 指数回归的并行路径：分段 SIMD 取对数，再对 ln(y) 做并行一次多项式拟合。
+    /// 低于共享并行阈值时走 <see cref="Fit_Simd{T}"/>。
+    /// </summary>
+    internal static FitResult<T> Fit_Parallel<T>(
+        Span<T> xData, Span<T> yData, ComputingContext? context = null,
+        CancellationToken cancellationToken = default)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        if (!ComputingContextExecution.UseParallel(context, xData.Length, 0))
+            return Fit_Simd(xData, yData, cancellationToken);
+        return FitExponential(xData, yData, parallel: true, context, cancellationToken);
+    }
+
+    private static FitResult<T> FitExponential<T>(
+        Span<T> xData, Span<T> yData, bool parallel, ComputingContext? context,
+        CancellationToken cancellationToken)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
         int n = xData.Length;
-        int vectorSize = Vector<T>.Count;
         if (n < 2)
             throw new ArgumentException("At least two data points are required.");
         if (xData.Length != yData.Length)
             throw new ArgumentException("xData and yData must have the same length.");
+        T[] yArr = yData.ToArray();
+        T[] xArr = xData.ToArray();
         T[] logYData = new T[n];
+        if (parallel)
+        {
+            CurveFittingExecution.ForSlices(n, context, (_, start, end) =>
+            {
+                int len = end - start;
+                WriteLogY(yArr.AsSpan(start, len), logYData.AsSpan(start, len), cancellationToken);
+            });
+        }
+        else
+        {
+            WriteLogY(yArr, logYData, cancellationToken);
+        }
+        var linearResult = parallel
+            ? PolynomialRegression.Fit_Parallel(xArr, logYData, 1, context, cancellationToken)
+            : PolynomialRegression.Fit_Simd(xArr, logYData, 1, cancellationToken);
+        T logA = linearResult.Parameters[0];
+        T b = linearResult.Parameters[1];
+        T a = T.Exp(logA);
+        Func<T, T> predict = x => a * T.Exp(b * x);
+        T sse;
+        if (parallel)
+        {
+            int workers = ComputingContextExecution.ParallelWorkerCount(context);
+            T[] sseParts = new T[workers];
+            CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+            {
+                int len = end - start;
+                sseParts[worker] = CurveFittingExecution.SumSquaredErrorSimd(
+                    xArr.AsSpan(start, len), yArr.AsSpan(start, len), predict, cancellationToken);
+            });
+            sse = T.Zero;
+            for (int w = 0; w < workers; w++)
+                sse += sseParts[w];
+        }
+        else
+        {
+            sse = CurveFittingExecution.SumSquaredErrorSimd(xArr, yArr, predict, cancellationToken);
+        }
+        return new FitResult<T>(predict, new T[] { a, b }, sse / T.CreateChecked(n));
+    }
+
+    private static void WriteLogY<T>(ReadOnlySpan<T> yData, Span<T> logY, CancellationToken cancellationToken)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        int n = yData.Length;
+        int vectorSize = Vector<T>.Count;
         int i = 0;
         for (; i <= n - vectorSize; i += vectorSize)
         {
@@ -63,42 +130,15 @@ internal static class ExponentialRegression
             {
                 if (yVec[j] <= T.Zero)
                     throw new ArgumentException("yData must be positive for logarithm transformation.");
-                logYData[i + j] = T.Log(yVec[j]);
+                logY[i + j] = T.Log(yVec[j]);
             }
         }
         for (; i < n; i++)
         {
             if (yData[i] <= T.Zero)
                 throw new ArgumentException("yData must be positive for logarithm transformation.");
-            logYData[i] = T.Log(yData[i]);
+            logY[i] = T.Log(yData[i]);
         }
-        var linearResult = PolynomialRegression.Fit_SIMD(xData, logYData, 1, cancellationToken);
-        T logA = linearResult.Parameters[0];
-        T b = linearResult.Parameters[1];
-        T a = T.Exp(logA);
-        Func<T, T> predict = x => a * T.Exp(b * x);
-        T mse = T.Zero;
-        i = 0;
-        Span<T> predSpan = stackalloc T[vectorSize];
-        for (; i <= n - vectorSize; i += vectorSize)
-        {
-            CurveFittingExecution.ThrowIfCancelled(cancellationToken, i);
-            for (int j = 0; j < vectorSize; j++)
-            {
-                predSpan[j] = predict(xData[i + j]);
-            }
-            var predVec = new Vector<T>(predSpan);
-            var yVec = new Vector<T>(yData.Slice(i, vectorSize));
-            var errorVec = yVec - predVec;
-            mse += Vector.Sum(Vector.Multiply(errorVec, errorVec));
-        }
-        for (; i < n; i++)
-        {
-            T error = yData[i] - predict(xData[i]);
-            mse += error * error;
-        }
-        mse /= T.CreateChecked(n);
-        return new FitResult<T>(predict, new T[] { a, b }, mse);
     }
     internal static void TEST()
     {
@@ -113,7 +153,7 @@ internal static class ExponentialRegression
             yData[i] = (2.0f * MathF.Exp(0.005f * i * 0.1f)); // y = 2 * exp(0.005 * x)
         }
         // 调用 Exponential 方法，拟合指数函数
-        var result = Fit_SIMD<float>(xData, yData);
+        var result = Fit_Simd<float>(xData, yData);
         // 输出结果
         Console.WriteLine("拟合参数 (Coefficients):");
         for (int i = 0; i < result.Parameters.Length; i++)

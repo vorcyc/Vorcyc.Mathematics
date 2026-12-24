@@ -1,0 +1,10 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Dst { float dst[]; };
+layout(set = 0, binding = 1) buffer Src { float src[]; };
+layout(push_constant) uniform Push { uint n; uint dstBase; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.n; i += step)
+        dst[pc.dstBase + i] += src[i];
+}

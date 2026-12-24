@@ -4,6 +4,9 @@ using Vorcyc.Mathematics.DeepLearning.Serialization;
 
 namespace DeepLearning_example;
 
+/// <summary>
+/// ModelSerializer v3 写到内存流再读回。同一输入上，保存前和加载后的输出应当一致。
+/// </summary>
 internal static class SerializeDemo
 {
     public static int Run()

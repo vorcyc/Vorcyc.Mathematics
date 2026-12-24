@@ -1,0 +1,35 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Corr { float corr[]; };
+layout(set = 0, binding = 1) buffer Coeff { float coeff[]; };
+layout(set = 0, binding = 2) buffer Scratch { float scratch[]; };
+layout(set = 0, binding = 3) buffer Sigma { float sigma[]; };
+layout(push_constant) uniform Push { uint order; } pc;
+void main() {
+    if (gl_GlobalInvocationID.x != 0u)
+        return;
+    coeff[0] = 1.0;
+    for (uint j = 1u; j <= pc.order; j++)
+        coeff[j] = 0.0;
+    float error = corr[0];
+    if (error <= 0.0) {
+        sigma[0] = 0.0;
+        return;
+    }
+    for (uint i = 1u; i <= pc.order; i++) {
+        float reflection = 0.0;
+        for (uint j = 0u; j < i; j++)
+            reflection -= coeff[j] * corr[i - j];
+        reflection /= error;
+        scratch[0] = 1.0;
+        for (uint j = 1u; j < i; j++)
+            scratch[j] = coeff[j] + reflection * coeff[i - j];
+        scratch[i] = reflection;
+        for (uint j = 0u; j <= i; j++)
+            coeff[j] = scratch[j];
+        error *= 1.0 - reflection * reflection;
+    }
+    if (error <= 0.0)
+        error = 0.0;
+    sigma[0] = error;
+}

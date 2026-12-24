@@ -3,15 +3,18 @@ using Vorcyc.Mathematics.SignalProcessing.Signals;
 
 namespace Audio_example.Pipeline;
 
+/// <summary>
+/// 每个子目录是一个类别。目录名必须是 class_low 或 class_high，文件按这个顺序标成 0 和 1。
+/// </summary>
 internal sealed class LabeledWavDataset
 {
-    public required IReadOnlyList<Signal> Signals { get; init; }
+    public required IReadOnlyList<SignalFp32> Signals { get; init; }
     public required IReadOnlyList<int> Labels { get; init; }
     public required IReadOnlyList<string> FilePaths { get; init; }
 
     public static LabeledWavDataset LoadFromFolders(string dataRoot)
     {
-        var signals = new List<Signal>();
+        var signals = new List<SignalFp32>();
         var labels = new List<int>();
         var paths = new List<string>();
 

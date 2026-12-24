@@ -285,13 +285,7 @@ public class Matrix<T> : ICloneable<Matrix<T>>
             var buffer = GC.AllocateUninitializedArray<T>(_rows);
             ComputingContextExecution.ForEach(context, 0, _rows, i =>
             {
-                int row = i * _columns;
-                T sum = T.Zero;
-                for (int j = 0; j < _columns; j++)
-                {
-                    sum += matrix[row + j] * vectorData[j];
-                }
-                buffer[i] = sum;
+                buffer[i] = VectorSpan.Dot_Simd(matrix.AsSpan(i * _columns, _columns), vectorData);
             }, _columns);
             buffer.AsSpan().CopyTo(result);
             return;
@@ -311,6 +305,19 @@ public class Matrix<T> : ICloneable<Matrix<T>>
     {
         var result = new T[_rows];
         Multiply(vector, result);
+        return result;
+    }
+
+    /// <summary>
+    /// Computes the product of the matrix and a column vector.
+    /// </summary>
+    /// <param name="vector">The column vector, its length must equal the number of matrix columns.</param>
+    /// <param name="context">Execution policy for independent output rows. Null uses the ambient context.</param>
+    /// <returns>The result vector, with length equal to the number of matrix rows.</returns>
+    public T[] Multiply(ReadOnlySpan<T> vector, ComputingContext? context)
+    {
+        var result = new T[_rows];
+        Multiply(vector, result, context);
         return result;
     }
     #endregion
@@ -428,42 +435,19 @@ public class Matrix<T> : ICloneable<Matrix<T>>
     {
         if (_rows != _columns)
             throw new InvalidOperationException("The matrix must be square.");
-        int n = _rows;
-        L = new Matrix<T>(n, n);
-        U = new Matrix<T>(n, n);
-        P = new int[n];
-        var A = Clone();
-        for (int i = 0; i < n; i++) P[i] = i;
-        for (int k = 0; k < n; k++)
+        LuResult<T> lu;
+        try
         {
-            T max = T.Abs(A[k, k]);
-            int pivot = k;
-            for (int i = k + 1; i < n; i++)
-                if (T.Abs(A[i, k]) > max)
-                {
-                    max = T.Abs(A[i, k]);
-                    pivot = i;
-                }
-            if (max < T.CreateChecked(1e-6))
-                throw new InvalidOperationException("The matrix is not invertible.");
-            if (pivot != k)
-            {
-                SwapRows(A, k, pivot);
-                for (int j = 0; j < k; j++)
-                    (L[k, j], L[pivot, j]) = (L[pivot, j], L[k, j]);
-                (P[k], P[pivot]) = (P[pivot], P[k]);
-            }
-            L[k, k] = T.One;
-            for (int i = k + 1; i < n; i++)
-            {
-                L[i, k] = A[i, k] / A[k, k];
-                for (int j = k + 1; j < n; j++)
-                    A[i, j] -= L[i, k] * A[k, j];
-                A[i, k] = T.Zero;
-            }
-            for (int j = k; j < n; j++)
-                U[k, j] = A[k, j];
+            lu = MatrixAdvanced.FactorLu(this);
         }
+        catch (InvalidOperationException ex)
+        {
+            throw new InvalidOperationException("The matrix is not invertible.", ex);
+        }
+
+        L = lu.L;
+        U = lu.U;
+        P = lu.Pivot;
     }
     /// <summary>
     /// Performs QR decomposition.
@@ -558,14 +542,23 @@ public class Matrix<T> : ICloneable<Matrix<T>>
     /// Solves least squares min ‖Ax - y‖² treating this matrix as the design matrix.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public T[] SolveLeastSquares(ReadOnlySpan<T> observations)
-        => LinearEquationSolver.SolveLeastSquares(this, observations);
+    public T[] SolveLeastSquares(ReadOnlySpan<T> observations, ComputingContext? context = null)
+        => LinearEquationSolver.SolveLeastSquares(this, observations, context);
+
+    /// <summary>Dot product of one row with <paramref name="vector"/>. The row stays inside this method so callers can run it from a parallel loop.</summary>
+    public T DotRow(int rowIndex, T[] vector, ComputingContext? context = null)
+    {
+        ValidateRowIndex(rowIndex);
+        if (vector.Length != _columns)
+            throw new ArgumentException("Vector length must match the row length.", nameof(vector));
+        return SampleKernels.Dot(_values, rowIndex * _columns, vector, 0, _columns, context);
+    }
     /// <summary>
     /// Solves least squares using the thin-SVD pseudoinverse, suitable for rank-deficient or ill-conditioned design matrices.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public T[] SolveLeastSquaresSvd(ReadOnlySpan<T> observations, T? tolerance = null)
-        => LinearEquationSolver.SolveLeastSquaresSvd(this, observations, tolerance);
+    public T[] SolveLeastSquaresSvd(ReadOnlySpan<T> observations, T? tolerance = null, ComputingContext? context = null)
+        => LinearEquationSolver.SolveLeastSquaresSvd(this, observations, tolerance, context);
     /// <summary>
     /// Solves ridge regression min ‖Ax - y‖² + λ‖β‖².
     /// </summary>
@@ -614,14 +607,14 @@ public class Matrix<T> : ICloneable<Matrix<T>>
     /// Fills the matrix with random numbers.
     /// </summary>
     /// <remarks>
-    /// Random numbers are in the range [0, 1), generated by <see cref="Random.Shared"/>.
+    /// Random numbers are in the range [0, 1), generated by <see cref="System.Random.Shared"/>.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void FillRandom()
     {
         var span = _values.AsSpan();
         for (int i = 0; i < span.Length; i++)
-            span[i] = T.CreateTruncating(Random.Shared.NextDouble());
+            span[i] = T.CreateTruncating(System.Random.Shared.NextDouble());
     }
     /// <summary>
     /// Creates a companion matrix.

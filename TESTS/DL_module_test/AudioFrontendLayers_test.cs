@@ -13,9 +13,9 @@ internal static class AudioFrontendLayers_test
         return true;
     }
 
-    private static Signal MakeSine(int length, float rate, float frequency)
+    private static SignalFp32 MakeSine(int length, float rate, float frequency)
     {
-        var signal = new Signal(length, rate);
+        var signal = new SignalFp32(length, rate);
         signal.GenerateWave(WaveShape.Sine, frequency, Behaviour.Replace);
         return signal;
     }

@@ -5,18 +5,18 @@ namespace Vorcyc.Mathematics.Framework.DataHelper;
 
 
 /// <summary>
-/// 为 <see cref="DataTable{T}"/> 提供扩展方法。
+/// Provides extension methods for <see cref="DataTable{T}"/>.
 /// </summary>
 public static class DataTableExtensions
 {
     /// <summary>
-    /// 将 <see cref="DataTable{T}"/> 转换为 <see cref="Matrix{T}"/>。
+    /// Converts a <see cref="DataTable{T}"/> to a <see cref="Matrix{T}"/>.
     /// </summary>
-    /// <typeparam name="T">数据类型，必须实现 <see cref="INumber{T}"/> 和 <see cref="IFloatingPointIeee754{T}"/> 接口。</typeparam>
-    /// <param name="table">要转换的 <see cref="DataTable{T}"/> 实例。</param>
-    /// <returns>转换后的 <see cref="Matrix{T}"/> 实例。</returns>
-    /// <exception cref="ArgumentNullException">当 <paramref name="table"/> 为 null 时抛出。</exception>
-    /// <exception cref="InvalidOperationException">当 <paramref name="table"/> 为空（无行或无列）时抛出。</exception>
+    /// <typeparam name="T">The element type. It must implement <see cref="INumber{T}"/> and <see cref="IFloatingPointIeee754{T}"/>.</typeparam>
+    /// <param name="table">The <see cref="DataTable{T}"/> to convert.</param>
+    /// <returns>The converted <see cref="Matrix{T}"/>.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="table"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when <paramref name="table"/> has no rows or no columns.</exception>
     public static Matrix<T> ToMatrix<T>(this DataTable<T> table)
         where T : struct, INumber<T>, IFloatingPointIeee754<T>
     {

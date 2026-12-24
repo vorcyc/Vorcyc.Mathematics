@@ -10,6 +10,6 @@
 [assembly: InternalsVisibleTo("Vorcyc.SignalStudio.Rendering.GraphEditor")]
 [assembly: InternalsVisibleTo("Vorcyc.SignalStudio.Rendering.Skia")]
 [assembly: InternalsVisibleTo("Vorcyc.SignalStudio.Shell")]
-[assembly: InternalsVisibleTo("Signal")]
+[assembly: InternalsVisibleTo("SignalFp32")]
 
 [assembly: InternalsVisibleTo("DSP_module_test")]

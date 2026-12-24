@@ -1,4 +1,5 @@
 namespace Vorcyc.Mathematics;
+
 using System.Numerics;
 using System.Runtime.CompilerServices;
 /// <summary>
@@ -70,22 +71,22 @@ public static partial class VMath
         return checked((int)x);
     }
 
-    ////另一种写法
+    //另一种写法
     //public static int f(int a, int b)//最大公约数 
     //{
     //    if (a < b) { a = a + b; b = a - b; a = a - b; }
     //    return (a % b == 0) ? b : f(a % b, b);
     //}
     //Accord.net Tools.cs里边的另一种写法
-    ///// <summary>
-    /////   Gets the greatest common divisor between two integers.
-    ///// </summary>
-    ///// 
-    ///// <param name="a">First value.</param>
-    ///// <param name="b">Second value.</param>
-    ///// 
-    ///// <returns>The greatest common divisor.</returns>
-    ///// 
+    // <summary>
+    //   Gets the greatest common divisor between two integers.
+    // </summary>
+    // 
+    // <param name="a">First value.</param>
+    // <param name="b">Second value.</param>
+    // 
+    // <returns>The greatest common divisor.</returns>
+    // 
     //public static int GreatestCommonDivisor(int a, int b)
     //{
     //    int x = a - b * (int)Math.Floor(a / (double)b);
@@ -139,22 +140,7 @@ public static partial class VMath
     /// <returns>The hypotenuse Sqrt(a^2 + b^2)</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double Hypotenuse(double a, double b)
-    {
-        double r = 0.0;
-        double absA = System.Math.Abs(a);
-        double absB = System.Math.Abs(b);
-        if (absA > absB)
-        {
-            r = b / a;
-            r = absA * System.Math.Sqrt(1 + r * r);
-        }
-        else if (b != 0)
-        {
-            r = a / b;
-            r = absB * System.Math.Sqrt(1 + r * r);
-        }
-        return r;
-    }
+        => Hypotenuse<double>(a, b);
 
     /// <summary>
     ///   Hypotenuse calculus without overflow/underflow
@@ -164,19 +150,30 @@ public static partial class VMath
     /// <returns>The hypotenuse Sqrt(a^2 + b^2)</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Hypotenuse(float a, float b)
+        => Hypotenuse<float>(a, b);
+    /// <summary>
+    /// Computes <c>Sqrt(a² + b²)</c> without overflow or underflow.
+    /// </summary>
+    /// <typeparam name="T">IEEE-754 floating-point type.</typeparam>
+    /// <param name="a">First value.</param>
+    /// <param name="b">Second value.</param>
+    /// <returns>The hypotenuse.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T Hypotenuse<T>(T a, T b)
+        where T : IFloatingPointIeee754<T>
     {
-        float r = 0f;
-        float absA = System.Math.Abs(a);
-        float absB = System.Math.Abs(b);
+        T r = T.Zero;
+        T absA = T.Abs(a);
+        T absB = T.Abs(b);
         if (absA > absB)
         {
             r = b / a;
-            r = absA * MathF.Sqrt(1 + r * r);
+            r = absA * T.Sqrt(T.One + r * r);
         }
-        else if (b != 0)
+        else if (b != T.Zero)
         {
             r = a / b;
-            r = absB * MathF.Sqrt(1 + r * r);
+            r = absB * T.Sqrt(T.One + r * r);
         }
         return r;
     }
@@ -198,23 +195,29 @@ public static partial class VMath
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double Mod(double x, double m)
-    {
-        if (m < 0)
-            m = -m;
-        double r = x % m;
-        return r < 0 ? r + m : r;
-    }
+        => Mod<double>(x, m);
     /// <summary>
     ///   Gets the proper modulus operation for
     ///   a real value x and modulo m.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Mod(float x, float m)
+        => Mod<float>(x, m);
+    /// <summary>
+    /// Returns the remainder of <paramref name="x"/> modulo <paramref name="m"/> in <c>[0, |m|)</c>.
+    /// </summary>
+    /// <typeparam name="T">IEEE-754 floating-point type.</typeparam>
+    /// <param name="x">The value.</param>
+    /// <param name="m">The modulus. A negative modulus is treated by its absolute value.</param>
+    /// <returns>The non-negative remainder.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T Mod<T>(T x, T m)
+        where T : IFloatingPointIeee754<T>
     {
-        if (m < 0)
+        if (m < T.Zero)
             m = -m;
-        float r = x % m;
-        return r < 0 ? r + m : r;
+        T r = x % m;
+        return r < T.Zero ? r + m : r;
     }
 
     /// <summary>
@@ -233,10 +236,30 @@ public static partial class VMath
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double TruncatedPower(double value, double degree)
+        => TruncatedPower<double>(value, degree);
+    /// <summary>
+    /// Truncated power function.
+    /// </summary>
+    /// <typeparam name="T">IEEE-754 floating-point type.</typeparam>
+    /// <param name="value">The base.</param>
+    /// <param name="degree">The exponent.</param>
+    /// <returns><c>value</c> raised to <c>degree</c> when that power is positive; otherwise zero.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T TruncatedPower<T>(T value, T degree)
+        where T : IFloatingPointIeee754<T>
     {
-        double x = System.Math.Pow(value, degree);
-        return (x > 0) ? x : 0.0;
+        T x = T.Pow(value, degree);
+        return x > T.Zero ? x : T.Zero;
     }
+    /// <summary>
+    /// Truncated power function.
+    /// </summary>
+    /// <param name="value">The base.</param>
+    /// <param name="degree">The exponent.</param>
+    /// <returns><paramref name="value"/> raised to <paramref name="degree"/> when that power is positive; otherwise zero.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static float TruncatedPower(float value, float degree)
+        => TruncatedPower<float>(value, degree);
 
     /// <summary>
     ///   Fast inverse floating-point square root.
@@ -283,20 +306,7 @@ public static partial class VMath
     ///   <paramref name="b"/> and <paramref name="c"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Max(float a, float b, float c)
-    {
-        if (a > b)
-        {
-            if (c > a)
-                return c;
-            return a;
-        }
-        else
-        {
-            if (c > b)
-                return c;
-            return b;
-        }
-    }
+        => Max<float>(a, b, c);
     /// <summary>
     ///   Gets the maximum value among three values.
     /// </summary>
@@ -309,6 +319,18 @@ public static partial class VMath
     /// <paramref name="b"/> and <paramref name="c"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double Max(double a, double b, double c)
+        => Max<double>(a, b, c);
+    /// <summary>
+    /// Gets the maximum value among three values.
+    /// </summary>
+    /// <typeparam name="T">IEEE-754 floating-point type.</typeparam>
+    /// <param name="a">The first value.</param>
+    /// <param name="b">The second value.</param>
+    /// <param name="c">The third value.</param>
+    /// <returns>The maximum of <paramref name="a"/>, <paramref name="b"/>, and <paramref name="c"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T Max<T>(T a, T b, T c)
+        where T : IFloatingPointIeee754<T>
     {
         if (a > b)
         {
@@ -316,12 +338,9 @@ public static partial class VMath
                 return c;
             return a;
         }
-        else
-        {
-            if (c > b)
-                return c;
-            return b;
-        }
+        if (c > b)
+            return c;
+        return b;
     }
     /// <summary>
     ///   Gets the minimum value among three values.
@@ -335,20 +354,7 @@ public static partial class VMath
     /// <paramref name="b"/> and <paramref name="c"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Min(float a, float b, float c)
-    {
-        if (a < b)
-        {
-            if (c < a)
-                return c;
-            return a;
-        }
-        else
-        {
-            if (c < b)
-                return c;
-            return b;
-        }
-    }
+        => Min<float>(a, b, c);
     /// <summary>
     ///   Gets the minimum value among three values.
     /// </summary>
@@ -361,6 +367,18 @@ public static partial class VMath
     ///   <paramref name="b"/> and <paramref name="c"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double Min(double a, double b, double c)
+        => Min<double>(a, b, c);
+    /// <summary>
+    /// Gets the minimum value among three values.
+    /// </summary>
+    /// <typeparam name="T">IEEE-754 floating-point type.</typeparam>
+    /// <param name="a">The first value.</param>
+    /// <param name="b">The second value.</param>
+    /// <param name="c">The third value.</param>
+    /// <returns>The minimum of <paramref name="a"/>, <paramref name="b"/>, and <paramref name="c"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T Min<T>(T a, T b, T c)
+        where T : IFloatingPointIeee754<T>
     {
         if (a < b)
         {
@@ -368,12 +386,9 @@ public static partial class VMath
                 return c;
             return a;
         }
-        else
-        {
-            if (c < b)
-                return c;
-            return b;
-        }
+        if (c < b)
+            return c;
+        return b;
     }
     /// <summary>
     /// Calculates power of 2.
@@ -501,11 +516,11 @@ public static partial class VMath
         return 31;
     }
 
-    ///// <summary>  
-    ///// Fast integer version of base-2 logarithm
-    ///// </summary>
-    ///// <param name="x"></param>
-    ///// <returns></returns>
+    // <summary>  
+    // Fast integer version of base-2 logarithm
+    // </summary>
+    // <param name="x"></param>
+    // <returns></returns>
     //[MethodImpl(MethodImplOptions.AggressiveInlining)]
     //public static int Log2_2(int x)
     //{
@@ -535,11 +550,7 @@ public static partial class VMath
         where T : IBinaryInteger<T>
     {
         // Validate parameters
-        if (x <= T.Zero)
-        {
-            // Cannot have the log of 0
-            throw new ArgumentOutOfRangeException("Log2 of zero.");
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(x, T.Zero);
         // Get the max index --- x - 1
         x--;
         T i = T.Zero;
@@ -547,6 +558,7 @@ public static partial class VMath
             x >>= 1;
         return i;
     }
+
     #region Factorial
     /// <summary>
     /// Computes the factorial of an integer.
@@ -596,6 +608,7 @@ public static partial class VMath
         return n * Factorial(n - T.One);
     }
     #endregion
+
     #region Gamma Function
     /// <summary>
     /// Computes the Gamma function using an approximation formula.
@@ -687,7 +700,7 @@ public static partial class VMath
             1.5056327351493116e-7f
         ];
         int g = 7;
-        if (x < 0.5f) return ConstantsFp32.PI / (MathF.Sin(ConstantsFp32.PI * x) * Gamma(1f - x));
+        if (x < 0.5f) return ConstantsFp32.Pi / (MathF.Sin(ConstantsFp32.Pi * x) * Gamma(1f - x));
         x -= 1;
         float a = p[0];
         float t = x + g + 0.5f;
@@ -695,7 +708,7 @@ public static partial class VMath
         {
             a += p[i] / (x + i);
         }
-        return MathF.Sqrt(ConstantsFp32.TWO_PI) * MathF.Pow(t, x + 0.5f) * MathF.Exp(-t) * a;
+        return MathF.Sqrt(ConstantsFp32.Two_Pi) * MathF.Pow(t, x + 0.5f) * MathF.Exp(-t) * a;
     }
     /// <summary>
     /// Computes the natural logarithm of the Gamma function.
@@ -770,6 +783,7 @@ public static partial class VMath
         return T.Log(Gamma(x));
     }
     #endregion
+
     #region Error Function
     /// <summary>
     /// Computes the error function (erf).
@@ -820,6 +834,7 @@ public static partial class VMath
         return sign * y;
     }
     #endregion
+
     #region Lower Incomplete Gamma Function
     /// <summary>
     /// Computes the lower incomplete Gamma function using a convergent series.
@@ -850,6 +865,7 @@ public static partial class VMath
         return T.Pow(x, s) * T.Exp(-x) * sum;
     }
     #endregion
+
     #region Beta
     /// <summary>
     /// Computes the value of the Beta function.
@@ -945,6 +961,7 @@ public static partial class VMath
     }
 
     #endregion
+
     /// <summary>
     ///   Returns the square root of the specified <see cref="decimal"/> number.
     /// </summary>

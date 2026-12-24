@@ -1,0 +1,41 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float64 : require
+#extension GL_ARB_gpu_shader_fp64 : require
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Coeff { double coeff[]; };
+layout(set = 0, binding = 1) buffer Error { double error[]; };
+layout(set = 0, binding = 2) buffer Out { double outputData[]; };
+layout(push_constant) uniform Push { uint order; uint featureCount; uint frames; } pc;
+void main() {
+    uint stride = gl_NumWorkGroups.x * 128u;
+    uint plen = pc.order + 1u;
+    for (uint frame = gl_GlobalInvocationID.x; frame < pc.frames; frame += stride) {
+        uint base = frame * plen;
+        uint obase = frame * pc.featureCount;
+        double gain = error[frame];
+        double head;
+        if (gain < 0.0LF)
+            head = double(uintBitsToFloat(0x7FC00000u));
+        else if (gain == 0.0LF)
+            head = double(log(0.0));
+        else
+            head = double(log(float(gain)));
+        outputData[obase] = head;
+        uint limit = pc.featureCount < plen ? pc.featureCount : plen;
+        for (uint m = 1u; m < limit; m++) {
+            double acc = 0.0LF;
+            for (uint k = 1u; k < m; k++)
+                acc += double(k) * outputData[obase + k] * coeff[base + (m - k)];
+            double cv = -coeff[base + m];
+            outputData[obase + m] = cv - acc / double(m);
+        }
+        for (uint m = plen; m < pc.featureCount; m++) {
+            double acc = 0.0LF;
+            for (uint k = 1u; k < plen; k++) {
+                uint mk = m - k;
+                acc += double(mk) * outputData[obase + mk] * coeff[base + k];
+            }
+            outputData[obase + m] = -acc / double(m);
+        }
+    }
+}

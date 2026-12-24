@@ -43,7 +43,7 @@ public static class EnsembleEmpiricalModeDecomposition
 
         double signalStd = StdDev(signal);
         double noiseScale = noiseRatio * signalStd;
-        var rng = options.RandomSeed is int seed ? new Random(seed) : new Random();
+        var rng = options.RandomSeed is int seed ? new System.Random(seed) : new System.Random();
 
         var signalCopy = signal.ToArray();
         var noisy = new T[n];
@@ -158,7 +158,7 @@ public static class EnsembleEmpiricalModeDecomposition
         return Math.Sqrt(var / x.Length);
     }
 
-    private static double NextGaussian(Random rng)
+    private static double NextGaussian(System.Random rng)
     {
         double u1 = 1.0 - rng.NextDouble();
         double u2 = 1.0 - rng.NextDouble();

@@ -22,10 +22,10 @@ internal static class SignalGenerators_test
         const float rate = 8000f;
         const float freq = 100f;
 
-        var ext = new Signal(length, rate);
+        var ext = new SignalFp32(length, rate);
         ext.GenerateWave(WaveShape.Sine, freq, Behaviour.Replace);
 
-        var osc = new SineOscillator { SamplingRate = rate, Frequency = freq, Min = -1, Max = 1 };
+        var osc = new SineOscillatorFp32 { SamplingRate = rate, Frequency = freq, Min = -1, Max = 1 };
         var gen = osc.ToSignal(length, rate);
 
         for (var i = 0; i < length; i++)
@@ -44,7 +44,7 @@ internal static class SignalGenerators_test
         const int length = 64;
         const float rate = 44100f;
 
-        var chirp = new ChirpOscillator
+        var chirp = new ChirpOscillatorFp32
         {
             SamplingRate = rate,
             Length = length,
@@ -77,7 +77,7 @@ internal static class SignalGenerators_test
 
     private static bool TremoloAcceptsCustomLfo()
     {
-        var lfo = new ChirpOscillator
+        var lfo = new ChirpOscillatorFp32
         {
             SamplingRate = 44100f,
             Length = 32,
@@ -87,7 +87,7 @@ internal static class SignalGenerators_test
             Max = 1f
         };
 
-        var effect = new TremoloEffect(lfo, depth: 0.5f);
+        var effect = new TremoloEffectFp32(lfo, depth: 0.5f);
         effect.Process(1f);
         effect.Reset();
         return true;
@@ -96,14 +96,14 @@ internal static class SignalGenerators_test
     private static bool VibratoLfoFrequencyTuning()
     {
         const int rate = 44100;
-        var effect = new VibratoEffect(rate, lfoFrequency: 2f);
+        var effect = new VibratoEffectFp32(rate, lfoFrequency: 2f);
 
-        if (effect.Lfo is not IAmplitudeOscillator osc || MathF.Abs(osc.Frequency - 2f) > 1e-5f)
+        if (effect.Lfo is not IAmplitudeOscillatorFp32 osc || MathF.Abs(osc.Frequency - 2f) > 1e-5f)
         {
             return false;
         }
 
         effect.LfoFrequency = 5f;
-        return effect.Lfo is IAmplitudeOscillator tuned && MathF.Abs(tuned.Frequency - 5f) < 1e-5f;
+        return effect.Lfo is IAmplitudeOscillatorFp32 tuned && MathF.Abs(tuned.Frequency - 5f) < 1e-5f;
     }
 }

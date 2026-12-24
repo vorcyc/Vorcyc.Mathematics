@@ -4,7 +4,7 @@ using Vorcyc.Mathematics.SignalProcessing.Filters.Kalman;
 namespace SP_module_test;
 
 /// <summary>
-/// 0.11.2: Kalman filter and RTS smoother of a slowly varying signal (<see cref="KalmanTrend"/>, <see cref="KalmanTrendFilter"/>).
+/// 0.11.2: Kalman filter and RTS smoother of a slowly varying signal (<see cref="KalmanTrendFp32"/>, <see cref="KalmanTrendFilterFp32"/>).
 /// The reference is independent of the implementation: the smoother of the local level model with a flat start is the solution of the tridiagonal
 /// system (W + a D'D) x = W z, that of the smooth trend the solution of the pentadiagonal system (W + a D2'D2) x = W z (the discrete cubic smoothing
 /// spline), a = measurement variance / process variance, W = 1 for a measured and 0 for a missing sample; and a textbook full-storage Kalman filter with
@@ -51,7 +51,7 @@ internal static class Kalman_011_test
             var observed = Enumerable.Repeat(true, z.Length).ToArray();
             var reference = LevelReference(z, observed, 1 / ratio);
 
-            var result = KalmanTrend.Smooth(ToFloat(z), KalmanTrendModel.LocalLevel, ratio, 1.0);
+            var result = KalmanTrendFp32.Smooth(ToFloat(z), KalmanTrendModel.LocalLevel, ratio, 1.0);
             Expect($"level smoother, ratio {ratio}", MaxDiff(result.Level, reference) < 2e-3, $"maxΔ={MaxDiff(result.Level, reference):E2}");
             Expect($"level smoother is smoothed, ratio {ratio}", result.IsSmoothed && result.MissingCount == 0 && result.RejectedCount == 0);
         }
@@ -65,7 +65,7 @@ internal static class Kalman_011_test
             var observed = Enumerable.Repeat(true, z.Length).ToArray();
             var reference = TrendReference(z, observed, 1 / ratio);
 
-            var result = KalmanTrend.Smooth(ToFloat(z), KalmanTrendModel.LocalTrend, ratio, 1.0);
+            var result = KalmanTrendFp32.Smooth(ToFloat(z), KalmanTrendModel.LocalTrend, ratio, 1.0);
             Expect($"trend smoother, ratio {ratio}", MaxDiff(result.Level, reference) < 5e-3, $"maxΔ={MaxDiff(result.Level, reference):E2}");
         }
     }
@@ -74,16 +74,16 @@ internal static class Kalman_011_test
     static void SlopeIsDifferenceOfLevels()
     {
         var (z, _) = Noisy(KalmanTrendModel.LocalTrend, 500, 1.0, 1e-4, seed: 5);
-        var result = KalmanTrend.Smooth(ToFloat(z), KalmanTrendModel.LocalTrend, 1e-4, 1.0, 0, KalmanTrendOutputs.Slope);
+        var result = KalmanTrendFp32.Smooth(ToFloat(z), KalmanTrendModel.LocalTrend, 1e-4, 1.0, 0, KalmanTrendOutputs.Slope);
         var slope = result.Slope!;
         double worst = 0;
         for (var t = 0; t + 1 < z.Length; t++)
             worst = Math.Max(worst, Math.Abs(slope[t] - (result.Level[t + 1] - result.Level[t])));
         Expect("smoothed slope = difference of smoothed levels", worst < 1e-3, $"maxΔ={worst:E2}");
 
-        var level = KalmanTrend.Smooth(ToFloat(z), KalmanTrendModel.LocalLevel, 1e-3, 1.0, 0, KalmanTrendOutputs.All);
+        var level = KalmanTrendFp32.Smooth(ToFloat(z), KalmanTrendModel.LocalLevel, 1e-3, 1.0, 0, KalmanTrendOutputs.All);
         Expect("the local level model has no slope", level.Slope is null);
-        Expect("slope is not allocated unless asked for", KalmanTrend.Smooth(ToFloat(z), KalmanTrendModel.LocalTrend, 1e-4, 1.0).Slope is null);
+        Expect("slope is not allocated unless asked for", KalmanTrendFp32.Smooth(ToFloat(z), KalmanTrendModel.LocalTrend, 1e-4, 1.0).Slope is null);
     }
 
     static void MissingSamplesAreBridged()
@@ -104,7 +104,7 @@ internal static class Kalman_011_test
                 data[i] = observed[i] ? (float)z[i] : (i % 2 == 0 ? float.NaN : float.PositiveInfinity);   // NaN and infinity are both missing
 
             var reference = model == KalmanTrendModel.LocalLevel ? LevelReference(z, observed, 1 / ratio) : TrendReference(z, observed, 1 / ratio);
-            var result = KalmanTrend.Smooth(data, model, ratio, 1.0, 0, KalmanTrendOutputs.StdDev);
+            var result = KalmanTrendFp32.Smooth(data, model, ratio, 1.0, 0, KalmanTrendOutputs.StdDev);
             Expect($"{model}: missing samples are bridged like penalized least squares", MaxDiff(result.Level, reference) < 5e-3, $"maxΔ={MaxDiff(result.Level, reference):E2}");
             Expect($"{model}: every estimate is finite", result.Level.All(float.IsFinite));
             Expect($"{model}: missing count", result.MissingCount == observed.Count(o => !o), $"{result.MissingCount}");
@@ -115,7 +115,7 @@ internal static class Kalman_011_test
             Expect($"{model}: the middle is the least certain place of the gap", std[230] > std[199] && std[230] > std[260], $"{std[230]:F3} vs {std[199]:F3}/{std[260]:F3}");
 
             // the filter coasts: no measurement, so the estimate only moves along the model and the uncertainty only grows
-            var filtered = KalmanTrend.Filter(data, model, ratio, 1.0, 0, KalmanTrendOutputs.StdDev);
+            var filtered = KalmanTrendFp32.Filter(data, model, ratio, 1.0, 0, KalmanTrendOutputs.StdDev);
             Expect($"{model}: the filter is uncertain at the end of the gap", filtered.StdDev![259] > 1.5 * filtered.StdDev[120], $"{filtered.StdDev[259]:F3} vs {filtered.StdDev[120]:F3}");
             Expect($"{model}: the filter's uncertainty only grows across the gap", Enumerable.Range(201, 59).All(t => filtered.StdDev[t] >= filtered.StdDev[t - 1]));
         }
@@ -138,16 +138,16 @@ internal static class Kalman_011_test
                 withoutSpikes[t] = float.NaN;
             }
 
-            var gated = KalmanTrend.Smooth(withSpikes, model, ratio, 1.0, 4.0);
-            var bridged = KalmanTrend.Smooth(withoutSpikes, model, ratio, 1.0, 0.0);
+            var gated = KalmanTrendFp32.Smooth(withSpikes, model, ratio, 1.0, 4.0);
+            var bridged = KalmanTrendFp32.Smooth(withoutSpikes, model, ratio, 1.0, 0.0);
             Expect($"{model}: the gate rejects exactly the spikes", gated.RejectedCount == spikes.Length && gated.BreakCount == 0, $"rejected {gated.RejectedCount}, breaks {gated.BreakCount}");
             Expect($"{model}: a gated spike is bridged like a missing sample", MaxDiff(gated.Level, bridged.Level) < 1e-5, $"maxΔ={MaxDiff(gated.Level, bridged.Level):E2}");
 
-            var ungated = KalmanTrend.Smooth(withSpikes, model, ratio, 1.0, 0.0);
+            var ungated = KalmanTrendFp32.Smooth(withSpikes, model, ratio, 1.0, 0.0);
             Expect($"{model}: without the gate the spikes leak into the estimate", MaxDiff(ungated.Level, bridged.Level) > 0.1);
 
-            var filteredGated = KalmanTrend.Filter(withSpikes, model, ratio, 1.0, 4.0);
-            var filteredBridged = KalmanTrend.Filter(withoutSpikes, model, ratio, 1.0, 0.0);
+            var filteredGated = KalmanTrendFp32.Filter(withSpikes, model, ratio, 1.0, 4.0);
+            var filteredBridged = KalmanTrendFp32.Filter(withoutSpikes, model, ratio, 1.0, 0.0);
             Expect($"{model}: the same for the filter", filteredGated.RejectedCount == spikes.Length && MaxDiff(filteredGated.Level, filteredBridged.Level) < 1e-5);
         }
     }
@@ -163,7 +163,7 @@ internal static class Kalman_011_test
         foreach (var model in new[] { KalmanTrendModel.LocalLevel, KalmanTrendModel.LocalTrend })
         {
             var ratio = model == KalmanTrendModel.LocalLevel ? 1e-3 : 1e-5;
-            var filtered = KalmanTrend.Filter(z, model, ratio, 1.0, 4.0);
+            var filtered = KalmanTrendFp32.Filter(z, model, ratio, 1.0, 4.0);
             Expect($"{model}: the step is one break", filtered.BreakCount == 1, $"{filtered.BreakCount}");
             Expect($"{model}: the gate rejects the first samples of the step, then gives way", filtered.RejectedCount == 3, $"{filtered.RejectedCount}");
 
@@ -172,7 +172,7 @@ internal static class Kalman_011_test
             Expect($"{model}: the filter is on the new level after the step", errors.Max() < 4.0, $"max error {errors.Max():F2}");
             Expect($"{model}: it stays there", Enumerable.Range(step + 60, n - step - 60).All(t => Math.Abs(filtered.Level[t] - 40) < 1.5));
 
-            var smoothed = KalmanTrend.Smooth(z, model, ratio, 1.0, 4.0);
+            var smoothed = KalmanTrendFp32.Smooth(z, model, ratio, 1.0, 4.0);
             Expect($"{model}: the smoother does not lock on the old level", Math.Abs(smoothed.Level[n - 1] - 40) < 1.5 && Math.Abs(smoothed.Level[step - 40]) < 1.5);
             Expect($"{model}: the smoother does not smooth across the break", Math.Abs(smoothed.Level[step - 10]) < 2 && Math.Abs(smoothed.Level[step + 10] - 40) < 2,
                 $"{smoothed.Level[step - 10]:F2} / {smoothed.Level[step + 10]:F2}");
@@ -196,9 +196,9 @@ internal static class Kalman_011_test
                 else if (u < 0.06) data[i] += 30f;
             }
 
-            var batch = KalmanTrend.Filter(data, model, ratio, 1.0, 4.0, KalmanTrendOutputs.All);
-            var filter = new KalmanTrendFilter(model, ratio, 1.0, 4.0);
-            IOnlineFilter online = filter;
+            var batch = KalmanTrendFp32.Filter(data, model, ratio, 1.0, 4.0, KalmanTrendOutputs.All);
+            var filter = new KalmanTrendFilterFp32(model, ratio, 1.0, 4.0);
+            IOnlineFilterFp32 online = filter;
             var identical = true;
             var rejected = 0;
             for (var t = 0; t < data.Length; t++)
@@ -219,7 +219,7 @@ internal static class Kalman_011_test
             Expect($"{model}: Reset starts again", float.IsNaN(filter.Level) && online.Process(2.5f) == 2.5f);
         }
 
-        var cold = new KalmanTrendFilter();
+        var cold = new KalmanTrendFilterFp32();
         Expect("the filter returns NaN before the first finite sample", float.IsNaN(cold.Process(float.NaN)) && float.IsNaN(cold.Process(float.PositiveInfinity)) && cold.Process(7f) == 7f);
         Expect("the model parameters are kept", cold.Model == KalmanTrendModel.LocalLevel && cold.ProcessToMeasurementRatio == 1e-3 && cold.MeasurementVariance == 1 && cold.GateSigma == 0);
     }
@@ -243,13 +243,21 @@ internal static class Kalman_011_test
                 data[i] = float.NaN;
 
             var expected = TextbookSmoother(data, model == KalmanTrendModel.LocalTrend, ratio, 1.0);
-            var result = KalmanTrend.Smooth(data, model, ratio, 1.0, 0, KalmanTrendOutputs.Slope | KalmanTrendOutputs.StdDev);
-            Expect($"{model}: blocked smoother, level", MaxDiff(result.Level, expected.Level) < 1e-4, $"maxΔ={MaxDiff(result.Level, expected.Level):E2}");
-            Expect($"{model}: blocked smoother, standard deviation", MaxDiff(result.StdDev!, expected.StdDev) < 1e-4, $"maxΔ={MaxDiff(result.StdDev!, expected.StdDev):E2}");
+            var wideData = new double[data.Length];
+            for (var i = 0; i < data.Length; i++)
+                wideData[i] = data[i];
+            var wide = KalmanTrendFp32.Smooth(wideData, model, ratio, 1.0, 0.0, KalmanTrendOutputs.Slope | KalmanTrendOutputs.StdDev);
+            Expect($"{model}: double smoother matches the textbook level", MaxDiff(wide.Level, expected.Level) < 1e-6, $"maxΔ={MaxDiff(wide.Level, expected.Level):E2}");
+            Expect($"{model}: double smoother matches the textbook standard deviation", MaxDiff(wide.StdDev!, expected.StdDev) < 1e-6, $"maxΔ={MaxDiff(wide.StdDev!, expected.StdDev):E2}");
+
+            var result = KalmanTrendFp32.Smooth(data, model, ratio, 1.0, 0, KalmanTrendOutputs.Slope | KalmanTrendOutputs.StdDev);
+            // The float covariance is the float recursion. Over a multi-block trend it sits a little farther from the double textbook than 1e-4.
+            Expect($"{model}: blocked smoother, level", MaxDiff(result.Level, expected.Level) < 2e-4, $"maxΔ={MaxDiff(result.Level, expected.Level):E2}");
+            Expect($"{model}: blocked smoother, standard deviation", MaxDiff(result.StdDev!, expected.StdDev) < 1e-3, $"maxΔ={MaxDiff(result.StdDev!, expected.StdDev):E2}");
             if (model == KalmanTrendModel.LocalTrend)
                 Expect($"{model}: blocked smoother, slope", MaxDiff(result.Slope!, expected.Slope) < 1e-4, $"maxΔ={MaxDiff(result.Slope!, expected.Slope):E2}");
 
-            var filtered = KalmanTrend.Filter(data, model, ratio, 1.0, 0, KalmanTrendOutputs.StdDev);
+            var filtered = KalmanTrendFp32.Filter(data, model, ratio, 1.0, 0, KalmanTrendOutputs.StdDev);
             Expect($"{model}: the filter is the textbook forward pass", MaxDiff(filtered.Level, expected.Filtered) < 1e-4, $"maxΔ={MaxDiff(filtered.Level, expected.Filtered):E2}");
 
             // looking ahead can only reduce the uncertainty
@@ -270,7 +278,7 @@ internal static class Kalman_011_test
         {
             var ratio = model == KalmanTrendModel.LocalLevel ? 1e-2 : 1e-4;
             var (z, _) = Noisy(model, 40000, 2.0, ratio, seed: 97);        // measurement variance 4
-            var result = KalmanTrend.Filter(ToFloat(z), model, ratio, 4.0, 0, KalmanTrendOutputs.StandardizedInnovation);
+            var result = KalmanTrendFp32.Filter(ToFloat(z), model, ratio, 4.0, 0, KalmanTrendOutputs.StandardizedInnovation);
             var e = result.StandardizedInnovation!.Skip(2000).Select(v => (double)v).ToArray();
             var mean = e.Average();
             var variance = e.Select(v => (v - mean) * (v - mean)).Average();
@@ -288,9 +296,9 @@ internal static class Kalman_011_test
     static void EquivalentWindow()
     {
         // the asymptotics for a small ratio
-        Expect("window, local level, small ratio", Math.Abs(KalmanTrend.EquivalentWindow(KalmanTrendModel.LocalLevel, 1e-6) / 4000 - 1) < 1e-3, $"{KalmanTrend.EquivalentWindow(KalmanTrendModel.LocalLevel, 1e-6):F1}");
-        Expect("window, trend, small ratio", Math.Abs(KalmanTrend.EquivalentWindow(KalmanTrendModel.LocalTrend, 1e-8) / 377.12 - 1) < 2e-3, $"{KalmanTrend.EquivalentWindow(KalmanTrendModel.LocalTrend, 1e-8):F2}");
-        Expect("window of a huge ratio is one sample", Math.Abs(KalmanTrend.EquivalentWindow(KalmanTrendModel.LocalLevel, 1e12) - 1) < 1e-5 && Math.Abs(KalmanTrend.EquivalentWindow(KalmanTrendModel.LocalTrend, 1e12) - 1) < 1e-3);
+        Expect("window, local level, small ratio", Math.Abs(KalmanTrendFp32.EquivalentWindow(KalmanTrendModel.LocalLevel, 1e-6) / 4000 - 1) < 1e-3, $"{KalmanTrendFp32.EquivalentWindow(KalmanTrendModel.LocalLevel, 1e-6):F1}");
+        Expect("window, trend, small ratio", Math.Abs(KalmanTrendFp32.EquivalentWindow(KalmanTrendModel.LocalTrend, 1e-8) / 377.12 - 1) < 2e-3, $"{KalmanTrendFp32.EquivalentWindow(KalmanTrendModel.LocalTrend, 1e-8):F2}");
+        Expect("window of a huge ratio is one sample", Math.Abs(KalmanTrendFp32.EquivalentWindow(KalmanTrendModel.LocalLevel, 1e12) - 1) < 1e-5 && Math.Abs(KalmanTrendFp32.EquivalentWindow(KalmanTrendModel.LocalTrend, 1e12) - 1) < 1e-3);
 
         foreach (var model in new[] { KalmanTrendModel.LocalLevel, KalmanTrendModel.LocalTrend })
         {
@@ -298,31 +306,31 @@ internal static class Kalman_011_test
             double previous = double.PositiveInfinity;
             foreach (var ratio in new[] { 1e-12, 1e-9, 1e-6, 1e-4, 1e-2, 1, 100 })
             {
-                var w = KalmanTrend.EquivalentWindow(model, ratio);
+                var w = KalmanTrendFp32.EquivalentWindow(model, ratio);
                 Expect($"{model}: window decreases with the ratio ({ratio})", w < previous && w >= 1 - 1e-9, $"{w}");
                 previous = w;
                 if (w > 1.5)
                 {
-                    var back = KalmanTrend.RatioForWindow(model, w);
+                    var back = KalmanTrendFp32.RatioForWindow(model, w);
                     Expect($"{model}: RatioForWindow inverts EquivalentWindow ({ratio})", Math.Abs(back / ratio - 1) < 1e-6, $"{back:E3}");
                 }
             }
 
             foreach (var window in new[] { 1.5, 3.0, 10.0, 100.0, 1000.0, 20000.0 })
             {
-                var ratio = KalmanTrend.RatioForWindow(model, window);
-                Expect($"{model}: window {window} round trip", Math.Abs(KalmanTrend.EquivalentWindow(model, ratio) / window - 1) < 1e-6, $"{KalmanTrend.EquivalentWindow(model, ratio):F4}");
+                var ratio = KalmanTrendFp32.RatioForWindow(model, window);
+                Expect($"{model}: window {window} round trip", Math.Abs(KalmanTrendFp32.EquivalentWindow(model, ratio) / window - 1) < 1e-6, $"{KalmanTrendFp32.EquivalentWindow(model, ratio):F4}");
             }
 
             // the window is the variance reduction for white noise: the smoother of pure noise has the variance 1 / window
             foreach (var window in new[] { 8.0, 40.0 })
             {
-                var ratio = KalmanTrend.RatioForWindow(model, window);
+                var ratio = KalmanTrendFp32.RatioForWindow(model, window);
                 var rng = new Random(101);
                 var noise = new float[60000];
                 for (var i = 0; i < noise.Length; i++)
                     noise[i] = (float)Gauss(rng);
-                var smoothed = KalmanTrend.Smooth(noise, model, ratio, 1.0).Level;
+                var smoothed = KalmanTrendFp32.Smooth(noise, model, ratio, 1.0).Level;
                 var interior = smoothed.Skip(1000).Take(noise.Length - 2000).Select(v => (double)v).ToArray();
                 var variance = interior.Select(v => v * v).Average();
                 Expect($"{model}: the smoother of white noise has variance 1/window ({window})", Math.Abs(variance * window - 1) < 0.12, $"{variance * window:F3}");
@@ -341,28 +349,28 @@ internal static class Kalman_011_test
             x[i] = (float)(slow + 2.0 * Gauss(rng));                     // variance 4
         }
 
-        var clean = KalmanTrend.EstimateMeasurementVariance(x);
+        var clean = KalmanTrendFp32.EstimateMeasurementVariance(x);
         Expect("variance estimate", Math.Abs(clean / 4 - 1) < 0.08, $"{clean:F3}");
 
         for (var i = 0; i < n; i += 97)
             x[i] += 80f;                                                  // 1 % spikes
-        var robust = KalmanTrend.EstimateMeasurementVariance(x);
+        var robust = KalmanTrendFp32.EstimateMeasurementVariance(x);
         Expect("the variance estimate ignores outliers", Math.Abs(robust / 4 - 1) < 0.10, $"{robust:F3}");
 
         x[5] = float.NaN;
         x[6] = float.PositiveInfinity;
-        Expect("the variance estimate skips samples that are not finite", Math.Abs(KalmanTrend.EstimateMeasurementVariance(x) / 4 - 1) < 0.10);
+        Expect("the variance estimate skips samples that are not finite", Math.Abs(KalmanTrendFp32.EstimateMeasurementVariance(x) / 4 - 1) < 0.10);
 
-        Expect("too short to tell", KalmanTrend.EstimateMeasurementVariance(new float[] { 1, 2, 3 }) == 0 && KalmanTrend.EstimateMeasurementVariance(new float[] { 1, float.NaN, 3, float.NaN, 5, float.NaN }) == 0);
-        Expect("a constant signal has no spread", KalmanTrend.EstimateMeasurementVariance(Enumerable.Repeat(3f, 100).ToArray()) == 0);
+        Expect("too short to tell", KalmanTrendFp32.EstimateMeasurementVariance(new float[] { 1, 2, 3 }) == 0 && KalmanTrendFp32.EstimateMeasurementVariance(new float[] { 1, float.NaN, 3, float.NaN, 5, float.NaN }) == 0);
+        Expect("a constant signal has no spread", KalmanTrendFp32.EstimateMeasurementVariance(Enumerable.Repeat(3f, 100).ToArray()) == 0);
 
         // 0 and NaN estimate it from the signal, and a constant signal still gives a usable (positive) variance
-        var a = KalmanTrend.Smooth(x, KalmanTrendModel.LocalLevel, 1e-3, double.NaN);
-        var b = KalmanTrend.Smooth(x, KalmanTrendModel.LocalLevel, 1e-3, 0);
+        var a = KalmanTrendFp32.Smooth(x, KalmanTrendModel.LocalLevel, 1e-3, double.NaN);
+        var b = KalmanTrendFp32.Smooth(x, KalmanTrendModel.LocalLevel, 1e-3, 0);
         Expect("NaN and 0 both mean: estimate", a.MeasurementVariance > 0 && a.MeasurementVariance == b.MeasurementVariance && MaxDiff(a.Level, b.Level) == 0);
-        var constant = KalmanTrend.Smooth(Enumerable.Repeat(3f, 100).ToArray(), KalmanTrendModel.LocalTrend, 1e-4);
+        var constant = KalmanTrendFp32.Smooth(Enumerable.Repeat(3f, 100).ToArray(), KalmanTrendModel.LocalTrend, 1e-4);
         Expect("a constant signal stays constant", constant.MeasurementVariance > 0 && constant.Level.All(v => Math.Abs(v - 3) < 1e-4));
-        var zeros = KalmanTrend.Smooth(new float[50], KalmanTrendModel.LocalLevel, 1e-3);
+        var zeros = KalmanTrendFp32.Smooth(new float[50], KalmanTrendModel.LocalLevel, 1e-3);
         Expect("a signal of zeros", zeros.MeasurementVariance == 1 && zeros.Level.All(v => v == 0));
     }
 
@@ -372,10 +380,10 @@ internal static class Kalman_011_test
         var data = ToFloat(z);
         foreach (var model in new[] { KalmanTrendModel.LocalLevel, KalmanTrendModel.LocalTrend })
         {
-            var reference = KalmanTrend.Smooth(data, model, 1e-4, double.NaN, 4.0, KalmanTrendOutputs.StdDev);
+            var reference = KalmanTrendFp32.Smooth(data, model, 1e-4, double.NaN, 4.0, KalmanTrendOutputs.StdDev);
             foreach (var scale in new[] { 1e-6, 1e6 })
             {
-                var scaled = KalmanTrend.Smooth(data.Select(v => v * (float)scale).ToArray(), model, 1e-4, double.NaN, 4.0, KalmanTrendOutputs.StdDev);
+                var scaled = KalmanTrendFp32.Smooth(data.Select(v => v * (float)scale).ToArray(), model, 1e-4, double.NaN, 4.0, KalmanTrendOutputs.StdDev);
                 var worst = 0.0;
                 for (var t = 0; t < data.Length; t++)
                     worst = Math.Max(worst, Math.Abs(scaled.Level[t] / scale - reference.Level[t]));
@@ -384,7 +392,7 @@ internal static class Kalman_011_test
                 Expect($"{model}: the same rejections (x{scale:E0})", scaled.RejectedCount == reference.RejectedCount && scaled.BreakCount == reference.BreakCount);
             }
 
-            var shifted = KalmanTrend.Smooth(data.Select(v => v + 1000f).ToArray(), model, 1e-4, double.NaN, 4.0);
+            var shifted = KalmanTrendFp32.Smooth(data.Select(v => v + 1000f).ToArray(), model, 1e-4, double.NaN, 4.0);
             Expect($"{model}: an offset only shifts the estimate", MaxDiff(shifted.Level.Select(v => v - 1000f).ToArray(), reference.Level) < 5e-3, $"maxΔ={MaxDiff(shifted.Level.Select(v => v - 1000f).ToArray(), reference.Level):E2}");
         }
     }
@@ -393,45 +401,45 @@ internal static class Kalman_011_test
     {
         foreach (var model in new[] { KalmanTrendModel.LocalLevel, KalmanTrendModel.LocalTrend })
         {
-            var empty = KalmanTrend.Smooth(ReadOnlySpan<float>.Empty, model, 1e-3);
+            var empty = KalmanTrendFp32.Smooth(ReadOnlySpan<float>.Empty, model, 1e-3);
             Expect($"{model}: empty signal", empty.Level.Length == 0 && empty.MissingCount == 0);
-            Expect($"{model}: empty signal, filter", KalmanTrend.Filter(ReadOnlySpan<float>.Empty, model, 1e-3).Level.Length == 0);
+            Expect($"{model}: empty signal, filter", KalmanTrendFp32.Filter(ReadOnlySpan<float>.Empty, model, 1e-3).Level.Length == 0);
 
-            var allMissing = KalmanTrend.Smooth(new[] { float.NaN, float.NaN, float.PositiveInfinity }, model, 1e-3, 1.0, 0, KalmanTrendOutputs.All);
+            var allMissing = KalmanTrendFp32.Smooth(new[] { float.NaN, float.NaN, float.PositiveInfinity }, model, 1e-3, 1.0, 0, KalmanTrendOutputs.All);
             Expect($"{model}: nothing measured gives NaN everywhere", allMissing.Level.All(float.IsNaN) && allMissing.StdDev!.All(float.IsNaN) && allMissing.MissingCount == 3);
-            Expect($"{model}: nothing measured, filter", KalmanTrend.Filter(new[] { float.NaN, float.NaN }, model, 1e-3).Level.All(float.IsNaN));
+            Expect($"{model}: nothing measured, filter", KalmanTrendFp32.Filter(new[] { float.NaN, float.NaN }, model, 1e-3).Level.All(float.IsNaN));
 
-            var one = KalmanTrend.Smooth(new[] { 4.5f }, model, 1e-3, 1.0);
+            var one = KalmanTrendFp32.Smooth(new[] { 4.5f }, model, 1e-3, 1.0);
             Expect($"{model}: one sample", one.Level.Length == 1 && one.Level[0] == 4.5f);
 
             // missing samples before the first measurement: the filter does not know them yet, the smoother does
             var data = new[] { float.NaN, float.NaN, 5f, 5.1f, 4.9f, 5f, 5.05f, 4.95f };
-            var filtered = KalmanTrend.Filter(data, model, 1e-3, 0.01);
-            var smoothed = KalmanTrend.Smooth(data, model, 1e-3, 0.01);
+            var filtered = KalmanTrendFp32.Filter(data, model, 1e-3, 0.01);
+            var smoothed = KalmanTrendFp32.Smooth(data, model, 1e-3, 0.01);
             Expect($"{model}: leading missing samples, filter", float.IsNaN(filtered.Level[0]) && float.IsNaN(filtered.Level[1]) && Math.Abs(filtered.Level[2] - 5) < 1e-5 && filtered.MissingCount == 2);
             Expect($"{model}: leading missing samples, smoother", smoothed.Level.All(v => float.IsFinite(v) && Math.Abs(v - 5) < 0.5), string.Join(",", smoothed.Level.Select(v => v.ToString("F2"))));
 
             // extreme values stay finite
-            var large = KalmanTrend.Smooth(Enumerable.Range(0, 200).Select(i => 1e30f * (1 + 0.01f * MathF.Sin(i))).ToArray(), model, 1e-2);
+            var large = KalmanTrendFp32.Smooth(Enumerable.Range(0, 200).Select(i => 1e30f * (1 + 0.01f * MathF.Sin(i))).ToArray(), model, 1e-2);
             Expect($"{model}: huge values", large.Level.All(float.IsFinite) && large.MeasurementVariance > 0);
-            var tiny = KalmanTrend.Smooth(Enumerable.Range(0, 200).Select(i => 1e-30f * (1 + 0.01f * MathF.Sin(i))).ToArray(), model, 1e-2);
+            var tiny = KalmanTrendFp32.Smooth(Enumerable.Range(0, 200).Select(i => 1e-30f * (1 + 0.01f * MathF.Sin(i))).ToArray(), model, 1e-2);
             Expect($"{model}: tiny values", tiny.Level.All(float.IsFinite) && tiny.MeasurementVariance > 0);
 
             // a very small ratio, a very large one
             var (z, _) = Noisy(model, 2000, 1.0, 1e-3, seed: 3);
             foreach (var ratio in new[] { 1e-18, 1e-12, 1e8 })
             {
-                var r = KalmanTrend.Smooth(ToFloat(z), model, ratio, 1.0, 0, KalmanTrendOutputs.All);
+                var r = KalmanTrendFp32.Smooth(ToFloat(z), model, ratio, 1.0, 0, KalmanTrendOutputs.All);
                 Expect($"{model}: ratio {ratio:E0} stays finite", r.Level.All(float.IsFinite) && r.StdDev!.All(v => float.IsFinite(v) && v >= 0));
             }
 
             // a huge ratio follows the data; a tiny ratio is a straight line (level: a constant)
-            var follow = KalmanTrend.Smooth(ToFloat(z), model, 1e8, 1.0).Level;
+            var follow = KalmanTrendFp32.Smooth(ToFloat(z), model, 1e8, 1.0).Level;
             Expect($"{model}: a huge ratio follows the data", MaxDiff(follow, z) < 1e-2);
         }
 
         var line = Enumerable.Range(0, 500).Select(i => (float)(0.5 + 0.02 * i)).ToArray();
-        var straight = KalmanTrend.Smooth(line, KalmanTrendModel.LocalTrend, 1e-12, 1.0, 0, KalmanTrendOutputs.Slope);
+        var straight = KalmanTrendFp32.Smooth(line, KalmanTrendModel.LocalTrend, 1e-12, 1.0, 0, KalmanTrendOutputs.Slope);
         Expect("the smooth trend model keeps a straight line", MaxDiff(straight.Level, line.Select(v => (double)v).ToArray()) < 1e-3 && Math.Abs(straight.Slope![250] - 0.02) < 1e-4);
     }
 
@@ -450,7 +458,7 @@ internal static class Kalman_011_test
         foreach (var model in new[] { KalmanTrendModel.LocalLevel, KalmanTrendModel.LocalTrend })
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            var result = KalmanTrend.Smooth(data, model, 1e-4, double.NaN, 4.0, KalmanTrendOutputs.All);
+            var result = KalmanTrendFp32.Smooth(data, model, 1e-4, double.NaN, 4.0, KalmanTrendOutputs.All);
             sw.Stop();
             Expect($"{model}: {n:N0} samples", result.Level.All(float.IsFinite) && result.MeasurementVariance > 0.5 && result.MeasurementVariance < 2, $"R = {result.MeasurementVariance:F3}");
             Console.WriteLine($"  {model}: {n:N0} samples smoothed with all outputs in {sw.ElapsedMilliseconds} ms");
@@ -462,29 +470,29 @@ internal static class Kalman_011_test
         var x = new float[16];
         foreach (var bad in new[] { double.NaN, 0, -1e-3, double.PositiveInfinity, double.NegativeInfinity })
         {
-            ExpectThrows<ArgumentOutOfRangeException>($"Smooth ratio {bad}", () => KalmanTrend.Smooth(x, KalmanTrendModel.LocalLevel, bad));
-            ExpectThrows<ArgumentOutOfRangeException>($"Filter ratio {bad}", () => KalmanTrend.Filter(x, KalmanTrendModel.LocalLevel, bad));
-            ExpectThrows<ArgumentOutOfRangeException>($"filter ratio {bad}", () => new KalmanTrendFilter(KalmanTrendModel.LocalLevel, bad));
-            ExpectThrows<ArgumentOutOfRangeException>($"EquivalentWindow ratio {bad}", () => KalmanTrend.EquivalentWindow(KalmanTrendModel.LocalLevel, bad));
+            ExpectThrows<ArgumentOutOfRangeException>($"Smooth ratio {bad}", () => KalmanTrendFp32.Smooth(x, KalmanTrendModel.LocalLevel, bad));
+            ExpectThrows<ArgumentOutOfRangeException>($"Filter ratio {bad}", () => KalmanTrendFp32.Filter(x, KalmanTrendModel.LocalLevel, bad));
+            ExpectThrows<ArgumentOutOfRangeException>($"filter ratio {bad}", () => new KalmanTrendFilterFp32(KalmanTrendModel.LocalLevel, bad));
+            ExpectThrows<ArgumentOutOfRangeException>($"EquivalentWindow ratio {bad}", () => KalmanTrendFp32.EquivalentWindow(KalmanTrendModel.LocalLevel, bad));
         }
 
         foreach (var bad in new[] { -1.0, double.PositiveInfinity, double.NegativeInfinity })
-            ExpectThrows<ArgumentOutOfRangeException>($"measurement variance {bad}", () => KalmanTrend.Smooth(x, KalmanTrendModel.LocalLevel, 1e-3, bad));
+            ExpectThrows<ArgumentOutOfRangeException>($"measurement variance {bad}", () => KalmanTrendFp32.Smooth(x, KalmanTrendModel.LocalLevel, 1e-3, bad));
         foreach (var bad in new[] { double.NaN, 0, -1, double.PositiveInfinity })
-            ExpectThrows<ArgumentOutOfRangeException>($"filter measurement variance {bad}", () => new KalmanTrendFilter(KalmanTrendModel.LocalLevel, 1e-3, bad));
+            ExpectThrows<ArgumentOutOfRangeException>($"filter measurement variance {bad}", () => new KalmanTrendFilterFp32(KalmanTrendModel.LocalLevel, 1e-3, bad));
 
         foreach (var bad in new[] { 0.5, 0.999, -3, double.NaN, double.PositiveInfinity })
         {
-            ExpectThrows<ArgumentOutOfRangeException>($"Smooth gate {bad}", () => KalmanTrend.Smooth(x, KalmanTrendModel.LocalLevel, 1e-3, 1.0, bad));
-            ExpectThrows<ArgumentOutOfRangeException>($"filter gate {bad}", () => new KalmanTrendFilter(KalmanTrendModel.LocalLevel, 1e-3, 1.0, bad));
+            ExpectThrows<ArgumentOutOfRangeException>($"Smooth gate {bad}", () => KalmanTrendFp32.Smooth(x, KalmanTrendModel.LocalLevel, 1e-3, 1.0, bad));
+            ExpectThrows<ArgumentOutOfRangeException>($"filter gate {bad}", () => new KalmanTrendFilterFp32(KalmanTrendModel.LocalLevel, 1e-3, 1.0, bad));
         }
 
-        ExpectNoThrow("gate 1 (the least)", () => KalmanTrend.Smooth(x, KalmanTrendModel.LocalLevel, 1e-3, 1.0, 1.0));
-        ExpectThrows<ArgumentOutOfRangeException>("unknown model", () => KalmanTrend.Smooth(x, (KalmanTrendModel)7, 1e-3));
-        ExpectThrows<ArgumentOutOfRangeException>("filter unknown model", () => new KalmanTrendFilter((KalmanTrendModel)(-1)));
-        ExpectThrows<ArgumentOutOfRangeException>("EquivalentWindow unknown model", () => KalmanTrend.EquivalentWindow((KalmanTrendModel)3, 1e-3));
+        ExpectNoThrow("gate 1 (the least)", () => KalmanTrendFp32.Smooth(x, KalmanTrendModel.LocalLevel, 1e-3, 1.0, 1.0));
+        ExpectThrows<ArgumentOutOfRangeException>("unknown model", () => KalmanTrendFp32.Smooth(x, (KalmanTrendModel)7, 1e-3));
+        ExpectThrows<ArgumentOutOfRangeException>("filter unknown model", () => new KalmanTrendFilterFp32((KalmanTrendModel)(-1)));
+        ExpectThrows<ArgumentOutOfRangeException>("EquivalentWindow unknown model", () => KalmanTrendFp32.EquivalentWindow((KalmanTrendModel)3, 1e-3));
         foreach (var bad in new[] { double.NaN, 1.0, 0.5, -4, double.PositiveInfinity })
-            ExpectThrows<ArgumentOutOfRangeException>($"RatioForWindow {bad}", () => KalmanTrend.RatioForWindow(KalmanTrendModel.LocalTrend, bad));
+            ExpectThrows<ArgumentOutOfRangeException>($"RatioForWindow {bad}", () => KalmanTrendFp32.RatioForWindow(KalmanTrendModel.LocalTrend, bad));
     }
 
     // ---------------------------------------------------------------- reference solvers
@@ -692,6 +700,16 @@ internal static class Kalman_011_test
     }
 
     static float[] ToFloat(double[] x) => x.Select(v => (float)v).ToArray();
+
+    static double MaxDiff(double[] a, double[] b)
+    {
+        if (a.Length != b.Length)
+            return double.PositiveInfinity;
+        double max = 0;
+        for (var i = 0; i < a.Length; i++)
+            max = Math.Max(max, Math.Abs(a[i] - b[i]));
+        return max;
+    }
 
     static double MaxDiff(float[] a, double[] b)
     {

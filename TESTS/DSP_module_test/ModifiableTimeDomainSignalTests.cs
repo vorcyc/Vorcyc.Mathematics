@@ -13,7 +13,7 @@ public class ModifiableTimeDomainSignalTests
 
     public async Task RunAllTestsAsync()
     {
-        Console.WriteLine("=== 开始测试 ModifiableTimeDomainSignal ===\n");
+        Console.WriteLine("=== 开始测试 ModifiableTimeDomainSignalFp32 ===\n");
 
         await Test_InitialState();
         await Test_AppendAndFlush();
@@ -28,7 +28,7 @@ public class ModifiableTimeDomainSignalTests
     private async Task Test_InitialState()
     {
         Console.WriteLine("测试 1: 初始状态");
-        using var signal = new ModifiableTimeDomainSignal(Length, SamplingRate);
+        using var signal = new ModifiableTimeDomainSignalFp32(Length, SamplingRate);
 
         Console.WriteLine($"  初始长度: {signal.Length}");
         Console.WriteLine($"  采样率: {signal.SamplingRate}");
@@ -40,7 +40,7 @@ public class ModifiableTimeDomainSignalTests
     private async Task Test_AppendAndFlush()
     {
         Console.WriteLine("测试 2: 异步追加 + Flush");
-        using var signal = new ModifiableTimeDomainSignal(Length, SamplingRate);
+        using var signal = new ModifiableTimeDomainSignalFp32(Length, SamplingRate);
 
         // 模拟追加几块数据
         await signal.AppendAsync(new float[] { 1f, 2f, 3f });
@@ -61,7 +61,7 @@ public class ModifiableTimeDomainSignalTests
     private async Task Test_ModifySamples()
     {
         Console.WriteLine("测试 3: 直接修改 Samples");
-        using var signal = new ModifiableTimeDomainSignal(Length, SamplingRate);
+        using var signal = new ModifiableTimeDomainSignalFp32(Length, SamplingRate);
 
         // 先追加一些数据
         await signal.AppendAsync(new float[20]);
@@ -97,7 +97,7 @@ public class ModifiableTimeDomainSignalTests
         Console.WriteLine("\n=== 测试 Insert 和 RemoveRange 的正确性 ===");
         Console.WriteLine("注意：初始长度固定为 100 个样本（值为 0），追加后会累加\n");
 
-        using var signal = new ModifiableTimeDomainSignal(100, SamplingRate);
+        using var signal = new ModifiableTimeDomainSignalFp32(100, SamplingRate);
 
         // Step 1: 追加 0~19
         var addedData = Enumerable.Range(0, 20).Select(i => (float)i).ToArray();
@@ -129,7 +129,7 @@ public class ModifiableTimeDomainSignalTests
         Console.WriteLine("\n如果以上步骤全部 ✓ 通过，则 Insert/RemoveRange 逻辑正确。");
     }
 
-    private void AssertSequence(ModifiableTimeDomainSignal signal, float[] expected, string errorMessage)
+    private void AssertSequence(ModifiableTimeDomainSignalFp32 signal, float[] expected, string errorMessage)
     {
         float[] actual;
         {
@@ -173,7 +173,7 @@ public class ModifiableTimeDomainSignalTests
     private void Test_DisposeBehavior()
     {
         Console.WriteLine("测试 5: Dispose 行为");
-        var signal = new ModifiableTimeDomainSignal(Length, SamplingRate);
+        var signal = new ModifiableTimeDomainSignalFp32(Length, SamplingRate);
 
         signal.Dispose();
 
@@ -191,14 +191,14 @@ public class ModifiableTimeDomainSignalTests
     }
 
     // 辅助：线程安全地将样本复制为数组快照
-    private static float[] SnapshotToArray(ModifiableTimeDomainSignal signal)
+    private static float[] SnapshotToArray(ModifiableTimeDomainSignalFp32 signal)
     {
         using var view = signal.Samples;
         return view.Span.ToArray();
     }
 
     // 辅助打印方法
-    private void PrintSamples(ModifiableTimeDomainSignal signal, string title)
+    private void PrintSamples(ModifiableTimeDomainSignalFp32 signal, string title)
     {
         float[] snapshot = SnapshotToArray(signal);
 
@@ -229,7 +229,7 @@ public class ModifiableTimeDomainSignalTests
         Console.WriteLine("  - 刷新线程：每 150ms 尝试 flush 并输出长度变化");
         Console.WriteLine("  - 主线程：观察 8 秒后停止\n");
 
-        using var signal = new ModifiableTimeDomainSignal(200, 44100f);
+        using var signal = new ModifiableTimeDomainSignalFp32(200, 44100f);
         using var cts = new CancellationTokenSource();
 
         // 写入线程（模拟传感器）

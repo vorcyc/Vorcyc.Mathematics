@@ -6,7 +6,8 @@ using System.Runtime.CompilerServices;
 using Vorcyc.Mathematics.Framework;
 
 /// <summary>
-/// 3维张量，数据类型为 <see cref="IBinaryFloatingPointIeee754{TSelf}"/>。
+/// A three-dimensional tensor of <see cref="IBinaryFloatingPointIeee754{TSelf}"/> values.
+/// Width is the first index, height the second, and depth the third.
 /// </summary>
 public class Tensor<T> : ICloneable<Tensor<T>>
     where T : IBinaryFloatingPointIeee754<T>
@@ -19,24 +20,16 @@ public class Tensor<T> : ICloneable<Tensor<T>>
 
     #region 属性
 
-    /// <summary>
-    /// 获取张量的值。
-    /// </summary>
+    /// <summary>Gets the tensor storage as a span, in width-height-depth order.</summary>
     public Span<T> Values => _values.Span;
 
-    /// <summary>
-    /// 获取张量的宽度。
-    /// </summary>
+    /// <summary>Gets the width, the length of the first index.</summary>
     public int Width { get; }
 
-    /// <summary>
-    /// 获取张量的高度。
-    /// </summary>
+    /// <summary>Gets the height, the length of the second index.</summary>
     public int Height { get; }
 
-    /// <summary>
-    /// 获取张量的深度。
-    /// </summary>
+    /// <summary>Gets the depth, the length of the third index.</summary>
     public int Depth { get; }
 
     #endregion
@@ -44,11 +37,12 @@ public class Tensor<T> : ICloneable<Tensor<T>>
     #region 构造函数
 
     /// <summary>
-    /// 使用指定的大小初始化张量。
+    /// Creates a zero tensor of the given size.
     /// </summary>
-    /// <param name="w">宽度。</param>
-    /// <param name="h">高度。</param>
-    /// <param name="d">深度。</param>
+    /// <param name="w">Width. Must be positive.</param>
+    /// <param name="h">Height. Must be positive.</param>
+    /// <param name="d">Depth. Must be positive.</param>
+    /// <exception cref="ArgumentException">A dimension is not positive.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Tensor(int w, int h, int d)
     {
@@ -64,12 +58,12 @@ public class Tensor<T> : ICloneable<Tensor<T>>
     }
 
     /// <summary>
-    /// 使用指定的大小和初始值初始化张量。
+    /// Creates a tensor of the given size and fills every element with <paramref name="initialValue"/>.
     /// </summary>
-    /// <param name="w">宽度。</param>
-    /// <param name="h">高度。</param>
-    /// <param name="d">深度。</param>
-    /// <param name="initialValue">所有元素的初始值。</param>
+    /// <param name="w">Width. Must be positive.</param>
+    /// <param name="h">Height. Must be positive.</param>
+    /// <param name="d">Depth. Must be positive.</param>
+    /// <param name="initialValue">Value written into every element.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Tensor(int w, int h, int d, T initialValue) : this(w, h, d)
     {
@@ -81,9 +75,9 @@ public class Tensor<T> : ICloneable<Tensor<T>>
     }
 
     /// <summary>
-    /// 从三维数组初始化张量。
+    /// Creates a tensor by copying a three-dimensional array. The array axes are width, height, and depth.
     /// </summary>
-    /// <param name="array">用于初始化张量的三维数组。</param>
+    /// <param name="array">Source array.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Tensor(T[,,] array)
     {
@@ -110,12 +104,13 @@ public class Tensor<T> : ICloneable<Tensor<T>>
     #region 索引器
 
     /// <summary>
-    /// 获取或设置指定坐标的值。
+    /// Gets or sets the value at one coordinate.
     /// </summary>
-    /// <param name="x">X 坐标（宽度）。</param>
-    /// <param name="y">Y 坐标（高度）。</param>
-    /// <param name="z">Z 坐标（深度）。</param>
-    /// <returns>指定坐标的值。</returns>
+    /// <param name="x">Width index.</param>
+    /// <param name="y">Height index.</param>
+    /// <param name="z">Depth index.</param>
+    /// <returns>The element at that coordinate.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">An index is outside the tensor.</exception>
     public ref T this[int x, int y, int z]
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -131,11 +126,11 @@ public class Tensor<T> : ICloneable<Tensor<T>>
     #region 方法
 
     /// <summary>
-    /// 验证提供的索引。
+    /// Checks that the indices lie inside the tensor.
     /// </summary>
-    /// <param name="x">X 坐标（宽度）。</param>
-    /// <param name="y">Y 坐标（高度）。</param>
-    /// <param name="z">Z 坐标（深度）。</param>
+    /// <param name="x">Width index.</param>
+    /// <param name="y">Height index.</param>
+    /// <param name="z">Depth index.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void ValidateIndices(int x, int y, int z)
     {
@@ -145,10 +140,8 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         }
     }
 
-    /// <summary>
-    /// 用指定的值填充张量。
-    /// </summary>
-    /// <param name="value">用于填充张量的值。</param>
+    /// <summary>Fills every element with <paramref name="value"/>.</summary>
+    /// <param name="value">Fill value.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Fill(T value)
     {
@@ -174,10 +167,9 @@ public class Tensor<T> : ICloneable<Tensor<T>>
 
     #region 操作方法
 
-    /// <summary>
-    /// 将另一个张量加到此张量。
-    /// </summary>
-    /// <param name="other">要加的张量。</param>
+    /// <summary>Adds <paramref name="other"/> into this tensor. The shapes must match.</summary>
+    /// <param name="other">Tensor to add.</param>
+    /// <exception cref="ArgumentException">The tensor shapes differ.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Add(Tensor<T> other)
     {
@@ -206,10 +198,9 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         }
     }
 
-    /// <summary>
-    /// 从此张量中减去另一个张量。
-    /// </summary>
-    /// <param name="other">要减去的张量。</param>
+    /// <summary>Subtracts <paramref name="other"/> from this tensor. The shapes must match.</summary>
+    /// <param name="other">Tensor to subtract.</param>
+    /// <exception cref="ArgumentException">The tensor shapes differ.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Subtract(Tensor<T> other)
     {
@@ -238,10 +229,8 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         }
     }
 
-    /// <summary>
-    /// 将此张量乘以一个标量值。
-    /// </summary>
-    /// <param name="scalar">要乘以的标量值。</param>
+    /// <summary>Multiplies every element by <paramref name="scalar"/>.</summary>
+    /// <param name="scalar">Scale factor.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Multiply(T scalar)
     {
@@ -268,12 +257,11 @@ public class Tensor<T> : ICloneable<Tensor<T>>
 
     #region 运算符重载
 
-    /// <summary>
-    /// 将两个张量相加。
-    /// </summary>
-    /// <param name="a">第一个张量。</param>
-    /// <param name="b">第二个张量。</param>
-    /// <returns>两个张量相加的结果。</returns>
+    /// <summary>Returns the elementwise sum of two tensors. The shapes must match.</summary>
+    /// <param name="a">First tensor.</param>
+    /// <param name="b">Second tensor.</param>
+    /// <returns>A new tensor containing the sum.</returns>
+    /// <exception cref="ArgumentException">The tensor shapes differ.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Tensor<T> operator +(Tensor<T> a, Tensor<T> b)
     {
@@ -293,12 +281,11 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         return result;
     }
 
-    /// <summary>
-    /// 将一个张量从另一个张量中减去。
-    /// </summary>
-    /// <param name="a">第一个张量。</param>
-    /// <param name="b">第二个张量。</param>
-    /// <returns>两个张量相减的结果。</returns>
+    /// <summary>Returns the elementwise difference of two tensors. The shapes must match.</summary>
+    /// <param name="a">Tensor to subtract from.</param>
+    /// <param name="b">Tensor to subtract.</param>
+    /// <returns>A new tensor containing the difference.</returns>
+    /// <exception cref="ArgumentException">The tensor shapes differ.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Tensor<T> operator -(Tensor<T> a, Tensor<T> b)
     {
@@ -318,12 +305,10 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         return result;
     }
 
-    /// <summary>
-    /// 将张量乘以一个标量值。
-    /// </summary>
-    /// <param name="tensor">张量。</param>
-    /// <param name="scalar">标量值。</param>
-    /// <returns>张量乘以标量值的结果。</returns>
+    /// <summary>Returns the tensor scaled by <paramref name="scalar"/>.</summary>
+    /// <param name="tensor">Tensor to scale.</param>
+    /// <param name="scalar">Scale factor.</param>
+    /// <returns>A new scaled tensor.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Tensor<T> operator *(Tensor<T> tensor, T scalar)
     {
@@ -337,24 +322,20 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         return result;
     }
 
-    /// <summary>
-    /// 将张量乘以一个标量值。
-    /// </summary>
-    /// <param name="scalar">标量值。</param>
-    /// <param name="tensor">张量。</param>
-    /// <returns>张量乘以标量值的结果。</returns>
+    /// <summary>Returns the tensor scaled by <paramref name="scalar"/>.</summary>
+    /// <param name="scalar">Scale factor.</param>
+    /// <param name="tensor">Tensor to scale.</param>
+    /// <returns>A new scaled tensor.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Tensor<T> operator *(T scalar, Tensor<T> tensor)
     {
         return tensor * scalar;
     }
 
-    /// <summary>
-    /// 检查两个张量是否相等。
-    /// </summary>
-    /// <param name="a">第一个张量。</param>
-    /// <param name="b">第二个张量。</param>
-    /// <returns>如果两个张量相等，则为 true，否则为 false。</returns>
+    /// <summary>Tests whether two tensors have the same shape and the same elements.</summary>
+    /// <param name="a">First tensor.</param>
+    /// <param name="b">Second tensor.</param>
+    /// <returns>True when the shapes and elements match.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(Tensor<T> a, Tensor<T> b)
     {
@@ -375,12 +356,10 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         return true;
     }
 
-    /// <summary>
-    /// 检查两个张量是否不相等。
-    /// </summary>
-    /// <param name="a">第一个张量。</param>
-    /// <param name="b">第二个张量。</param>
-    /// <returns>如果两个张量不相等，则为 true，否则为 false。</returns>
+    /// <summary>Tests whether two tensors differ in shape or in any element.</summary>
+    /// <param name="a">First tensor.</param>
+    /// <param name="b">Second tensor.</param>
+    /// <returns>True when the tensors are not equal.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator !=(Tensor<T> a, Tensor<T> b)
     {
@@ -391,10 +370,8 @@ public class Tensor<T> : ICloneable<Tensor<T>>
 
     #region 隐式转换
 
-    /// <summary>
-    /// 将张量隐式转换为 <see cref="Span{T}"/>。
-    /// </summary>
-    /// <param name="tensor">要转换的张量。</param>
+    /// <summary>Returns the tensor storage as a <see cref="Span{T}"/>.</summary>
+    /// <param name="tensor">Tensor to view.</param>
     public static implicit operator Span<T>(Tensor<T> tensor)
     {
         return tensor._values.Span;
@@ -404,12 +381,11 @@ public class Tensor<T> : ICloneable<Tensor<T>>
 
     #region 其他方法
 
-    /// <summary>
-    /// 沿指定轴转置张量。
-    /// </summary>
-    /// <param name="axis1">第一个轴。</param>
-    /// <param name="axis2">第二个轴。</param>
-    /// <returns>转置后的新张量。</returns>
+    /// <summary>Returns a new tensor with <paramref name="axis1"/> and <paramref name="axis2"/> swapped. Axes are 0, 1, and 2.</summary>
+    /// <param name="axis1">First axis.</param>
+    /// <param name="axis2">Second axis.</param>
+    /// <returns>The transposed tensor.</returns>
+    /// <exception cref="ArgumentException">An axis is outside 0, 1, and 2, or the two axes are the same.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Tensor<T> Transpose(int axis1, int axis2)
     {
@@ -440,21 +416,17 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         return result;
     }
 
-    /// <summary>
-    /// 计算张量中所有元素的和。
-    /// </summary>
-    /// <returns>张量中所有元素的和。</returns>
+    /// <summary>Returns the sum of every element.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public T Sum()
     {
         return Statistics.Basic.Sum(_values.Span);
     }
 
-    /// <summary>
-    /// 计算两个张量的点积。
-    /// </summary>
-    /// <param name="other">另一个张量。</param>
-    /// <returns>两个张量的点积。</returns>
+    /// <summary>Returns the dot product with <paramref name="other"/>. The shapes must match.</summary>
+    /// <param name="other">The other tensor.</param>
+    /// <returns>The sum of the elementwise products.</returns>
+    /// <exception cref="ArgumentException">The tensor shapes differ.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public T Dot(Tensor<T> other)
     {
@@ -493,9 +465,7 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         return dotProduct;
     }
 
-    /// <summary>
-    /// 归一化张量。
-    /// </summary>
+    /// <summary>Divides every element by the Euclidean norm. A zero tensor is left unchanged.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Normalize()
     {
@@ -524,10 +494,7 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         }
     }
 
-    /// <summary>
-    /// 计算张量的范数。
-    /// </summary>
-    /// <returns>张量的范数。</returns>
+    /// <summary>Returns the Euclidean norm of the elements.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public T Norm()
     {
@@ -559,12 +526,12 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         return T.Sqrt(sumOfSquares);
     }
 
-    /// <summary>
-    /// 沿指定轴切片张量。
-    /// </summary>
-    /// <param name="axis">要切片的轴。</param>
-    /// <param name="index">切片的索引。</param>
-    /// <returns>切片后的新张量。</returns>
+    /// <summary>Returns the slice at <paramref name="index"/> along <paramref name="axis"/>. The chosen axis has length 1.</summary>
+    /// <param name="axis">Axis to slice. 0 is width, 1 is height, and 2 is depth.</param>
+    /// <param name="index">Index along that axis.</param>
+    /// <returns>The slice.</returns>
+    /// <exception cref="ArgumentException"><paramref name="axis"/> is outside 0, 1, and 2.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is outside the chosen axis.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Tensor<T> Slice(int axis, int index)
     {
@@ -605,11 +572,9 @@ public class Tensor<T> : ICloneable<Tensor<T>>
 
     #region 重写方法
 
-    /// <summary>
-    /// 确定指定对象是否等于当前对象。
-    /// </summary>
-    /// <param name="obj">要与当前对象进行比较的对象。</param>
-    /// <returns>如果指定对象等于当前对象，则为 true，否则为 false。</returns>
+    /// <summary>Tests whether <paramref name="obj"/> is a tensor with the same shape and elements.</summary>
+    /// <param name="obj">Object to compare.</param>
+    /// <returns>True when the tensors are equal.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override bool Equals(object? obj)
     {
@@ -620,10 +585,7 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         return false;
     }
 
-    /// <summary>
-    /// 作为默认的哈希函数。
-    /// </summary>
-    /// <returns>当前对象的哈希代码。</returns>
+    /// <summary>Returns a hash code from the shape and the elements.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override int GetHashCode()
     {
@@ -638,10 +600,7 @@ public class Tensor<T> : ICloneable<Tensor<T>>
         return hash;
     }
 
-    /// <summary>
-    /// 返回张量的字符串表示形式。
-    /// </summary>
-    /// <returns>张量的字符串表示形式。</returns>
+    /// <summary>Returns the shape and every element.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public override string ToString()
     {
@@ -664,10 +623,7 @@ public class Tensor<T> : ICloneable<Tensor<T>>
 
     #region 接口实现
 
-    /// <summary>
-    /// 克隆张量。
-    /// </summary>
-    /// <returns>一个新的张量，它是当前张量的副本。</returns>
+    /// <summary>Returns a copy of this tensor.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Tensor<T> Clone()
     {

@@ -88,5 +88,15 @@ public enum WindowType
     /// <summary>
     /// Blackman Harris window.
     /// </summary>
-    BlackmanHarris
+    BlackmanHarris,
+
+    /// <summary>
+    /// Tukey window.
+    /// </summary>
+    Tukey,
+
+    /// <summary>
+    /// Nuttall window.
+    /// </summary>
+    Nuttall
 }

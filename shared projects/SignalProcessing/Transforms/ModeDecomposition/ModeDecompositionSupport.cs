@@ -10,24 +10,12 @@ internal static class ModeDecompositionSupport
             throw new NotSupportedException("Only float and double are supported.");
     }
 
-    public static int NextPow2(int n)
-    {
-        if (n <= 1) return 1;
-        int p = 1;
-        while (p < n) p <<= 1;
-        return p;
-    }
+    public static int NextPow2(int n) => n <= 1 ? 1 : n.NextPowerOf2;
 
     public static void FftShiftInPlace<T>(T[] re, T[] im)
         where T : unmanaged
     {
-        int n = re.Length;
-        int half = n / 2;
-        for (int i = 0; i < half; i++)
-        {
-            int j = i + half;
-            (re[i], re[j]) = (re[j], re[i]);
-            (im[i], im[j]) = (im[j], im[i]);
-        }
+        Vorcyc.Mathematics.SignalProcessing.Operations.SignalGap.FftShift(re);
+        Vorcyc.Mathematics.SignalProcessing.Operations.SignalGap.FftShift(im);
     }
 }

@@ -66,7 +66,7 @@ public static class InformationTheory
     /// </param>
     /// <returns>The Shannon entropy in nats.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="distribution"/> is empty.</exception>
-    public static T Entropy<T>(ReadOnlySpan<T> distribution, ComputingContext? context)
+    public static T Entropy<T>(ReadOnlySpan<T> distribution, ComputingContext? context = null)
         where T : IFloatingPointIeee754<T>, ILogarithmicFunctions<T>
     {
         if (distribution.IsEmpty)
@@ -100,7 +100,7 @@ public static class InformationTheory
     /// <param name="context">The execution policy. When <see langword="null"/>, the ambient or default policy is used.</param>
     /// <returns>The Shannon entropy in nats.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="distribution"/> is empty.</exception>
-    public static T Entropy<T>(T[] distribution, ComputingContext? context)
+    public static T Entropy<T>(T[] distribution, ComputingContext? context = null)
         where T : IFloatingPointIeee754<T>, ILogarithmicFunctions<T>
         => Entropy<T>((ReadOnlySpan<T>)distribution, context);
 
@@ -152,7 +152,7 @@ public static class InformationTheory
     /// </param>
     /// <returns>The Shannon entropy in bits.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="distribution"/> is empty.</exception>
-    public static T EntropyBits<T>(ReadOnlySpan<T> distribution, ComputingContext? context)
+    public static T EntropyBits<T>(ReadOnlySpan<T> distribution, ComputingContext? context = null)
         where T : IFloatingPointIeee754<T>, ILogarithmicFunctions<T>
     {
         if (distribution.IsEmpty)
@@ -186,7 +186,7 @@ public static class InformationTheory
     /// <param name="context">The execution policy. When <see langword="null"/>, the ambient or default policy is used.</param>
     /// <returns>The Shannon entropy in bits.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="distribution"/> is empty.</exception>
-    public static T EntropyBits<T>(T[] distribution, ComputingContext? context)
+    public static T EntropyBits<T>(T[] distribution, ComputingContext? context = null)
         where T : IFloatingPointIeee754<T>, ILogarithmicFunctions<T>
         => EntropyBits<T>((ReadOnlySpan<T>)distribution, context);
 
@@ -259,7 +259,7 @@ public static class InformationTheory
     /// <remarks>
     /// The Kullback-Leibler divergence is asymmetric: <c>D(p || q)</c> is generally not equal to <c>D(q || p)</c>.
     /// </remarks>
-    public static T KullbackLeiblerDivergence<T>(ReadOnlySpan<T> p, ReadOnlySpan<T> q, ComputingContext? context)
+    public static T KullbackLeiblerDivergence<T>(ReadOnlySpan<T> p, ReadOnlySpan<T> q, ComputingContext? context = null)
         where T : IFloatingPointIeee754<T>, ILogarithmicFunctions<T>
     {
         if (p.Length != q.Length)
@@ -304,7 +304,7 @@ public static class InformationTheory
     /// <param name="context">The execution policy. When <see langword="null"/>, the ambient or default policy is used.</param>
     /// <returns>The Kullback-Leibler divergence <c>D(p || q)</c> in nats.</returns>
     /// <exception cref="ArgumentException">Thrown when the distributions have different lengths or are empty.</exception>
-    public static T KullbackLeiblerDivergence<T>(T[] p, T[] q, ComputingContext? context)
+    public static T KullbackLeiblerDivergence<T>(T[] p, T[] q, ComputingContext? context = null)
         where T : IFloatingPointIeee754<T>, ILogarithmicFunctions<T>
         => KullbackLeiblerDivergence<T>((ReadOnlySpan<T>)p, (ReadOnlySpan<T>)q, context);
 

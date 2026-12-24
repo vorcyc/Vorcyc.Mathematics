@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Include="Vorcyc.Mathematics.Dispatch" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\targets\dotNET10_Portable\dotNET10_Portable.csproj" />
   </ItemGroup>
 

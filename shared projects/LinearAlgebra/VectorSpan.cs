@@ -16,6 +16,10 @@ public static partial class VectorSpan
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T Dot<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b)
         where T : struct, IFloatingPointIeee754<T>
+        => Dot(a, b, context: null);
+
+    internal static T Dot_Simd<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b)
+        where T : struct, IFloatingPointIeee754<T>
     {
         if (a.Length != b.Length)
             throw new ArgumentException("Vector lengths must be the same.", nameof(b));
@@ -52,13 +56,17 @@ public static partial class VectorSpan
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T Norm<T>(ReadOnlySpan<T> vector)
         where T : struct, IFloatingPointIeee754<T>
-        => T.Sqrt(Dot(vector, vector));
+        => Norm(vector, context: null);
 
     /// <summary>
     /// Sums all elements.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T Sum<T>(ReadOnlySpan<T> values)
+        where T : struct, IFloatingPointIeee754<T>
+        => Sum(values, context: null);
+
+    internal static T Sum_Simd<T>(ReadOnlySpan<T> values)
         where T : struct, IFloatingPointIeee754<T>
     {
         T sum = T.Zero;
@@ -89,6 +97,10 @@ public static partial class VectorSpan
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Axpy<T>(T alpha, ReadOnlySpan<T> x, Span<T> y)
         where T : struct, IFloatingPointIeee754<T>
+        => Axpy(alpha, x, y, context: null);
+
+    internal static void Axpy_Simd<T>(T alpha, ReadOnlySpan<T> x, Span<T> y)
+        where T : struct, IFloatingPointIeee754<T>
     {
         if (x.Length != y.Length)
             throw new ArgumentException("Vector lengths must be the same.");
@@ -113,6 +125,10 @@ public static partial class VectorSpan
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Add<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result)
+        where T : struct, IFloatingPointIeee754<T>
+        => Add(a, b, result, context: null);
+
+    internal static void Add_Simd<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result)
         where T : struct, IFloatingPointIeee754<T>
     {
         if (a.Length != b.Length)
@@ -142,6 +158,10 @@ public static partial class VectorSpan
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Subtract<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result)
         where T : struct, IFloatingPointIeee754<T>
+        => Subtract(a, b, result, context: null);
+
+    internal static void Subtract_Simd<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result)
+        where T : struct, IFloatingPointIeee754<T>
     {
         if (a.Length != b.Length)
             throw new ArgumentException("Vector lengths must be the same.", nameof(b));
@@ -170,6 +190,10 @@ public static partial class VectorSpan
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Scale<T>(ReadOnlySpan<T> vector, T scalar, Span<T> result)
         where T : struct, IFloatingPointIeee754<T>
+        => Scale(vector, scalar, result, context: null);
+
+    internal static void Scale_Simd<T>(ReadOnlySpan<T> vector, T scalar, Span<T> result)
+        where T : struct, IFloatingPointIeee754<T>
     {
         if (result.Length != vector.Length)
             throw new ArgumentException("Result vector length must match the input vector length.", nameof(result));
@@ -196,13 +220,7 @@ public static partial class VectorSpan
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Normalize<T>(ReadOnlySpan<T> vector, Span<T> result)
         where T : struct, IFloatingPointIeee754<T>
-    {
-        T norm = Norm(vector);
-        if (norm == T.Zero)
-            throw new InvalidOperationException("Cannot normalize a zero vector.");
-
-        Scale(vector, T.One / norm, result);
-    }
+        => Normalize(vector, result, context: null);
 
     /// <summary>
     /// Writes the elementwise exponential <c>exp(x)</c> into <paramref name="result"/>.
@@ -214,6 +232,10 @@ public static partial class VectorSpan
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Exp<T>(ReadOnlySpan<T> vector, Span<T> result)
+        where T : struct, IFloatingPointIeee754<T>
+        => Exp(vector, result, context: null);
+
+    internal static void Exp_Simd<T>(ReadOnlySpan<T> vector, Span<T> result)
         where T : struct, IFloatingPointIeee754<T>
     {
         if (result.Length != vector.Length)

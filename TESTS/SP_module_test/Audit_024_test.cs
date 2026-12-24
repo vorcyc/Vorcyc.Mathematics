@@ -39,6 +39,9 @@ internal static class Audit_024_test
     // The digital frequency (rad/sample) the prototype's DC is mapped to by the band-pass transform.
     static double Centre(double lo, double hi) => 2 * Math.Atan(Math.Sqrt(Math.Tan(Math.PI * lo) * Math.Tan(Math.PI * hi)));
 
+    static double EvenPassbandFloor(string name, int order)
+        => (name is "Chebyshev I" or "Elliptic") && (order & 1) == 0 ? Math.Pow(10, -1.0 / 20) : 1;
+
     static void AssertUnityGainAtCentre()
     {
         foreach (var (lo, hi) in new[] { (0.025, 0.075), (0.1, 0.25), (0.2, 0.4), (0.01, 0.2) })
@@ -48,16 +51,17 @@ internal static class Audit_024_test
             {
                 var designs = new (string Name, TransferFunction<double> Tf)[]
                 {
-                    ("Butterworth", new Bw.BandPassFilter64(lo, hi, order).Tf),
-                    ("Bessel", new Bess.BandPassFilter64(lo, hi, order).Tf),
-                    ("Chebyshev I", new Cheby1.BandPassFilter64(lo, hi, order, 1).Tf),
-                    ("Chebyshev II", new Cheby2.BandPassFilter64(lo, hi, order, 80).Tf),
-                    ("Elliptic", new Ellip.BandPassFilter64(lo, hi, order, 1, 40).Tf),
+                    ("Butterworth", new Bw.BandPassFilterFp64(lo, hi, order).Tf),
+                    ("Bessel", new Bess.BandPassFilterFp64(lo, hi, order).Tf),
+                    ("Chebyshev I", new Cheby1.BandPassFilterFp64(lo, hi, order, 1).Tf),
+                    ("Chebyshev II", new Cheby2.BandPassFilterFp64(lo, hi, order, 80).Tf),
+                    ("Elliptic", new Ellip.BandPassFilterFp64(lo, hi, order, 1, 40).Tf),
                 };
                 foreach (var (name, tf) in designs)
                 {
+                    double expected = EvenPassbandFloor(name, order);
                     var g = Mag(tf.Numerator.ToArray(), tf.Denominator.ToArray(), w0);
-                    Expect($"{name} BP N={order} [{lo},{hi}]: unity gain at the centre", Math.Abs(g - 1) < 1e-6, $"|H|={g:R}");
+                    Expect($"{name} BP N={order} [{lo},{hi}]: gain at the centre", Math.Abs(g - expected) < 1e-6, $"|H|={g:R}, expected {expected:R}");
                 }
             }
         }
@@ -69,18 +73,19 @@ internal static class Audit_024_test
             foreach (var order in new[] { 2, 3 })
             {
                 float l = (float)lo, h = (float)hi;
-                var designs = new (string Name, TransferFunction Tf)[]
+                var designs = new (string Name, TransferFunctionFp32 Tf)[]
                 {
-                    ("Butterworth", new Bw.BandPassFilter(l, h, order).Tf),
-                    ("Bessel", new Bess.BandPassFilter(l, h, order).Tf),
-                    ("Chebyshev I", new Cheby1.BandPassFilter(l, h, order, 1f).Tf),
-                    ("Chebyshev II", new Cheby2.BandPassFilter(l, h, order, 40f).Tf),
-                    ("Elliptic", new Ellip.BandPassFilter(l, h, order, 1f, 40f).Tf),
+                    ("Butterworth", new Bw.BandPassFilterFp32(l, h, order).Tf),
+                    ("Bessel", new Bess.BandPassFilterFp32(l, h, order).Tf),
+                    ("Chebyshev I", new Cheby1.BandPassFilterFp32(l, h, order, 1f).Tf),
+                    ("Chebyshev II", new Cheby2.BandPassFilterFp32(l, h, order, 40f).Tf),
+                    ("Elliptic", new Ellip.BandPassFilterFp32(l, h, order, 1f, 40f).Tf),
                 };
                 foreach (var (name, tf) in designs)
                 {
+                    double expected = EvenPassbandFloor(name, order);
                     var g = Mag(tf.Numerator.Select(v => (double)v).ToArray(), tf.Denominator.Select(v => (double)v).ToArray(), w0);
-                    Expect($"{name} BP (float) N={order} [{lo},{hi}]: unity gain at the centre", Math.Abs(g - 1) < 5e-3, $"|H|={g:R}");
+                    Expect($"{name} BP (float) N={order} [{lo},{hi}]: gain at the centre", Math.Abs(g - expected) < 5e-3, $"|H|={g:R}, expected {expected:R}");
                 }
             }
         }
@@ -88,39 +93,38 @@ internal static class Audit_024_test
 
     static void AssertMatchesScipy()
     {
-        // scipy.signal.{cheby2,butter,cheby1,ellip}(n, ..., [2*lo, 2*hi], 'bandpass'). Gain is checked as well:
-        // odd orders and Butterworth / Chebyshev II have the same peak gain as SciPy; an even-order Chebyshev I peaks at
-        // 10^(-Rp/20) in SciPy but is normalised to 1 at the centre here, hence the scale.
+        // scipy.signal.{cheby2,butter,cheby1,ellip}(n, ..., [2*lo, 2*hi], 'bandpass').
+        // Even-order Chebyshev I is scaled by 10^(-Rp/20) so the passband peak is 1, matching SciPy.
         var refs = new (string Name, TransferFunction<double> Tf, double[] B, double[] A, double Scale)[]
         {
-            ("Chebyshev II N=1 Rs=80 [0.025,0.075]", new Cheby2.BandPassFilter64(0.025, 0.075, 1, 80).Tf,
+            ("Chebyshev II N=1 Rs=80 [0.025,0.075]", new Cheby2.BandPassFilterFp64(0.025, 0.075, 1, 80).Tf,
                 [1.5838193259307073e-05, 0.0, -1.5838193259307073e-05],
                 [1.0, -1.9257926092459328, 0.9999683236134813], 1),
-            ("Chebyshev II N=2 Rs=40 [0.05,0.15]", new Cheby2.BandPassFilter64(0.05, 0.15, 2, 40).Tf,
+            ("Chebyshev II N=2 Rs=40 [0.05,0.15]", new Cheby2.BandPassFilterFp64(0.05, 0.15, 2, 40).Tf,
                 [0.011353393934590282, -0.031896325543232996, 0.04192222675089453, -0.031896325543232996, 0.01135339393459028],
                 [1.0, -3.29275050918135, 4.584123888231756, -3.0865145994652514, 0.8787775737757553], 1),
-            ("Chebyshev II N=4 Rs=80 [0.025,0.075]", new Cheby2.BandPassFilter64(0.025, 0.075, 4, 80).Tf,
+            ("Chebyshev II N=4 Rs=80 [0.025,0.075]", new Cheby2.BandPassFilterFp64(0.025, 0.075, 4, 80).Tf,
                 [0.00011248837620278607, -0.0007907982440843921, 0.0025168303587732237, -0.004749386875467016, 0.005821735593613721, -0.004749386875467018, 0.0025168303587732245, -0.0007907982440843925, 0.0001124883762027861],
                 [1.0, -7.5696724537040305, 25.350868850983566, -49.04266604252347, 59.93127646282639, -47.37005333138406, 23.65117741069569, -6.821310563416754, 0.8704079111518909], 1),
-            ("Butterworth N=1 [0.025,0.075]", new Bw.BandPassFilter64(0.025, 0.075, 1).Tf,
+            ("Butterworth N=1 [0.025,0.075]", new Bw.BandPassFilterFp64(0.025, 0.075, 1).Tf,
                 [0.13672873599731955, 0.0, -0.13672873599731955],
                 [1.0, -1.6625077511098136, 0.7265425280053609], 1),
-            ("Butterworth N=3 [0.1,0.25]", new Bw.BandPassFilter64(0.1, 0.25, 3).Tf,
+            ("Butterworth N=3 [0.1,0.25]", new Bw.BandPassFilterFp64(0.1, 0.25, 3).Tf,
                 [0.04953299635725318, 0.0, -0.14859898907175956, 0.0, 0.14859898907175956, 0.0, -0.04953299635725318],
                 [1.0, -2.120602876626562, 2.7247492027684794, -2.289518118076803, 1.4662465331703471, -0.5651792123082665, 0.1377613012598929], 1),
-            ("Chebyshev I N=1 Rp=3 [0.025,0.075]", new Cheby1.BandPassFilter64(0.025, 0.075, 1, 3).Tf,
+            ("Chebyshev I N=1 Rp=3 [0.025,0.075]", new Cheby1.BandPassFilterFp64(0.025, 0.075, 1, 3).Tf,
                 [0.13700924619520197, 0.0, -0.13700924619520197],
                 [1.0, -1.6619675380879155, 0.7259815076095961], 1),
-            ("Chebyshev I N=3 Rp=1 [0.1,0.25]", new Cheby1.BandPassFilter64(0.1, 0.25, 3, 1).Tf,
+            ("Chebyshev I N=3 Rp=1 [0.1,0.25]", new Cheby1.BandPassFilterFp64(0.1, 0.25, 3, 1).Tf,
                 [0.03438496635181604, 0.0, -0.10315489905544811, 0.0, 0.10315489905544811, 0.0, -0.03438496635181604],
                 [1.0, -2.3338328850672956, 3.505369335885402, -3.4481390656988102, 2.6254429300567352, -1.2477900791460323, 0.3983603122140274], 1),
-            ("Chebyshev I N=2 Rp=1 [0.025,0.075] (even order)", new Cheby1.BandPassFilter64(0.025, 0.075, 2, 1).Tf,
+            ("Chebyshev I N=2 Rp=1 [0.025,0.075] (even order)", new Cheby1.BandPassFilterFp64(0.025, 0.075, 2, 1).Tf,
                 [0.020515223631714954, 0.0, -0.04103044726342991, 0.0, 0.020515223631714954],
-                [1.0, -3.4843143734729525, 4.705268869821799, -2.926968602390233, 0.7105934766511971], Math.Pow(10, 1.0 / 20)),
-            ("Elliptic N=1 Rp=3 Rs=40 [0.025,0.075]", new Ellip.BandPassFilter64(0.025, 0.075, 1, 3, 40).Tf,
+                [1.0, -3.4843143734729525, 4.705268869821799, -2.926968602390233, 0.7105934766511971], 1),
+            ("Elliptic N=1 Rp=3 Rs=40 [0.025,0.075]", new Ellip.BandPassFilterFp64(0.025, 0.075, 1, 3, 40).Tf,
                 [0.13700924619520197, 0.0, -0.13700924619520197],
                 [1.0, -1.6619675380879155, 0.7259815076095961], 1),
-            ("Elliptic N=3 Rp=1 Rs=40 [0.1,0.25]", new Ellip.BandPassFilter64(0.1, 0.25, 3, 1, 40).Tf,
+            ("Elliptic N=3 Rp=1 Rs=40 [0.1,0.25]", new Ellip.BandPassFilterFp64(0.1, 0.25, 3, 1, 40).Tf,
                 [0.055480858912020585, -0.038005055915587865, -0.07248891153536746, -7.391535238812608e-17, 0.07248891153536746, 0.038005055915587935, -0.0554808589120206],
                 [1.0, -2.327991917467305, 3.490263479206476, -3.445286817504699, 2.636585529130079, -1.253503837322596, 0.399132444644064], 1),
         };
@@ -151,12 +155,12 @@ internal static class Audit_024_test
             float f = 0.15f, lo = 0.1f, hi = 0.2f, p = (float)rp, s = (float)rs;
             var bandOrder = Math.Min(order, 3);
 
-            var designs = new (string Name, TransferFunction Tf, TransferFunction<double> Ref)[]
+            var designs = new (string Name, TransferFunctionFp32 Tf, TransferFunction<double> Ref)[]
             {
-                ("low-pass", new Ellip.LowPassFilter(f, order, p, s).Tf, new Ellip.LowPassFilter64(f, order, rp, rs).Tf),
-                ("high-pass", new Ellip.HighPassFilter(f, order, p, s).Tf, new Ellip.HighPassFilter64(f, order, rp, rs).Tf),
-                ("band-pass", new Ellip.BandPassFilter(lo, hi, bandOrder, p, s).Tf, new Ellip.BandPassFilter64(lo, hi, bandOrder, rp, rs).Tf),
-                ("band-stop", new Ellip.BandStopFilter(lo, hi, bandOrder, p, s).Tf, new Ellip.BandStopFilter64(lo, hi, bandOrder, rp, rs).Tf),
+                ("low-pass", new Ellip.LowPassFilterFp32(f, order, p, s).Tf, new Ellip.LowPassFilterFp64(f, order, rp, rs).Tf),
+                ("high-pass", new Ellip.HighPassFilterFp32(f, order, p, s).Tf, new Ellip.HighPassFilterFp64(f, order, rp, rs).Tf),
+                ("band-pass", new Ellip.BandPassFilterFp32(lo, hi, bandOrder, p, s).Tf, new Ellip.BandPassFilterFp64(lo, hi, bandOrder, rp, rs).Tf),
+                ("band-stop", new Ellip.BandStopFilterFp32(lo, hi, bandOrder, p, s).Tf, new Ellip.BandStopFilterFp64(lo, hi, bandOrder, rp, rs).Tf),
             };
             foreach (var (name, tf, reference) in designs)
             {
@@ -215,7 +219,7 @@ internal static class Audit_024_test
 
         foreach (var order in new[] { 8, 9, 12 })
         {
-            var tf = new Bess.LowPassFilter(0.2f, order).Tf;
+            var tf = new Bess.LowPassFilterFp32(0.2f, order).Tf;
             var dc = tf.Numerator.Sum(v => (double)v) / tf.Denominator.Sum(v => (double)v);
             Expect($"Bessel low-pass (float) N={order}: finite with unit DC gain", tf.Numerator.All(float.IsFinite) && tf.Denominator.All(float.IsFinite) && Math.Abs(dc - 1) < 1e-3, $"DC={dc:R}");
         }

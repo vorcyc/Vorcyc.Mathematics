@@ -1,0 +1,22 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Pxx { float pxx[]; };
+layout(set = 0, binding = 1) buffer Pyy { float pyy[]; };
+layout(set = 0, binding = 2) buffer Cre { float cre[]; };
+layout(set = 0, binding = 3) buffer Cim { float cim[]; };
+layout(set = 0, binding = 4) buffer Dst { float dst[]; };
+layout(push_constant) uniform Push { uint n; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.n; i += step) {
+        float px = pxx[i];
+        float py = pyy[i];
+        float value = 0.0;
+        if (px > 0.0 && py > 0.0) {
+            float cr = cre[i];
+            float ci = cim[i];
+            value = (cr * cr + ci * ci) / (px * py);
+        }
+        dst[i] = value;
+    }
+}

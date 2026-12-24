@@ -48,8 +48,7 @@ public static class ClassificationMetrics
         var labelToIndex = labels.Select((label, index) => (label, index)).ToDictionary(t => t.label, t => t.index);
 
         int n = actualArray.Length;
-        var mode = ComputingContext.Resolve(context).ResolveCpuMode(n);
-        var matrix = mode == CpuExecutionMode.Parallel && ComputingContextExecution.UseParallel(context, n)
+        var matrix = ComputingContextExecution.UseParallel(context, n)
             ? BuildMatrixParallel(actualArray, predictedArray, labelToIndex, k, context)
             : BuildMatrixScalar(actualArray, predictedArray, labelToIndex, k);
 
@@ -76,7 +75,7 @@ public static class ClassificationMetrics
         int length = actual.Length;
         int chunk = (length + workers - 1) / workers;
 
-        Parallel.For(0, workers, worker =>
+        ComputingContextExecution.RunWorkers(workers, worker =>
         {
             int start = worker * chunk;
             if (start >= length)

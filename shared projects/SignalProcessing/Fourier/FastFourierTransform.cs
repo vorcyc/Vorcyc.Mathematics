@@ -46,7 +46,7 @@ public static unsafe class FastFourierTransform
     /// Performs a forward Fast Fourier Transform, converting a real-number array to complex-number array.
     /// </summary>
     /// <param name="context">Optional execution policy. When null, uses <see cref="ComputingContext.Resolve"/>.</param>
-    public static bool Forward(float[] input, int offset, out ComplexFp32[] output, int N, ComputingContext? context)
+    public static bool Forward(float[] input, int offset, out ComplexFp32[] output, int N, ComputingContext? context = null)
         => FastFourierTransformAccelerated.Forward(input, offset, out output, N, context);
 
     /// <summary>
@@ -59,7 +59,7 @@ public static unsafe class FastFourierTransform
     /// Performs a forward Fast Fourier Transform, converting a real-number span to complex-number span.
     /// </summary>
     /// <param name="context">Optional execution policy. When null, uses <see cref="ComputingContext.Resolve"/>.</param>
-    public static bool Forward(ReadOnlySpan<float> input, Span<ComplexFp32> output, ComputingContext? context)
+    public static bool Forward(ReadOnlySpan<float> input, Span<ComplexFp32> output, ComputingContext? context = null)
         => FastFourierTransformAccelerated.Forward(input, output, context);
 
     /// <summary>
@@ -84,7 +84,7 @@ public static unsafe class FastFourierTransform
     /// <summary>
     /// Performs a forward FFT on complex spans with an optional execution policy.
     /// </summary>
-    public static bool Forward(ReadOnlySpan<ComplexFp32> input, Span<ComplexFp32> output, ComputingContext? context)
+    public static bool Forward(ReadOnlySpan<ComplexFp32> input, Span<ComplexFp32> output, ComputingContext? context = null)
         => FastFourierTransformAccelerated.Forward(input, output, context);
 
     /// <summary>
@@ -118,7 +118,7 @@ public static unsafe class FastFourierTransform
     /// <summary>
     /// Performs an inplace forward FFT with an optional execution policy.
     /// </summary>
-    public static bool Forward(Span<ComplexFp32> data, ComputingContext? context)
+    public static bool Forward(Span<ComplexFp32> data, ComputingContext? context = null)
         => FastFourierTransformAccelerated.ForwardInPlace(data, context);
 
     #endregion
@@ -155,7 +155,7 @@ public static unsafe class FastFourierTransform
         int outOffset,
         int N,
         bool scale,
-        ComputingContext? context)
+        ComputingContext? context = null)
         => FastFourierTransformAccelerated.Inverse(input, inOffset, out output, outOffset, N, scale, context);
 
     /// <summary>
@@ -167,7 +167,7 @@ public static unsafe class FastFourierTransform
     /// <summary>
     /// Performs an inverse FFT on complex spans with an optional execution policy.
     /// </summary>
-    public static bool Inverse(ReadOnlySpan<ComplexFp32> input, Span<ComplexFp32> output, bool scale, ComputingContext? context)
+    public static bool Inverse(ReadOnlySpan<ComplexFp32> input, Span<ComplexFp32> output, bool scale, ComputingContext? context = null)
         => FastFourierTransformAccelerated.Inverse(input, output, scale, context);
 
     /// <summary>
@@ -195,7 +195,7 @@ public static unsafe class FastFourierTransform
     /// <summary>
     /// Performs an inplace inverse FFT with an optional execution policy.
     /// </summary>
-    public static bool Inverse(Span<ComplexFp32> data, bool scale, ComputingContext? context)
+    public static bool Inverse(Span<ComplexFp32> data, bool scale, ComputingContext? context = null)
         => FastFourierTransformAccelerated.InverseInPlace(data, scale, context);
 
     #endregion

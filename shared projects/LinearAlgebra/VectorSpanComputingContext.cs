@@ -19,14 +19,12 @@ public static partial class VectorSpan
             throw new ArgumentException("Vector lengths must be the same.", nameof(b));
         }
 
-        if (ComputingContextExecution.UseParallel(context, a.Length))
+        return ComputingContextExecution.ResolveKernelMode(context, a.Length, simdAvailable: true, key: DispatchKeys.VectorDot, precision: ComputingContextExecution.PrecisionOf<T>()) switch
         {
-            return DotParallel(a, b, context);
-        }
-
-        return ComputingContext.Resolve(context).ResolveCpuMode(a.Length) == CpuExecutionMode.Normal
-            ? DotScalar(a, b)
-            : Dot(a, b);
+            CpuExecutionMode.Normal => Dot_Normal(a, b),
+            CpuExecutionMode.Parallel => Dot_Parallel(a, b, context),
+            _ => Dot_Simd(a, b)
+        };
     }
 
     /// <summary>Element sum with optional execution policy.</summary>
@@ -34,14 +32,12 @@ public static partial class VectorSpan
     public static T Sum<T>(ReadOnlySpan<T> values, ComputingContext? context)
         where T : struct, IFloatingPointIeee754<T>
     {
-        if (ComputingContextExecution.UseParallel(context, values.Length))
+        return ComputingContextExecution.ResolveKernelMode(context, values.Length, simdAvailable: true, key: DispatchKeys.VectorSum, precision: ComputingContextExecution.PrecisionOf<T>()) switch
         {
-            return SumParallel(values, context);
-        }
-
-        return ComputingContext.Resolve(context).ResolveCpuMode(values.Length) == CpuExecutionMode.Normal
-            ? SumScalar(values)
-            : Sum(values);
+            CpuExecutionMode.Normal => Sum_Normal(values),
+            CpuExecutionMode.Parallel => Sum_Parallel(values, context),
+            _ => Sum_Simd(values)
+        };
     }
 
     /// <summary>Euclidean norm with optional execution policy.</summary>
@@ -56,19 +52,18 @@ public static partial class VectorSpan
     {
         ValidateSameLength(a, b, result);
 
-        if (ComputingContextExecution.UseParallel(context, a.Length))
+        switch (ComputingContextExecution.ResolveKernelMode(context, a.Length, simdAvailable: true, key: DispatchKeys.VectorAdd, precision: ComputingContextExecution.PrecisionOf<T>()))
         {
-            AddParallel(a, b, result, context);
-            return;
+            case CpuExecutionMode.Parallel:
+                Add_Parallel(a, b, result, context);
+                return;
+            case CpuExecutionMode.Normal:
+                Add_Normal(a, b, result);
+                return;
+            default:
+                Add_Simd(a, b, result);
+                return;
         }
-
-        if (ComputingContext.Resolve(context).ResolveCpuMode(a.Length) == CpuExecutionMode.Normal)
-        {
-            AddScalar(a, b, result);
-            return;
-        }
-
-        Add(a, b, result);
     }
 
     /// <summary>Computes <c>y += alpha * x</c> with optional execution policy.</summary>
@@ -80,19 +75,18 @@ public static partial class VectorSpan
             throw new ArgumentException("Vector lengths must be the same.", nameof(x));
         }
 
-        if (ComputingContextExecution.UseParallel(context, x.Length))
+        switch (ComputingContextExecution.ResolveKernelMode(context, x.Length, simdAvailable: true, key: DispatchKeys.VectorAxpy, precision: ComputingContextExecution.PrecisionOf<T>()))
         {
-            AxpyParallel(alpha, x, y, context);
-            return;
+            case CpuExecutionMode.Parallel:
+                Axpy_Parallel(alpha, x, y, context);
+                return;
+            case CpuExecutionMode.Normal:
+                Axpy_Normal(alpha, x, y);
+                return;
+            default:
+                Axpy_Simd(alpha, x, y);
+                return;
         }
-
-        if (ComputingContext.Resolve(context).ResolveCpuMode(x.Length) == CpuExecutionMode.Normal)
-        {
-            AxpyScalar(alpha, x, y);
-            return;
-        }
-
-        Axpy(alpha, x, y);
     }
 
     /// <summary>Writes <c>a - b</c> with optional execution policy.</summary>
@@ -101,19 +95,18 @@ public static partial class VectorSpan
     {
         ValidateSameLength(a, b, result);
 
-        if (ComputingContextExecution.UseParallel(context, a.Length))
+        switch (ComputingContextExecution.ResolveKernelMode(context, a.Length, simdAvailable: true, key: DispatchKeys.VectorSubtract, precision: ComputingContextExecution.PrecisionOf<T>()))
         {
-            SubtractParallel(a, b, result, context);
-            return;
+            case CpuExecutionMode.Parallel:
+                Subtract_Parallel(a, b, result, context);
+                return;
+            case CpuExecutionMode.Normal:
+                Subtract_Normal(a, b, result);
+                return;
+            default:
+                Subtract_Simd(a, b, result);
+                return;
         }
-
-        if (ComputingContext.Resolve(context).ResolveCpuMode(a.Length) == CpuExecutionMode.Normal)
-        {
-            SubtractScalar(a, b, result);
-            return;
-        }
-
-        Subtract(a, b, result);
     }
 
     /// <summary>Writes <c>vector * scalar</c> with optional execution policy.</summary>
@@ -125,19 +118,50 @@ public static partial class VectorSpan
             throw new ArgumentException("Result vector length must match the input vector length.", nameof(result));
         }
 
-        if (ComputingContextExecution.UseParallel(context, vector.Length))
+        switch (ComputingContextExecution.ResolveKernelMode(context, vector.Length, simdAvailable: true, key: DispatchKeys.VectorScale, precision: ComputingContextExecution.PrecisionOf<T>()))
         {
-            ScaleParallel(vector, scalar, result, context);
-            return;
+            case CpuExecutionMode.Parallel:
+                Scale_Parallel(vector, scalar, result, context);
+                return;
+            case CpuExecutionMode.Normal:
+                Scale_Normal(vector, scalar, result);
+                return;
+            default:
+                Scale_Simd(vector, scalar, result);
+                return;
         }
+    }
 
-        if (ComputingContext.Resolve(context).ResolveCpuMode(vector.Length) == CpuExecutionMode.Normal)
+    /// <summary>Writes the normalized vector with optional execution policy.</summary>
+    public static void Normalize<T>(ReadOnlySpan<T> vector, Span<T> result, ComputingContext? context)
+        where T : struct, IFloatingPointIeee754<T>
+    {
+        T norm = Norm(vector, context);
+        if (norm == T.Zero)
+            throw new InvalidOperationException("Cannot normalize a zero vector.");
+        Scale(vector, T.One / norm, result, context);
+    }
+
+    /// <summary>Writes <c>exp(x)</c> with optional execution policy.</summary>
+    public static void Exp<T>(ReadOnlySpan<T> vector, Span<T> result, ComputingContext? context)
+        where T : struct, IFloatingPointIeee754<T>
+    {
+        if (result.Length != vector.Length)
+            throw new ArgumentException("Result vector length must match the input vector length.", nameof(result));
+
+        bool simdAvailable = typeof(T) == typeof(float) || typeof(T) == typeof(double);
+        switch (ComputingContextExecution.ResolveKernelMode(context, vector.Length, simdAvailable, key: DispatchKeys.VectorExp, precision: ComputingContextExecution.PrecisionOf<T>()))
         {
-            ScaleScalar(vector, scalar, result);
-            return;
+            case CpuExecutionMode.Parallel:
+                Exp_Parallel(vector, result, context, simdAvailable);
+                return;
+            case CpuExecutionMode.Normal:
+                Exp_Normal(vector, result);
+                return;
+            default:
+                Exp_Simd(vector, result);
+                return;
         }
-
-        Scale(vector, scalar, result);
     }
 
     private static void ValidateSameLength<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result)
@@ -153,7 +177,7 @@ public static partial class VectorSpan
         }
     }
 
-    private static T DotScalar<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b)
+    internal static T Dot_Normal<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b)
         where T : struct, IFloatingPointIeee754<T>
     {
         T sum = T.Zero;
@@ -165,7 +189,7 @@ public static partial class VectorSpan
         return sum;
     }
 
-    private static T SumScalar<T>(ReadOnlySpan<T> values)
+    internal static T Sum_Normal<T>(ReadOnlySpan<T> values)
         where T : struct, IFloatingPointIeee754<T>
     {
         T sum = T.Zero;
@@ -177,7 +201,7 @@ public static partial class VectorSpan
         return sum;
     }
 
-    private static void AddScalar<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result)
+    internal static void Add_Normal<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result)
         where T : struct, IFloatingPointIeee754<T>
     {
         for (var i = 0; i < a.Length; i++)
@@ -186,7 +210,7 @@ public static partial class VectorSpan
         }
     }
 
-    private static void ScaleScalar<T>(ReadOnlySpan<T> vector, T scalar, Span<T> result)
+    internal static void Scale_Normal<T>(ReadOnlySpan<T> vector, T scalar, Span<T> result)
         where T : struct, IFloatingPointIeee754<T>
     {
         for (var i = 0; i < vector.Length; i++)
@@ -195,7 +219,7 @@ public static partial class VectorSpan
         }
     }
 
-    private static void AxpyScalar<T>(T alpha, ReadOnlySpan<T> x, Span<T> y)
+    internal static void Axpy_Normal<T>(T alpha, ReadOnlySpan<T> x, Span<T> y)
         where T : struct, IFloatingPointIeee754<T>
     {
         for (var i = 0; i < x.Length; i++)
@@ -204,7 +228,7 @@ public static partial class VectorSpan
         }
     }
 
-    private static void SubtractScalar<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result)
+    internal static void Subtract_Normal<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result)
         where T : struct, IFloatingPointIeee754<T>
     {
         for (var i = 0; i < a.Length; i++)
@@ -213,7 +237,7 @@ public static partial class VectorSpan
         }
     }
 
-    private static void AxpyParallel<T>(T alpha, ReadOnlySpan<T> x, Span<T> y, ComputingContext? context)
+    private static void Axpy_Parallel<T>(T alpha, ReadOnlySpan<T> x, Span<T> y, ComputingContext? context)
         where T : struct, IFloatingPointIeee754<T>
     {
         var xData = x.ToArray();
@@ -222,7 +246,7 @@ public static partial class VectorSpan
         int length = xData.Length;
         int chunk = (length + workers - 1) / workers;
 
-        Parallel.For(0, workers, worker =>
+        ComputingContextExecution.RunWorkers(workers, worker =>
         {
             int start = worker * chunk;
             if (start >= length)
@@ -231,16 +255,17 @@ public static partial class VectorSpan
             }
 
             int end = Math.Min(start + chunk, length);
-            for (int i = start; i < end; i++)
-            {
-                yData[i] += alpha * xData[i];
-            }
+            int count = end - start;
+            if (ChunkSimd(count, DispatchKeys.VectorAxpy))
+                Axpy_Simd(alpha, xData.AsSpan(start, count), yData.AsSpan(start, count));
+            else
+                Axpy_Normal(alpha, xData.AsSpan(start, count), yData.AsSpan(start, count));
         });
 
         yData.AsSpan().CopyTo(y);
     }
 
-    private static void SubtractParallel<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result, ComputingContext? context)
+    private static void Subtract_Parallel<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result, ComputingContext? context)
         where T : struct, IFloatingPointIeee754<T>
     {
         var aData = a.ToArray();
@@ -250,7 +275,7 @@ public static partial class VectorSpan
         int length = aData.Length;
         int chunk = (length + workers - 1) / workers;
 
-        Parallel.For(0, workers, worker =>
+        ComputingContextExecution.RunWorkers(workers, worker =>
         {
             int start = worker * chunk;
             if (start >= length)
@@ -259,45 +284,39 @@ public static partial class VectorSpan
             }
 
             int end = Math.Min(start + chunk, length);
-            for (int i = start; i < end; i++)
-            {
-                outData[i] = aData[i] - bData[i];
-            }
+            int count = end - start;
+            if (ChunkSimd(count, DispatchKeys.VectorSubtract))
+                Subtract_Simd(aData.AsSpan(start, count), bData.AsSpan(start, count), outData.AsSpan(start, count));
+            else
+                Subtract_Normal(aData.AsSpan(start, count), bData.AsSpan(start, count), outData.AsSpan(start, count));
         });
 
         outData.AsSpan().CopyTo(result);
     }
 
-    private static T DotParallel<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, ComputingContext? context)
+    private static T Dot_Parallel<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, ComputingContext? context)
         where T : struct, IFloatingPointIeee754<T>
         => ReduceParallel(a.Length, context, (dataA, dataB, start, end) =>
         {
-            T local = T.Zero;
-            for (int i = start; i < end; i++)
-            {
-                local += dataA[i] * dataB[i];
-            }
-
-            return local;
+            int count = end - start;
+            var left = dataA.AsSpan(start, count);
+            var right = dataB.AsSpan(start, count);
+            return ChunkSimd(count, DispatchKeys.VectorDot) ? Dot_Simd(left, right) : Dot_Normal(left, right);
         }, a.ToArray(), b.ToArray());
 
-    private static T SumParallel<T>(ReadOnlySpan<T> values, ComputingContext? context)
+    private static T Sum_Parallel<T>(ReadOnlySpan<T> values, ComputingContext? context)
         where T : struct, IFloatingPointIeee754<T>
     {
         var data = values.ToArray();
         return ReduceParallel(values.Length, context, (array, _, start, end) =>
         {
-            T local = T.Zero;
-            for (int i = start; i < end; i++)
-            {
-                local += array[i];
-            }
-
-            return local;
+            int count = end - start;
+            var slice = array.AsSpan(start, count);
+            return ChunkSimd(count, DispatchKeys.VectorSum) ? Sum_Simd(slice) : Sum_Normal(slice);
         }, data, Array.Empty<T>());
     }
 
-    private static void AddParallel<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result, ComputingContext? context)
+    private static void Add_Parallel<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, Span<T> result, ComputingContext? context)
         where T : struct, IFloatingPointIeee754<T>
     {
         var aData = a.ToArray();
@@ -307,7 +326,7 @@ public static partial class VectorSpan
         int length = aData.Length;
         int chunk = (length + workers - 1) / workers;
 
-        Parallel.For(0, workers, worker =>
+        ComputingContextExecution.RunWorkers(workers, worker =>
         {
             int start = worker * chunk;
             if (start >= length)
@@ -316,16 +335,17 @@ public static partial class VectorSpan
             }
 
             int end = Math.Min(start + chunk, length);
-            for (int i = start; i < end; i++)
-            {
-                outData[i] = aData[i] + bData[i];
-            }
+            int count = end - start;
+            if (ChunkSimd(count, DispatchKeys.VectorAdd))
+                Add_Simd(aData.AsSpan(start, count), bData.AsSpan(start, count), outData.AsSpan(start, count));
+            else
+                Add_Normal(aData.AsSpan(start, count), bData.AsSpan(start, count), outData.AsSpan(start, count));
         });
 
         outData.AsSpan(0, result.Length).CopyTo(result);
     }
 
-    private static void ScaleParallel<T>(ReadOnlySpan<T> vector, T scalar, Span<T> result, ComputingContext? context)
+    private static void Scale_Parallel<T>(ReadOnlySpan<T> vector, T scalar, Span<T> result, ComputingContext? context)
         where T : struct, IFloatingPointIeee754<T>
     {
         var data = vector.ToArray();
@@ -334,7 +354,7 @@ public static partial class VectorSpan
         int length = data.Length;
         int chunk = (length + workers - 1) / workers;
 
-        Parallel.For(0, workers, worker =>
+        ComputingContextExecution.RunWorkers(workers, worker =>
         {
             int start = worker * chunk;
             if (start >= length)
@@ -343,12 +363,42 @@ public static partial class VectorSpan
             }
 
             int end = Math.Min(start + chunk, length);
-            for (int i = start; i < end; i++)
-            {
-                outData[i] = data[i] * scalar;
-            }
+            int count = end - start;
+            if (ChunkSimd(count, DispatchKeys.VectorScale))
+                Scale_Simd(data.AsSpan(start, count), scalar, outData.AsSpan(start, count));
+            else
+                Scale_Normal(data.AsSpan(start, count), scalar, outData.AsSpan(start, count));
         });
 
+        outData.AsSpan(0, result.Length).CopyTo(result);
+    }
+
+    private static void Exp_Normal<T>(ReadOnlySpan<T> vector, Span<T> result)
+        where T : struct, IFloatingPointIeee754<T>
+    {
+        for (int i = 0; i < vector.Length; i++)
+            result[i] = T.Exp(vector[i]);
+    }
+
+    private static void Exp_Parallel<T>(ReadOnlySpan<T> vector, Span<T> result, ComputingContext? context, bool simdAvailable)
+        where T : struct, IFloatingPointIeee754<T>
+    {
+        var data = vector.ToArray();
+        var outData = GC.AllocateUninitializedArray<T>(result.Length);
+        int workers = ComputingContextExecution.ParallelWorkerCount(context);
+        int length = data.Length;
+        int chunk = (length + workers - 1) / workers;
+        ComputingContextExecution.RunWorkers(workers, worker =>
+        {
+            int start = worker * chunk;
+            if (start >= length)
+                return;
+            int count = Math.Min(start + chunk, length) - start;
+            if (simdAvailable && ChunkSimd(count, DispatchKeys.VectorExp))
+                Exp_Simd(data.AsSpan(start, count), outData.AsSpan(start, count));
+            else
+                Exp_Normal(data.AsSpan(start, count), outData.AsSpan(start, count));
+        });
         outData.AsSpan(0, result.Length).CopyTo(result);
     }
 
@@ -364,7 +414,7 @@ public static partial class VectorSpan
         var partials = new T[workers];
         int chunk = (length + workers - 1) / workers;
 
-        Parallel.For(0, workers, worker =>
+        ComputingContextExecution.RunWorkers(workers, worker =>
         {
             int start = worker * chunk;
             if (start >= length)
@@ -384,4 +434,7 @@ public static partial class VectorSpan
 
         return sum;
     }
+
+    private static bool ChunkSimd(int length, string key)
+        => ComputingContextExecution.SimdFits(length, key, DispatchCut.Reduction);
 }

@@ -32,11 +32,11 @@ internal static class Filter_018_test
     {
         float[] k = [0.1f, 0.2f, 0.4f, 0.2f, 0.1f];
         var x = Ramp(64);
-        var classic = new FirFilter(k);
+        var classic = new FirFilterFp32(k);
         var generic = new FirFilter<float>(k);
         var y1 = classic.ProcessAllSamples(x);
         var y2 = generic.ProcessAllSamples(x);
-        ExpectClose("FIR float ≡ FirFilter", y1, y2, 0);
+        ExpectClose("FIR float ≡ FirFilterFp32", y1, y2, 0);
     }
 
     static void AssertZiMatchesClassic()
@@ -44,35 +44,35 @@ internal static class Filter_018_test
         float[] b = [0.2f, 0.3f, 0.2f];
         float[] a = [1f, -0.4f, 0.25f];
         var x = Ramp(128);
-        var classic = new ZiFilter(b, a);
+        var classic = new ZiFilterFp32(b, a);
         var generic = new ZiFilter<float>(b, a);
         var y1 = new float[x.Length];
         for (int i = 0; i < x.Length; i++)
             y1[i] = classic.Process(x[i]);
         var y2 = generic.ApplyTo(x);
-        ExpectClose("Zi Process float ≡ ZiFilter", y1, y2, 0);
+        ExpectClose("Zi Process float ≡ ZiFilterFp32", y1, y2, 0);
 
         classic.Reset();
         generic.Reset();
-        var sig = Signal.FromCopy(x, 1);
+        var sig = SignalFp32.FromCopy(x, 1);
         var z1 = classic.ZeroPhase(sig).Samples.ToArray();
         var z2 = generic.ZeroPhase(x);
-        ExpectClose("Zi ZeroPhase float ≡ ZiFilter", z1, z2, 1e-6f);
+        ExpectClose("Zi ZeroPhase float ≡ ZiFilterFp32", z1, z2, 1e-6f);
     }
 
     static void AssertGroupDelayAndZi()
     {
         float[] b = [0.2f, 0.2f];
         float[] a = [1f, -0.5f];
-        var tf32 = new TransferFunction(b, a);
+        var tf32 = new TransferFunctionFp32(b, a);
         var tfG = new TransferFunction<float>(b, a);
         var gd1 = tf32.GroupDelay(64);
         var gd2 = tfG.GroupDelay(64);
-        ExpectClose("GroupDelay float ≡ TransferFunction", gd1, gd2, 2e-5f);
+        ExpectClose("GroupDelay float ≡ TransferFunctionFp32", gd1, gd2, 2e-5f);
 
         var zi1 = tf32.Zi;
         var zi2 = tfG.Zi;
-        ExpectClose("TF.Zi float ≡ TransferFunction", zi1, zi2, 1e-5f);
+        ExpectClose("TF.Zi float ≡ TransferFunctionFp32", zi1, zi2, 1e-5f);
 
         var ss = tfG.StateSpace;
         Expect("SS finite", ss.B.All(float.IsFinite) && ss.C.All(float.IsFinite));
@@ -100,7 +100,7 @@ internal static class Filter_018_test
     static void AssertBiQuadAndOnePole()
     {
         var x = Ramp(64);
-        var bq = new Vorcyc.Mathematics.SignalProcessing.Filters.BiQuad.LowPassFilter(0.1f, 0.7f);
+        var bq = new Vorcyc.Mathematics.SignalProcessing.Filters.BiQuad.LowPassFilterFp32(0.1f, 0.7f);
         var bqG = new Vorcyc.Mathematics.SignalProcessing.Filters.BiQuad.LowPassFilter<float>(0.1f, 0.7f);
         var y1 = new float[x.Length];
         for (int i = 0; i < x.Length; i++)
@@ -108,7 +108,7 @@ internal static class Filter_018_test
         var y2 = bqG.ApplyTo(x);
         ExpectClose("BiQuad LP float ≡", y1, y2, 1e-6f);
 
-        var op = new Vorcyc.Mathematics.SignalProcessing.Filters.OnePole.LowPassFilter(0.05f);
+        var op = new Vorcyc.Mathematics.SignalProcessing.Filters.OnePole.LowPassFilterFp32(0.05f);
         var opG = new Vorcyc.Mathematics.SignalProcessing.Filters.OnePole.LowPassFilter<float>(0.05f);
         op.Reset();
         var z1 = new float[x.Length];
@@ -121,7 +121,7 @@ internal static class Filter_018_test
     static void AssertDesignedButterworth()
     {
         var x = Ramp(128);
-        var f = new Vorcyc.Mathematics.SignalProcessing.Filters.Butterworth.LowPassFilter(0.1f, 4);
+        var f = new Vorcyc.Mathematics.SignalProcessing.Filters.Butterworth.LowPassFilterFp32(0.1f, 4);
         var g = new Vorcyc.Mathematics.SignalProcessing.Filters.Butterworth.LowPassFilter<float>(0.1f, 4);
         var y1 = new float[x.Length];
         for (int i = 0; i < x.Length; i++)

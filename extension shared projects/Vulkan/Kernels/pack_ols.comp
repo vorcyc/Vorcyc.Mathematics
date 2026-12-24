@@ -1,0 +1,19 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Signal { float signalData[]; };
+layout(set = 0, binding = 1) buffer Tail { float tail[]; };
+layout(set = 0, binding = 2) buffer Block { float block[]; };
+layout(push_constant) uniform Push { uint origin; uint tailLen; uint fft; uint signalLength; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.fft; i += step) {
+        float v;
+        if (i < pc.tailLen) {
+            v = tail[i];
+        } else {
+            uint src = pc.origin + (i - pc.tailLen);
+            v = src < pc.signalLength ? signalData[src] : 0.0;
+        }
+        block[i] = v;
+    }
+}

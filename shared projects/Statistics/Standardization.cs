@@ -32,6 +32,10 @@ public static class Standardization
     /// </remarks>
     public static T[] ZScore<T>(ReadOnlySpan<T> values, bool sample = false)
         where T : IFloatingPointIeee754<T>, IRootFunctions<T>
+        => ZScore(values, sample, context: null);
+
+    private static T[] ZScore_Normal<T>(ReadOnlySpan<T> values, bool sample)
+        where T : IFloatingPointIeee754<T>, IRootFunctions<T>
     {
         if (values.IsEmpty)
             throw new ArgumentException("The data set cannot be empty.", nameof(values));
@@ -83,7 +87,7 @@ public static class Standardization
     /// <remarks>
     /// When the standard deviation is zero (all values are identical), the result is an array of zeros.
     /// </remarks>
-    public static T[] ZScore<T>(ReadOnlySpan<T> values, bool sample, ComputingContext? context)
+    public static T[] ZScore<T>(ReadOnlySpan<T> values, bool sample, ComputingContext? context = null)
         where T : IFloatingPointIeee754<T>, IRootFunctions<T>
     {
         if (values.IsEmpty)
@@ -92,31 +96,18 @@ public static class Standardization
             throw new ArgumentException("At least two values are required to compute the sample standard deviation.", nameof(values));
 
         if (!ComputingContextExecution.UseParallel(context, values.Length))
-            return ZScore<T>(values, sample);
+            return ZScore_Normal(values, sample);
 
         T[] data = values.ToArray();
         int n = data.Length;
         T count = T.CreateChecked(n);
 
         T sum = StatisticsParallel.ReduceParallel(n, context, data, static (array, start, end) =>
-        {
-            T local = T.Zero;
-            for (int i = start; i < end; i++)
-                local += array[i];
-            return local;
-        });
+            Basic.Sum_Simd(array.AsSpan(start, end - start)));
         T mean = sum / count;
 
         T sumSquares = StatisticsParallel.ReduceParallel(n, context, data, (array, start, end) =>
-        {
-            T local = T.Zero;
-            for (int i = start; i < end; i++)
-            {
-                T diff = array[i] - mean;
-                local += diff * diff;
-            }
-            return local;
-        });
+            SumSquaredDeviations(array.AsSpan(start, end - start), mean));
 
         T denominator = sample ? T.CreateChecked(n - 1) : count;
         T stdDev = T.Sqrt(sumSquares / denominator);
@@ -141,7 +132,7 @@ public static class Standardization
     /// <returns>A new array where each element is transformed to <c>(value - mean) / standardDeviation</c>.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="values"/> is empty, or when <paramref name="sample"/> is <see langword="true"/> and fewer than two values are provided.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static T[] ZScore<T>(T[] values, bool sample, ComputingContext? context)
+    public static T[] ZScore<T>(T[] values, bool sample, ComputingContext? context = null)
         where T : IFloatingPointIeee754<T>, IRootFunctions<T>
         => ZScore<T>((ReadOnlySpan<T>)values, sample, context);
 
@@ -219,4 +210,31 @@ public static class Standardization
     public static T[] MinMaxScale<T>(T[] values, T? min = null, T? max = null)
         where T : struct, IFloatingPointIeee754<T>
         => MinMaxScale<T>((ReadOnlySpan<T>)values, min, max);
+
+    private static T SumSquaredDeviations<T>(ReadOnlySpan<T> values, T mean)
+        where T : INumber<T>
+    {
+        int length = values.Length;
+        int simdLength = Vector<T>.Count;
+        int remainder = length % simdLength;
+        var meanVector = new Vector<T>(mean);
+        var sumVector = Vector<T>.Zero;
+        int i = 0;
+        for (; i < length - remainder; i += simdLength)
+        {
+            var diff = new Vector<T>(values.Slice(i, simdLength)) - meanVector;
+            sumVector += diff * diff;
+        }
+
+        T sum = T.Zero;
+        for (int j = 0; j < simdLength; j++)
+            sum += sumVector[j];
+        for (; i < length; i++)
+        {
+            T diff = values[i] - mean;
+            sum += diff * diff;
+        }
+
+        return sum;
+    }
 }

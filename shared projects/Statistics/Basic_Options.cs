@@ -12,39 +12,17 @@ public static partial class Basic
     public static (T average, T variance) Variance<T>(
         this Span<T> values,
         DescriptiveStatisticsOptions options)
-        where T : INumber<T>
+        where T : IFloatingPointIeee754<T>
     {
         if (values.IsEmpty)
             throw new ArgumentException("Span cannot be empty.", nameof(values));
 
+        var (mean, population) = Variance(values, context: null);
+        int sampleDivisor = values.Length - 1;
         int divisor = options.VarianceDivisor(values.Length);
-        var mean = Average(values);
-        T result = T.Zero;
-
-        int length = values.Length;
-        int simdLength = Vector<T>.Count;
-        int remainder = length % simdLength;
-        Vector<T> varianceVector = Vector<T>.Zero;
-        int i = 0;
-
-        for (; i < length - remainder; i += simdLength)
-        {
-            Vector<T> vector = new(values.Slice(i, simdLength));
-            Vector<T> diff = vector - new Vector<T>(mean);
-            varianceVector += diff * diff;
-        }
-
-        for (int j = 0; j < simdLength; j++)
-            result += varianceVector[j];
-
-        for (; i < length; i++)
-        {
-            var v = values[i];
-            result += (v - mean) * (v - mean);
-        }
-
-        result /= T.CreateChecked(divisor);
-        return (mean, result);
+        if (divisor == sampleDivisor || sampleDivisor == 0)
+            return (mean, population);
+        return (mean, population * T.CreateChecked(sampleDivisor) / T.CreateChecked(divisor));
     }
 
     /// <summary>

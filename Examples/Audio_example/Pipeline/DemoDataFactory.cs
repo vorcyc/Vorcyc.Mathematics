@@ -3,6 +3,9 @@ using Vorcyc.Mathematics.SignalProcessing.Signals;
 
 namespace Audio_example.Pipeline;
 
+/// <summary>
+/// 没有现成 WAV 时，按低音和高音两组频率生成短正弦，写进对应类别目录。
+/// </summary>
 internal static class DemoDataFactory
 {
     static readonly (string Folder, float[] FrequenciesHz)[] Clips =
@@ -26,7 +29,7 @@ internal static class DemoDataFactory
 
             foreach (float hz in frequencies)
             {
-                var signal = new Signal(sampleCount, PitchClassifierConfig.TargetSampleRate);
+                var signal = new SignalFp32(sampleCount, PitchClassifierConfig.TargetSampleRate);
                 signal.GenerateWave(WaveShape.Sine, hz, Behaviour.Replace);
                 signal.NormalizeMax();
 

@@ -12,7 +12,7 @@ using Ellip = Vorcyc.Mathematics.SignalProcessing.Filters.Elliptic;
 namespace SP_module_test;
 
 /// <summary>
-/// 0.10.23 audit regressions: Goertzel bin, IirCombPeak gain, window length 1 / Gaussian symmetry,
+/// 0.10.23 audit regressions: GoertzelFp32 bin, IirCombPeak gain, window length 1 / Gaussian symmetry,
 /// Chebyshev-II stopband attenuation, odd-order / order-1 Elliptic, Ols block convolver with a long kernel.
 /// </summary>
 internal static class Audit_023_test
@@ -46,7 +46,7 @@ internal static class Audit_023_test
         for (int i = 0; i < n; i++)
             x[i] = rng.NextDouble() * 2 - 1;
 
-        var g = new Goertzel(n);
+        var g = new GoertzelFp32(n);
         double worst = 0;
         foreach (var k in new[] { 0, 1, 5, 13, 31, 32 })
         {
@@ -55,14 +55,14 @@ internal static class Audit_023_test
                 dft += x[i] * Complex.FromPolarCoordinates(1, -2 * Math.PI * k * i / n);
             worst = Math.Max(worst, (g.Direct(x, k) - dft).Magnitude);
         }
-        Expect("Goertzel (double) equals the DFT bin", worst < 1e-9, $"maxΔ={worst:E2}");
+        Expect("GoertzelFp32 (double) equals the DFT bin", worst < 1e-9, $"maxΔ={worst:E2}");
 
         var xf = x.Select(v => (float)v).ToArray();
         var gf = g.Direct(xf, 5);
         Complex d5 = 0;
         for (int i = 0; i < n; i++)
             d5 += xf[i] * Complex.FromPolarCoordinates(1, -2 * Math.PI * 5 * i / n);
-        Expect("Goertzel (float) equals the DFT bin", (new Complex(gf.Real, gf.Imaginary) - d5).Magnitude < 1e-3);
+        Expect("GoertzelFp32 (float) equals the DFT bin", (new Complex(gf.Real, gf.Imaginary) - d5).Magnitude < 1e-3);
     }
 
     static void AssertCombPeakGain()
@@ -103,7 +103,7 @@ internal static class Audit_023_test
     {
         foreach (var (order, rs, f) in new[] { (4, 40.0, 0.2), (5, 40.0, 0.2), (6, 60.0, 0.1) })
         {
-            var tf = new Cheby2.LowPassFilter64(f, order, rs).Tf;
+            var tf = new Cheby2.LowPassFilterFp64(f, order, rs).Tf;
             var b = tf.Numerator.ToArray();
             var a = tf.Denominator.ToArray();
             double wc = 2 * Math.PI * f;
@@ -116,13 +116,13 @@ internal static class Audit_023_test
             Expect($"Chebyshev-II LP N={order} Rs={rs}: stopband stays below -Rs", stopMax < -rs + 0.15, $"max={stopMax:F2} dB");
         }
 
-        var hp = new Cheby2.HighPassFilter64(0.2, 4, 40).Tf;
+        var hp = new Cheby2.HighPassFilterFp64(0.2, 4, 40).Tf;
         var hb = hp.Numerator.ToArray();
         var ha = hp.Denominator.ToArray();
         Expect("Chebyshev-II HP: Nyquist gain is 1", Math.Abs(Mag(hb, ha, Math.PI - 1e-9) - 1) < 2e-3);
         Expect("Chebyshev-II HP: -Rs dB at the stopband edge", Math.Abs(Db(Mag(hb, ha, 2 * Math.PI * 0.2)) + 40) < 0.15);
 
-        var def = new Cheby2.LowPassFilter64(0.2, 4).Tf;
+        var def = new Cheby2.LowPassFilterFp64(0.2, 4).Tf;
         Expect("Chebyshev-II default attenuation is 20 dB",
             Math.Abs(Db(Mag(def.Numerator.ToArray(), def.Denominator.ToArray(), 2 * Math.PI * 0.2)) + 20) < 0.15);
 
@@ -139,9 +139,9 @@ internal static class Audit_023_test
 
     static void AssertEllipticOrderOne()
     {
-        var lp = new Ellip.LowPassFilter64(0.2, 1, 1, 40).Tf;
-        var bp = new Ellip.BandPassFilter64(0.1, 0.25, 1, 1, 40).Tf;
-        var bs = new Ellip.BandStopFilter64(0.1, 0.25, 1, 1, 40).Tf;
+        var lp = new Ellip.LowPassFilterFp64(0.2, 1, 1, 40).Tf;
+        var bp = new Ellip.BandPassFilterFp64(0.1, 0.25, 1, 1, 40).Tf;
+        var bs = new Ellip.BandStopFilterFp64(0.1, 0.25, 1, 1, 40).Tf;
         foreach (var (name, tf) in new[] { ("LP", lp), ("BP", bp), ("BS", bs) })
         {
             Expect($"Elliptic {name} order 1: finite coefficients",
@@ -149,7 +149,7 @@ internal static class Audit_023_test
         }
 
         // The order-1 elliptic design is the order-1 Chebyshev-I design.
-        var c1 = new Cheby1.LowPassFilter64(0.2, 1, 1).Tf;
+        var c1 = new Cheby1.LowPassFilterFp64(0.2, 1, 1).Tf;
         double worst = 0;
         for (int i = 1; i < 100; i++)
         {
@@ -171,7 +171,7 @@ internal static class Audit_023_test
         };
         foreach (var (order, b, a) in refs)
         {
-            var tf = new Ellip.LowPassFilter64(0.2, order, 0.5, 30).Tf;
+            var tf = new Ellip.LowPassFilterFp64(0.2, order, 0.5, 30).Tf;
             var tb = tf.Numerator.ToArray();
             var ta = tf.Denominator.ToArray();
             double worst = 0;
@@ -194,9 +194,9 @@ internal static class Audit_023_test
         const int blockFft = 64;
 
         var expected = new Convolver<float>().Convolve(x, k);
-        var ols = new OlsBlockConvolver(k, blockFft).ApplyTo(Signal.FromCopy(x, 1)).Samples.ToArray();
-        Expect("OlsBlockConvolver (kernel 40, fft 64) length", ols.Length == expected.Length, $"{ols.Length} vs {expected.Length}");
-        Expect("OlsBlockConvolver (kernel 40, fft 64) values", MaxDiff(expected, ols) < 1e-4f, $"maxΔ={MaxDiff(expected, ols):E2}");
+        var ols = new OlsBlockConvolverFp32(k, blockFft).ApplyTo(SignalFp32.FromCopy(x, 1)).Samples.ToArray();
+        Expect("OlsBlockConvolverFp32 (kernel 40, fft 64) length", ols.Length == expected.Length, $"{ols.Length} vs {expected.Length}");
+        Expect("OlsBlockConvolverFp32 (kernel 40, fft 64) values", MaxDiff(expected, ols) < 1e-4f, $"maxΔ={MaxDiff(expected, ols):E2}");
 
         var olsG = new OlsBlockConvolver<float>(k, blockFft).ApplyTo(x);
         Expect("OlsBlockConvolver<float> (kernel 40, fft 64) values", MaxDiff(expected, olsG) < 1e-4f, $"maxΔ={MaxDiff(expected, olsG):E2}");

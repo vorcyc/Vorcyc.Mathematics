@@ -125,6 +125,7 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
     /// Gets the integer part of the BigFloat. No scaling is applied. ExtraHiddenBits are rounded and removed.
     /// </summary>
     public readonly BigInteger Int => DataIntValueWithRound(DataBits);
+    /// <summary>Gets a debug string containing the decimal text, hexadecimal data bits, size, and scale shift.</summary>
     public string DebuggerDisplay
     {
         get
@@ -215,6 +216,7 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
             ? ZeroWithNoPrecision
             : new(((BigInteger)intVal) << (ExtraHiddenBits + precisionInBits), -precisionInBits, size + precisionInBits);
     }
+    /// <summary>Gets the value -1.</summary>
     public static BigFloat NegativeOne => new(BigInteger.MinusOne << ExtraHiddenBits, 0, ExtraHiddenBits + 1);
     /////////////////////////    INIT / CONVERSION  FUNCTIONS     /////////////////////////
     /// <summary>
@@ -244,6 +246,11 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
         Scale = scale; // _int of zero can have scale
         AssertValid();
     }
+    /// <summary>
+    /// Creates a value from a character code, shifted left by the hidden-bit count, then scaled by a base-2 exponent.
+    /// </summary>
+    /// <param name="integerPart">The character code used as the integer.</param>
+    /// <param name="scale">The base-2 exponent. Zero leaves the scaled integer in place. The default is 0.</param>
     public BigFloat(char integerPart, int scale = 0)
     {
         DataBits = (BigInteger)integerPart << ExtraHiddenBits;
@@ -256,6 +263,11 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
                 : 7 + ExtraHiddenBits;
         AssertValid();
     }
+    /// <summary>
+    /// Creates a value from an unsigned byte, shifted left by the hidden-bit count, then scaled by a base-2 exponent.
+    /// </summary>
+    /// <param name="integerPart">The integer.</param>
+    /// <param name="scale">The base-2 exponent. The default is 0.</param>
     public BigFloat(byte integerPart, int scale = 0)
     {
         DataBits = (BigInteger)integerPart << ExtraHiddenBits;
@@ -263,7 +275,17 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
         _size = integerPart == 0 ? 0 : BitOperations.Log2(integerPart) + 1 + ExtraHiddenBits;
         AssertValid();
     }
+    /// <summary>
+    /// Creates a value from a 32-bit signed integer and a base-2 exponent.
+    /// </summary>
+    /// <param name="integerPart">The integer.</param>
+    /// <param name="scale">The base-2 exponent. The default is 0.</param>
     public BigFloat(int integerPart, int scale = 0) : this((long)integerPart, scale) { }
+    /// <summary>
+    /// Creates a value from an unsigned 32-bit integer, shifted left by the hidden-bit count, then scaled by a base-2 exponent.
+    /// </summary>
+    /// <param name="value">The integer.</param>
+    /// <param name="scale">The base-2 exponent. The default is 0.</param>
     public BigFloat(uint value, int scale = 0)
     {
         DataBits = (BigInteger)value << ExtraHiddenBits;
@@ -271,6 +293,11 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
         _size = value == 0 ? 0 : BitOperations.Log2(value) + 1 + ExtraHiddenBits;
         AssertValid();
     }
+    /// <summary>
+    /// Creates a value from a 64-bit signed integer, shifted left by the hidden-bit count, then scaled by a base-2 exponent.
+    /// </summary>
+    /// <param name="value">The integer.</param>
+    /// <param name="scale">The base-2 exponent. The default is 0.</param>
     public BigFloat(long value, int scale = 0)
     {
         DataBits = (BigInteger)value << ExtraHiddenBits;
@@ -283,6 +310,11 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
         };
         AssertValid();
     }
+    /// <summary>
+    /// Creates a value from an unsigned 64-bit integer, shifted left by the hidden-bit count, then scaled by a base-2 exponent.
+    /// </summary>
+    /// <param name="value">The integer.</param>
+    /// <param name="scale">The base-2 exponent. The default is 0.</param>
     public BigFloat(ulong value, int scale = 0)
     {
         DataBits = (BigInteger)value << ExtraHiddenBits;
@@ -290,6 +322,11 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
         _size = value == 0 ? 0 : BitOperations.Log2(value) + 1 + ExtraHiddenBits;
         AssertValid();
     }
+    /// <summary>
+    /// Creates a value from a 128-bit signed integer, shifted left by the hidden-bit count, then scaled by a base-2 exponent.
+    /// </summary>
+    /// <param name="integerPart">The integer.</param>
+    /// <param name="scale">The base-2 exponent. The default is 0.</param>
     public BigFloat(Int128 integerPart, int scale = 0)
     {
         DataBits = (BigInteger)integerPart << ExtraHiddenBits;
@@ -299,6 +336,12 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
             : integerPart < Int128.Zero ? 128 - (int)Int128.LeadingZeroCount(~(integerPart - 1)) + ExtraHiddenBits : 0;
         AssertValid();
     }
+    /// <summary>
+    /// Creates a value from a 128-bit signed integer and a base-2 exponent.
+    /// </summary>
+    /// <param name="integerPart">The integer. When <paramref name="valueIncludesHiddenBits"/> is true, this already includes the hidden bits.</param>
+    /// <param name="scale">The base-2 exponent stored with the value.</param>
+    /// <param name="valueIncludesHiddenBits">True when <paramref name="integerPart"/> already includes the hidden bits. False shifts in that many zero bits.</param>
     public BigFloat(Int128 integerPart, int scale, bool valueIncludesHiddenBits)
     {
         DataBits = (BigInteger)integerPart << ExtraHiddenBits;
@@ -314,6 +357,12 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
         Scale = scale; // _int of zero can have scale
         AssertValid();
     }
+    /// <summary>
+    /// Creates a value from the IEEE-754 bits of a double, plus an optional extra base-2 exponent. Zero and subnormal values are preserved.
+    /// </summary>
+    /// <param name="value">The finite double to convert.</param>
+    /// <param name="additionalScale">An extra base-2 exponent added to the decoded exponent. The default is 0.</param>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> is infinite or not a number.</exception>
     public BigFloat(double value, int additionalScale = 0)
     {
         long bits = BitConverter.DoubleToInt64Bits(value);
@@ -369,6 +418,12 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
         }
         AssertValid();
     }
+    /// <summary>
+    /// Creates a value from the IEEE-754 bits of a single-precision value, plus an optional extra base-2 exponent. Zero and subnormal values are preserved.
+    /// </summary>
+    /// <param name="value">The finite single-precision value to convert.</param>
+    /// <param name="additionalScale">An extra base-2 exponent added to the decoded exponent. The default is 0.</param>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> is infinite or not a number.</exception>
     public BigFloat(float value, int additionalScale = 0)
     {
         int bits = BitConverter.SingleToInt32Bits(value);
@@ -447,11 +502,20 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
     //   string ToString(string format) - to Hex(e.g. A4B.F2) and Binary(e.g. 1010111.001)
     //   string ToStringDecimal() - To Decimal, e.g. 9999.99
     //   string ToStringHexScientific(bool showHiddenBits = false, bool showSize = false, bool showInTwosComplement = false) - e.g. "12AC<<22"
+    /// <summary>
+    /// Returns the decimal text of this value, excluding out-of-precision bits.
+    /// </summary>
+    /// <returns>The decimal text.</returns>
     [DebuggerHidden()]
     public override string ToString()
     {
         return ToStringDecimal(this, false);
     }
+    /// <summary>
+    /// Returns the decimal text of this value.
+    /// </summary>
+    /// <param name="includeOutOfPrecisionBits">True to include extra digits from the out-of-precision bits. The default is false.</param>
+    /// <returns>The decimal text.</returns>
     [DebuggerHidden()]
     public string ToString(bool includeOutOfPrecisionBits = false)
     {
@@ -463,6 +527,12 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
     /// <param name="val">The BigFloat that should be converted to a string.</param>
     /// <param name="includeOutOfPrecisionBits">Include out-of-precision bits in result. This will include additional decimal places.</param>
     //[DebuggerHidden()]
+    /// <summary>
+    /// Formats a value as decimal text.
+    /// </summary>
+    /// <param name="val">The value to format.</param>
+    /// <param name="includeOutOfPrecisionBits">True to include extra digits from the out-of-precision bits. The default is false.</param>
+    /// <returns>The decimal text.</returns>
     public static string ToStringDecimal(BigFloat val, bool includeOutOfPrecisionBits = false)
     {
         BigInteger intVal = val.DataBits;
@@ -1625,6 +1695,7 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
     /// Tests to see if the number is in the format of "10000000..." after rounding.
     /// </summary>
     public bool IsOneBitFollowedByZeroBits => BigInteger.TrailingZeroCount(DataBits >> (ExtraHiddenBits - 1)) == (_size - ExtraHiddenBits);
+    /// <summary>Gets the lowest 64 stored bits, including hidden bits. A negative value is adjusted toward two's complement.</summary>
     public ulong Lowest64BitsWithHiddenBits
     {
         get
@@ -1637,6 +1708,7 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
             return raw;
         }
     }
+    /// <summary>Gets the lowest 64 bits after the hidden bits are removed.</summary>
     public ulong Lowest64Bits
     {
         get
@@ -1890,19 +1962,43 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
     {
         return right.CompareTo(left) != 0;
     }
+    /// <summary>
+    /// Returns whether the left value is less than the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator <(BigFloat left, BigFloat right)
     {
         int a = left.CompareTo(right);
         return a < 0;
     }
+    /// <summary>
+    /// Returns whether the left value is greater than the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator >(BigFloat left, BigFloat right)
     {
         return left.CompareTo(right) > 0;
     }
+    /// <summary>
+    /// Returns whether the left value is less than or equal to the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator <=(BigFloat left, BigFloat right)
     {
         return left.CompareTo(right) <= 0;
     }
+    /// <summary>
+    /// Returns whether the left value is greater than or equal to the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator >=(BigFloat left, BigFloat right)
     {
         return left.CompareTo(right) >= 0;
@@ -1964,70 +2060,172 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
     {
         return new BigFloat(right).CompareTo(left) != 0;
     }
+    /// <summary>
+    /// Returns whether the long, read as a BigFloat, is not equal to the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator !=(long left, BigFloat right)
     {
         return new BigFloat(left).CompareTo(right) != 0;
     }
+    /// <summary>
+    /// Returns whether the long, read as a BigFloat, is less than the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator <(long left, BigFloat right)
     {
         return new BigFloat(left).CompareTo(right) < 0;
     }
+    /// <summary>
+    /// Returns whether the left value is less than the long read as a BigFloat.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator <(BigFloat left, long right)
     {
         return left.CompareTo(new BigFloat(right)) < 0;
     }
+    /// <summary>
+    /// Returns whether the left value is less than the unsigned long read as a BigFloat.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator <(BigFloat left, ulong right)
     {
         return left.CompareTo(new BigFloat(right)) < 0;
     }
+    /// <summary>
+    /// Returns whether the unsigned long, read as a BigFloat, is less than the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator <(ulong left, BigFloat right)
     {
         return new BigFloat(left).CompareTo(right) < 0;
     }
+    /// <summary>
+    /// Returns whether the left value is greater than the long read as a BigFloat.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator >(BigFloat left, long right)
     {
         return left.CompareTo(new BigFloat(right)) > 0;
     }
+    /// <summary>
+    /// Returns whether the left value is greater than the unsigned long read as a BigFloat.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator >(BigFloat left, ulong right)
     {
         return left.CompareTo(new BigFloat(right)) > 0;
     }
+    /// <summary>
+    /// Returns whether the unsigned long, read as a BigFloat, is greater than the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator >(ulong left, BigFloat right)
     {
         return new BigFloat(left).CompareTo(right) > 0;
     }
+    /// <summary>
+    /// Returns whether the long, read as a BigFloat, is greater than the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator >(long left, BigFloat right)
     {
         return new BigFloat(left).CompareTo(right) > 0;
     }
+    /// <summary>
+    /// Returns whether the left value is less than or equal to the long read as a BigFloat.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator <=(BigFloat left, long right)
     {
         return left.CompareTo(new BigFloat(right)) <= 0;
     }
+    /// <summary>
+    /// Returns whether the long, read as a BigFloat, is less than or equal to the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator <=(long left, BigFloat right)
     {
         return new BigFloat(left).CompareTo(right) <= 0;
     }
+    /// <summary>
+    /// Returns whether the unsigned long, read as a BigFloat, is less than or equal to the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator <=(ulong left, BigFloat right)
     {
         return new BigFloat(left).CompareTo(right) <= 0;
     }
+    /// <summary>
+    /// Returns whether the left value is less than or equal to the unsigned long read as a BigFloat.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator <=(BigFloat left, ulong right)
     {
         return left.CompareTo(new BigFloat(right)) <= 0;
     }
+    /// <summary>
+    /// Returns whether the long, read as a BigFloat, is greater than or equal to the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator >=(long left, BigFloat right)
     {
         return new BigFloat(left).CompareTo(right) >= 0;
     }
+    /// <summary>
+    /// Returns whether the left value is greater than or equal to the long read as a BigFloat.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator >=(BigFloat left, long right)
     {
         return left.CompareTo(new BigFloat(right)) >= 0;
     }
+    /// <summary>
+    /// Returns whether the left value is greater than or equal to the unsigned long read as a BigFloat.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator >=(BigFloat left, ulong right)
     {
         return left.CompareTo(new BigFloat(right)) >= 0;
     }
+    /// <summary>
+    /// Returns whether the unsigned long, read as a BigFloat, is greater than or equal to the right value.
+    /// </summary>
+    /// <param name="left">The left operand.</param>
+    /// <param name="right">The right operand.</param>
+    /// <returns>True when the comparison holds.</returns>
     public static bool operator >=(ulong left, BigFloat right)
     {
         return new BigFloat(left).CompareTo(right) >= 0;
@@ -2064,6 +2262,13 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
     /// The remainder is slightly faster.
     /// </summary>
     // see BifFloatModuloNotes.txt for additional notes
+    /// <summary>
+    /// Returns the remainder of dividing the dividend by the divisor. For negative values this is the remainder, not a non-negative modulus.
+    /// </summary>
+    /// <param name="dividend">The value being divided.</param>
+    /// <param name="divisor">The value to divide by.</param>
+    /// <returns>The remainder, with hidden bits retained.</returns>
+    /// <exception cref="DivideByZeroException">Thrown when <paramref name="divisor"/> is zero.</exception>
     public static BigFloat Remainder(BigFloat dividend, BigFloat divisor)
     {
         int scaleDiff = dividend.Scale - divisor.Scale;
@@ -2087,6 +2292,13 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
     /// The remainder is slightly faster.
     /// </summary>
     // see BifFloatModuloNotes.txt for additional notes
+    /// <summary>
+    /// Returns the remainder, then adds the divisor when the dividend is negative and the divisor is positive, or when the dividend is non-negative and the divisor is negative.
+    /// </summary>
+    /// <param name="dividend">The value being divided.</param>
+    /// <param name="divisor">The value to divide by.</param>
+    /// <returns>The adjusted remainder.</returns>
+    /// <exception cref="DivideByZeroException">Thrown when <paramref name="divisor"/> is zero.</exception>
     public static BigFloat Mod(BigFloat dividend, BigFloat divisor)
     {
         return Remainder(dividend, divisor) + ((dividend < 0) ^ (divisor > 0) ? 0 : divisor);
@@ -2128,14 +2340,29 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
     {
         return new(x.DataBits >> shift, x.Scale, x._size - shift);
     }
+    /// <summary>
+    /// Returns the same value.
+    /// </summary>
+    /// <param name="r">The value.</param>
+    /// <returns>The same value.</returns>
     public static BigFloat operator +(BigFloat r)
     {
         return r;
     }
+    /// <summary>
+    /// Returns the negation. The scale and stored size are preserved.
+    /// </summary>
+    /// <param name="r">The value to negate.</param>
+    /// <returns>The negated value.</returns>
     public static BigFloat operator -(BigFloat r)
     {
         return new(-r.DataBits, r.Scale, r._size);
     }
+    /// <summary>
+    /// Adds one at the ones place selected by the scale. Returns the same value when that place lies below the stored bits.
+    /// </summary>
+    /// <param name="r">The value to increment.</param>
+    /// <returns>The incremented value, or the original value when the ones place is not stored.</returns>
     public static BigFloat operator ++(BigFloat r)
     {
         // hidden bits = 4
@@ -2163,6 +2390,11 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
         //    r._size + ((BigInteger.TrailingZeroCount(intVal) == r._size) ? 1 : 0);
         return new BigFloat(intVal, r.Scale, sizeVal);
     }
+    /// <summary>
+    /// Subtracts one at the ones place selected by the scale. Returns the same value when that place lies below the stored bits.
+    /// </summary>
+    /// <param name="r">The value to decrement.</param>
+    /// <returns>The decremented value, or the original value when the ones place is not stored.</returns>
     public static BigFloat operator --(BigFloat r)
     {
         int onesPlace = ExtraHiddenBits - r.Scale;
@@ -2181,6 +2413,12 @@ public readonly partial struct BigFloat : IComparable, IComparable<BigFloat>, IE
         //    r._size + ((BigInteger.TrailingZeroCount(intVal) == r._size) ? 1 : 0);
         return new BigFloat(intVal, r.Scale, sizeVal);
     }
+    /// <summary>
+    /// Adds two values. A contribution that falls entirely below the other value's precision is dropped.
+    /// </summary>
+    /// <param name="r1">The first value.</param>
+    /// <param name="r2">The second value.</param>
+    /// <returns>The sum.</returns>
     public static BigFloat operator +(BigFloat r1, BigFloat r2)
     {
         // Shortcuts (to benchmark, does it actually save any time)
@@ -2549,6 +2787,12 @@ Other:                                         |   |         |         |       |
             ? throw new ArgumentOutOfRangeException(nameof(bitsToAdd), "cannot be a negative number")
             : new BigFloat(x.DataBits << bitsToAdd, x.Scale - bitsToAdd, x._size + bitsToAdd);
     }
+    /// <summary>
+    /// Subtracts the second value from the first after aligning their scales.
+    /// </summary>
+    /// <param name="r1">The value to subtract from.</param>
+    /// <param name="r2">The value to subtract.</param>
+    /// <returns>The difference.</returns>
     public static BigFloat operator -(BigFloat r1, BigFloat r2)
     {
         BigInteger r1Bits = (r1.Scale < r2.Scale) ? (r1.DataBits >> (r2.Scale - r1.Scale)) : r1.DataBits;
@@ -2561,6 +2805,11 @@ Other:                                         |   |         |         |       |
         int size = Math.Max(0, (int)BigInteger.Abs(diff).GetBitLength());
         return new BigFloat(diff, r1.Scale < r2.Scale ? r2.Scale : r1.Scale, size);
     }
+    /// <summary>
+    /// Squares the value and rounds the product back toward the precision of the input.
+    /// </summary>
+    /// <param name="val">The value to square.</param>
+    /// <returns>The rounded square.</returns>
     public static BigFloat PowerOf2(BigFloat val)
     {
         BigInteger prod = val.DataBits * val.DataBits;
@@ -2655,6 +2904,12 @@ Other:                                         |   |         |         |       |
     //    int resScalePart = (2 * val.Scale) + shrinkBy - ExtraHiddenBits;
     //    return new(prod, resScalePart, sizePart);
     //}
+    /// <summary>
+    /// Multiplies two values and rounds the product back toward the smaller input precision.
+    /// </summary>
+    /// <param name="a">The first factor.</param>
+    /// <param name="b">The second factor.</param>
+    /// <returns>The rounded product.</returns>
     public static BigFloat operator *(BigFloat a, BigFloat b)
     {
         BigInteger prod;
@@ -2690,6 +2945,13 @@ Other:                                         |   |         |         |       |
         BigFloat result = new(prod, resScalePart, sizePart);
         return result;
     }
+    /// <summary>
+    /// Divides the first value by the second and sizes the quotient from the smaller input precision.
+    /// </summary>
+    /// <param name="divisor">The dividend. The result is this value divided by <paramref name="dividend"/>.</param>
+    /// <param name="dividend">The divisor.</param>
+    /// <returns>The quotient.</returns>
+    /// <exception cref="DivideByZeroException">Thrown when <paramref name="dividend"/> is zero.</exception>
     public static BigFloat operator /(BigFloat divisor, BigFloat dividend)
     {
         // find the size of the smaller input to determine output size
@@ -3423,6 +3685,12 @@ Other:                                         |   |         |         |       |
         }
         return res;
     }
+    /// <summary>
+    /// Incomplete draft of a real nth root. Zero returns a zero of the same least precision, a root of 0 returns one, and a root of 1 returns the signed value. Even roots are taken from the absolute value.
+    /// </summary>
+    /// <param name="value">The radicand.</param>
+    /// <param name="root">The root index. A negative index is sign-flipped before the root is drafted.</param>
+    /// <returns>The drafted root.</returns>
     public static BigFloat NthRoot_INCOMPLETE_DRAFT8(BigFloat value, int root)
     {
         bool DEBUG = false;

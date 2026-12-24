@@ -8,7 +8,7 @@ namespace ML_module_test;
 /// 曲线拟合 SIMD 大 N 回归：
 /// 1) 循环内 <c>stackalloc</c> 曾在 ~5e5 触发 <see cref="StackOverflowException"/>；
 /// 2) 多项式 x→[-1,1] 后，5e7 float 系数应贴近真值。
-/// 强制 <see cref="ComputingContext.Simd"/>。
+/// 强制 <see cref="ComputingContext.PreferSimd"/>。
 /// </summary>
 public static class CurveFitting_SimdLargeN_test
 {
@@ -49,7 +49,7 @@ public static class CurveFitting_SimdLargeN_test
             FitResult<float> r;
             try
             {
-                r = CurveFitter<float>.Polynomial(xs, ys, degree: 2, ComputingContext.Simd);
+                r = CurveFitter<float>.Polynomial(xs, ys, degree: 2, ComputingContext.PreferSimd);
             }
             catch (Exception ex)
             {
@@ -84,7 +84,7 @@ public static class CurveFitting_SimdLargeN_test
             FitResult<float> r;
             try
             {
-                r = CurveFitter<float>.Exponential(xs, ys, ComputingContext.Simd);
+                r = CurveFitter<float>.Exponential(xs, ys, ComputingContext.PreferSimd);
             }
             catch (Exception ex)
             {
@@ -108,7 +108,7 @@ public static class CurveFitting_SimdLargeN_test
                 xs[i] = x;
                 ys[i] = 1.5f + 0.8f * MathF.Log(x);
             }
-            return CurveFitter<float>.Logarithmic(xs, ys, ComputingContext.Simd);
+            return CurveFitter<float>.Logarithmic(xs, ys, ComputingContext.PreferSimd);
         });
 
         Survive("pow", n, (xs, ys) =>
@@ -119,7 +119,7 @@ public static class CurveFitting_SimdLargeN_test
                 xs[i] = x;
                 ys[i] = 1.2f * MathF.Pow(x, 0.4f);
             }
-            return CurveFitter<float>.Power(xs, ys, ComputingContext.Simd);
+            return CurveFitter<float>.Power(xs, ys, ComputingContext.PreferSimd);
         });
     }
 
@@ -162,7 +162,7 @@ public static class CurveFitting_SimdLargeN_test
                 xs[i] = x;
                 ys[i] = 1f + 2f * x + 3f * x * x;
             }
-            var r = CurveFitter<float>.Polynomial(xs, ys, 2, ComputingContext.Simd);
+            var r = CurveFitter<float>.Polynomial(xs, ys, 2, ComputingContext.PreferSimd);
             Expect("poly-acc finite", r.Parameters.All(float.IsFinite));
             Expect("poly-acc a0", MathF.Abs(r.Parameters[0] - 1f) < 5e-3f, $"a0={r.Parameters[0]}");
             Expect("poly-acc a1", MathF.Abs(r.Parameters[1] - 2f) < 5e-3f, $"a1={r.Parameters[1]}");
@@ -180,7 +180,7 @@ public static class CurveFitting_SimdLargeN_test
                 xs[i] = x;
                 ys[i] = 2f * MathF.Exp(0.5f * x);
             }
-            var r = CurveFitter<float>.Exponential(xs, ys, ComputingContext.Simd);
+            var r = CurveFitter<float>.Exponential(xs, ys, ComputingContext.PreferSimd);
             Expect("exp-acc a", MathF.Abs(r.Parameters[0] - 2f) < 1e-2f, $"a={r.Parameters[0]}");
             Expect("exp-acc b", MathF.Abs(r.Parameters[1] - 0.5f) < 1e-2f, $"b={r.Parameters[1]}");
         }
@@ -194,7 +194,7 @@ public static class CurveFitting_SimdLargeN_test
                 xs[i] = x;
                 ys[i] = 1.5f + 0.8f * MathF.Log(x);
             }
-            var r = CurveFitter<float>.Logarithmic(xs, ys, ComputingContext.Simd);
+            var r = CurveFitter<float>.Logarithmic(xs, ys, ComputingContext.PreferSimd);
             Expect("log-acc a", MathF.Abs(r.Parameters[0] - 1.5f) < 1e-2f, $"a={r.Parameters[0]}");
             Expect("log-acc b", MathF.Abs(r.Parameters[1] - 0.8f) < 1e-2f, $"b={r.Parameters[1]}");
         }
@@ -208,7 +208,7 @@ public static class CurveFitting_SimdLargeN_test
                 xs[i] = x;
                 ys[i] = 1.2f * MathF.Pow(x, 0.4f);
             }
-            var r = CurveFitter<float>.Power(xs, ys, ComputingContext.Simd);
+            var r = CurveFitter<float>.Power(xs, ys, ComputingContext.PreferSimd);
             Expect("pow-acc a", MathF.Abs(r.Parameters[0] - 1.2f) < 1e-2f, $"a={r.Parameters[0]}");
             Expect("pow-acc b", MathF.Abs(r.Parameters[1] - 0.4f) < 1e-2f, $"b={r.Parameters[1]}");
         }

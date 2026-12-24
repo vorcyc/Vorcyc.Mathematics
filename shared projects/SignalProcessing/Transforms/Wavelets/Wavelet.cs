@@ -35,6 +35,33 @@
         /// </summary>
         public float[] HiR { get; protected set; }
 
+        double[]? _loD64;
+        double[]? _hiD64;
+        double[]? _loR64;
+        double[]? _hiR64;
+
+        /// <summary>Double-precision decomposition low-pass coefficients.</summary>
+        public double[] LoD64 => _loD64 ??= Widen(LoD);
+
+        /// <summary>Double-precision decomposition high-pass coefficients.</summary>
+        public double[] HiD64 => _hiD64 ??= Widen(HiD);
+
+        /// <summary>Double-precision reconstruction low-pass coefficients.</summary>
+        public double[] LoR64 => _loR64 ??= Widen(LoR);
+
+        /// <summary>Double-precision reconstruction high-pass coefficients.</summary>
+        public double[] HiR64 => _hiR64 ??= Widen(HiR);
+
+        static double[] Widen(float[] values) => Array.ConvertAll(values, static value => (double)value);
+
+        void StoreDouble(double[] loD, double[] hiD, double[] loR, double[] hiR)
+        {
+            _loD64 = loD;
+            _hiD64 = hiD;
+            _loR64 = loR;
+            _hiR64 = hiR;
+        }
+
         /// <summary>
         /// Constructs wavelet from <paramref name="waveletFamily"/> and number of <paramref name="taps"/>.
         /// </summary>
@@ -96,6 +123,15 @@
                     case "coif":
                         waveletFamily = WaveletFamily.Coiflet;
                         break;
+                    case "bior":
+                        waveletFamily = WaveletFamily.Biorthogonal;
+                        break;
+                    case "rbio":
+                        waveletFamily = WaveletFamily.ReverseBiorthogonal;
+                        break;
+                    case "dmey":
+                        waveletFamily = WaveletFamily.DiscreteMeyer;
+                        break;
                     default:
                         throw new ArgumentException($"Unrecognized wavelet name: {name}");
                 }
@@ -124,6 +160,7 @@
 
             Name = "custom";
             Length = LoD.Length;
+            StoreDouble(Widen(LoD), Widen(HiD), Widen(LoR), Widen(HiR));
         }
 
         /// <summary>
@@ -144,12 +181,64 @@
                 case WaveletFamily.Coiflet:
                     MakeCoifletWavelet(taps);
                     break;
+                case WaveletFamily.Biorthogonal:
+                    MakeBiorthogonalWavelet(taps, reverse: false);
+                    CaptureDedicatedDouble();
+                    return;
+                case WaveletFamily.ReverseBiorthogonal:
+                    MakeBiorthogonalWavelet(taps, reverse: true);
+                    CaptureDedicatedDouble();
+                    return;
+                case WaveletFamily.DiscreteMeyer:
+                    MakeDiscreteMeyerWavelet();
+                    break;
                 default:
                     MakeHaarWavelet();
                     break;
             }
 
             ComputeOrthonormalCoeffs();
+            CaptureDedicatedDouble();
+        }
+
+        void CaptureDedicatedDouble()
+        {
+            if (Name is "haar" or "db1")
+            {
+                double scale = 1.0 / Math.Sqrt(2.0);
+                StoreDouble([scale, scale], [-scale, scale], [scale, scale], [scale, -scale]);
+                return;
+            }
+
+            if (Name == "dmey")
+            {
+                double[] loD = DiscreteMeyer64(Length);
+                double[] hiD = loD.Reverse().ToArray();
+                for (int i = 0; i < hiD.Length; i += 2)
+                    hiD[i] = -hiD[i];
+                StoreDouble(loD, hiD, loD.Reverse().ToArray(), hiD.Reverse().ToArray());
+                return;
+            }
+
+            StoreDouble(Widen(LoD), Widen(HiD), Widen(LoR), Widen(HiR));
+        }
+
+        static double[] DiscreteMeyer64(int length)
+        {
+            var loD = new double[length];
+            for (int n = 0; n < length; n++)
+            {
+                double sum = 0;
+                for (int k = 0; k < length; k++)
+                {
+                    double frequency = k / (double)length;
+                    sum += MeyerWindow(frequency) * Math.Cos(2 * Math.PI * k * (n - length / 2.0) / length);
+                }
+
+                loD[n] = sum / length;
+            }
+
+            return loD;
         }
 
         /// <summary>
@@ -170,6 +259,86 @@
 
 
         #region wavelet coefficients
+
+        /// <summary>
+        /// Setups a biorthogonal or reverse biorthogonal wavelet.
+        /// </summary>
+        /// <param name="taps">Filter selector. Values other than 2 use the 9/7 filters.</param>
+        /// <param name="reverse">True to swap the decomposition and reconstruction filters.</param>
+        protected void MakeBiorthogonalWavelet(int taps, bool reverse)
+        {
+            float[] lod;
+            float[] lor;
+            if (taps == 2)
+            {
+                Name = reverse ? "rbio2.2" : "bior2.2";
+                lod = [-0.1767766952966369f, 0.3535533905932738f, 1.0606601717798214f, 0.3535533905932738f, -0.1767766952966369f, 0f];
+                lor = [0f, 0.3535533905932738f, 0.7071067811865476f, 0.3535533905932738f, 0f, 0f];
+            }
+            else
+            {
+                Name = reverse ? "rbio4.4" : "bior4.4";
+                lod = [0f, 0.037828455507f, -0.023849465020f, -0.110624404418f, 0.377402855613f, 0.852698679009f, 0.377402855613f, -0.110624404418f, -0.023849465020f, 0.037828455507f];
+                lor = [0f, -0.064538882628f, -0.040689417609f, 0.418092273222f, 0.788485616406f, 0.418092273222f, -0.040689417609f, -0.064538882628f, 0f, 0f];
+            }
+
+            if (reverse)
+                (lod, lor) = (lor, lod);
+            Length = lod.Length;
+            LoD = lod;
+            LoR = lor;
+            HiD = Quadrature(LoR, alternate: true);
+            HiR = Quadrature(LoD, alternate: false);
+        }
+
+        /// <summary>
+        /// Setups the discrete Meyer wavelet from a sampled Meyer window.
+        /// </summary>
+        protected void MakeDiscreteMeyerWavelet()
+        {
+            Name = "dmey";
+            const int length = 62;
+            Length = length;
+            LoD = new float[length];
+            for (int n = 0; n < length; n++)
+            {
+                double sum = 0;
+                for (int k = 0; k < length; k++)
+                {
+                    double frequency = k / (double)length;
+                    double window = MeyerWindow(frequency);
+                    sum += window * Math.Cos(2 * Math.PI * k * (n - length / 2.0) / length);
+                }
+
+                LoD[n] = (float)(sum / length);
+            }
+        }
+
+        static float[] Quadrature(float[] filter, bool alternate)
+        {
+            var result = new float[filter.Length];
+            for (int i = 0; i < filter.Length; i++)
+            {
+                float value = filter[filter.Length - 1 - i];
+                result[i] = ((i % 2 == 0) == alternate) ? -value : value;
+            }
+
+            return result;
+        }
+
+        static double MeyerWindow(double frequency)
+        {
+            frequency = Math.Abs(frequency);
+            if (frequency > 0.5)
+                frequency = 1 - frequency;
+            if (frequency <= 1.0 / 3.0)
+                return 1;
+            if (frequency >= 2.0 / 3.0)
+                return 0;
+            double t = 3 * frequency - 1;
+            double smooth = t * t * t * (t * (6 * t - 15) + 10);
+            return Math.Cos(Math.PI * smooth / 2);
+        }
 
         /// <summary>
         /// Setups Haar wavelet.

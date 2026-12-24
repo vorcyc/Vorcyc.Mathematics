@@ -1,0 +1,29 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Src { float src[]; };
+layout(set = 0, binding = 1) buffer Dst { float dst[]; };
+layout(push_constant) uniform Push { uint srcLen; uint dstLen; uint order; uint stepBits; } pc;
+void main() {
+    float step = uintBitsToFloat(pc.stepBits);
+    int order = int(pc.order);
+    int srcLen = int(pc.srcLen);
+    uint stride = gl_NumWorkGroups.x * 128u;
+    for (uint n = gl_GlobalInvocationID.x; n < pc.dstLen; n += stride) {
+        float x = float(n) * step;
+        int base = int(floor(x));
+        float acc = 0.0;
+        for (int tap = -order; tap < order; tap++) {
+            int j = base - tap;
+            if (j < 0 || j >= srcLen)
+                continue;
+            float t = x - float(j);
+            float ang = t / float(order) * 3.14159274;
+            float window = (1.0 + cos(ang)) * 0.5;
+            float s = 1.0;
+            if (abs(t) > 1.0e-20)
+                s = sin(3.14159274 * t) / (3.14159274 * t);
+            acc += window * s * src[j];
+        }
+        dst[n] = acc;
+    }
+}

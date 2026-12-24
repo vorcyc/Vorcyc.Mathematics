@@ -42,6 +42,20 @@ public class Matching
         return (tf + ft) / (float)(x.Length);
     }
 
+    /// <summary>Matching distance of two double vectors.</summary>
+    public static double Distance(double[] x, double[] y)
+    {
+        int tf = 0;
+        int ft = 0;
+        for (int i = 0; i < x.Length; i++)
+        {
+            if (x[i] == 1 && y[i] == 0) tf++;
+            if (x[i] == 0 && y[i] == 1) ft++;
+        }
+
+        return (tf + ft) / (double)x.Length;
+    }
+
 #if NET7_0_OR_GREATER
 
     /// <summary>

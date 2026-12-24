@@ -1,8 +1,4 @@
 ﻿namespace Vorcyc.Mathematics.SignalProcessing.Windowing;
-
-using static Vorcyc.Mathematics.VMath;
-using static Vorcyc.Mathematics.TrigonometryHelper;
-
 /// <summary>
 /// Generates window coefficients of various types.
 /// </summary>
@@ -66,6 +62,12 @@ public static class WindowBuilder
 
             case WindowType.BlackmanHarris:
                 return Blackman_Harris(length);
+
+            case WindowType.Tukey:
+                return Operations.SignalGap.Tukey(length, parameters.Length > 0 ? Convert.ToDouble(parameters[0]) : 0.5);
+
+            case WindowType.Nuttall:
+                return Operations.SignalGap.Nuttall(length);
 
             default:
                 return Rectangular(length);
@@ -189,7 +191,7 @@ public static class WindowBuilder
         if (length == 1) return [1f];
         var n = 2.0 / (length - 1);
         return Enumerable.Range(0, length)
-                         .Select(i => I0(alpha * Math.Sqrt(1 - (i * n - 1) * (i * n - 1))) / I0(alpha))
+                         .Select(i => VMath.I0(alpha * Math.Sqrt(1 - (i * n - 1) * (i * n - 1))) / VMath.I0(alpha))
                          .ToFloats();
     }
 
@@ -208,7 +210,7 @@ public static class WindowBuilder
 
         for (int i = 0; i <= length / 2; i++)
         {
-            sum += I0(Math.PI * alpha * Math.Sqrt(1 - (i * n - 1) * (i * n - 1)));
+            sum += VMath.I0(Math.PI * alpha * Math.Sqrt(1 - (i * n - 1) * (i * n - 1)));
             kbd[i] = (float)sum;
         }
 
@@ -245,7 +247,7 @@ public static class WindowBuilder
         if (length == 1) return [1f];
         var n = 2.0 / (length - 1);
         return Enumerable.Range(0, length)
-                         .Select(i => Sinc(i * n - 1))
+                         .Select(i => VMath.Sinc(i * n - 1))
                          .ToFloats();
     }
 
@@ -302,7 +304,7 @@ public static class WindowBuilder
     /// <returns>Array of window coefficients.</returns>
     public static float[] Blackman_Harris(int length)
     {
-        float factor = ConstantsFp32.TWO_PI / length;
+        float factor = ConstantsFp32.Two_Pi / length;
 
         return Enumerable.Range(0, length)
                          .Select(i =>

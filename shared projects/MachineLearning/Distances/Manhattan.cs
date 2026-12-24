@@ -57,6 +57,15 @@ where TSelf : System.Numerics.INumber<TSelf>
         return sum;
     }
 
+    /// <summary>Manhattan distance of two double vectors.</summary>
+    public static double Distance(double[] x, double[] y)
+    {
+        double sum = 0;
+        for (int i = 0; i < x.Length; i++)
+            sum += Math.Abs(x[i] - y[i]);
+        return sum;
+    }
+
 
 #if NET7_0_OR_GREATER
 

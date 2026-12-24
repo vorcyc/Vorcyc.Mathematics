@@ -1,9 +1,13 @@
 ﻿namespace Vorcyc.Mathematics.MachineLearning;
 
+/// <summary>
+/// A machine learning model that reports the task it performs.
+/// </summary>
 public interface IMachineLearning
 {
-
-
+    /// <summary>
+    /// Gets the kind of task this model performs.
+    /// </summary>
     MachineLearningTask Task { get; }
 
 }

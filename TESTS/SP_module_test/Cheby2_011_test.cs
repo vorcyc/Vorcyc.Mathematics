@@ -6,7 +6,7 @@ namespace SP_module_test;
 
 /// <summary>
 /// 0.11.1, found while re-checking Chebyshev II against SciPy:
-/// (1) <c>ZiFilter.Change(TransferFunction)</c> replaced the coefficients but left <c>Tf</c> at the design the filter was created with,
+/// (1) <c>ZiFilterFp32.Change(TransferFunctionFp32)</c> replaced the coefficients but left <c>Tf</c> at the design the filter was created with,
 /// so after <c>Change(...)</c> of a Chebyshev II filter (single-precision classes) <c>Tf</c>, and <c>ZeroPhase</c>, which starts from <c>Tf.Zi</c>,
 /// described the old design. The double-precision / generic classes were not affected.
 /// (2) The low-pass to band-stop pole / zero mapping took the second root as <c>alpha · (1 − beta)</c>, which cancels
@@ -69,15 +69,15 @@ internal static class Cheby2_011_test
             var name = $"{(kind == "bs" ? "band-stop" : "band-pass")} N={n} Rs={rs} [{f1}, {f2}]";
 
             var tf64 = kind == "bs"
-                ? new Cheby2.BandStopFilter64(f1, f2, n, rs).Tf
-                : new Cheby2.BandPassFilter64(f1, f2, n, rs).Tf;
+                ? new Cheby2.BandStopFilterFp64(f1, f2, n, rs).Tf
+                : new Cheby2.BandPassFilterFp64(f1, f2, n, rs).Tf;
             ExpectCoefficients($"{name} (double)", tf64.Numerator.ToArray(), tf64.Denominator.ToArray(), b, a, 2e-9);
 
             if (single)
             {
                 var tf32 = kind == "bs"
-                    ? new Cheby2.BandStopFilter((float)f1, (float)f2, n, (float)rs).Tf
-                    : new Cheby2.BandPassFilter((float)f1, (float)f2, n, (float)rs).Tf;
+                    ? new Cheby2.BandStopFilterFp32((float)f1, (float)f2, n, (float)rs).Tf
+                    : new Cheby2.BandPassFilterFp32((float)f1, (float)f2, n, (float)rs).Tf;
                 ExpectCoefficients($"{name} (float)", tf32.Numerator.Select(v => (double)v).ToArray(), tf32.Denominator.Select(v => (double)v).ToArray(), b, a, 3e-6);
 
                 // the generic classes share the pole mapping of the double-precision ones, here in single precision
@@ -111,16 +111,16 @@ internal static class Cheby2_011_test
         var samples = new float[400];
         for (var i = 0; i < samples.Length; i++)
             samples[i] = (float)(Math.Sin(0.05 * i) + 0.5 * Math.Sin(1.7 * i) + 0.1 * (rng.NextDouble() - 0.5));
-        var signal = Signal.FromCopy(samples, 1000f);
+        var signal = SignalFp32.FromCopy(samples, 1000f);
 
-        Compare("low-pass", () => { var f = new Cheby2.LowPassFilter(0.1f, 4, 40f); f.Change(0.2f, 50f); return f; }, () => new Cheby2.LowPassFilter(0.2f, 4, 50f), signal);
-        Compare("high-pass", () => { var f = new Cheby2.HighPassFilter(0.1f, 4, 40f); f.Change(0.25f, 50f); return f; }, () => new Cheby2.HighPassFilter(0.25f, 4, 50f), signal);
-        Compare("band-pass", () => { var f = new Cheby2.BandPassFilter(0.1f, 0.2f, 2, 40f); f.Change(0.15f, 0.3f, 50f); return f; }, () => new Cheby2.BandPassFilter(0.15f, 0.3f, 2, 50f), signal);
-        Compare("band-stop", () => { var f = new Cheby2.BandStopFilter(0.1f, 0.2f, 2, 40f); f.Change(0.15f, 0.3f, 50f); return f; }, () => new Cheby2.BandStopFilter(0.15f, 0.3f, 2, 50f), signal);
+        Compare("low-pass", () => { var f = new Cheby2.LowPassFilterFp32(0.1f, 4, 40f); f.Change(0.2f, 50f); return f; }, () => new Cheby2.LowPassFilterFp32(0.2f, 4, 50f), signal);
+        Compare("high-pass", () => { var f = new Cheby2.HighPassFilterFp32(0.1f, 4, 40f); f.Change(0.25f, 50f); return f; }, () => new Cheby2.HighPassFilterFp32(0.25f, 4, 50f), signal);
+        Compare("band-pass", () => { var f = new Cheby2.BandPassFilterFp32(0.1f, 0.2f, 2, 40f); f.Change(0.15f, 0.3f, 50f); return f; }, () => new Cheby2.BandPassFilterFp32(0.15f, 0.3f, 2, 50f), signal);
+        Compare("band-stop", () => { var f = new Cheby2.BandStopFilterFp32(0.1f, 0.2f, 2, 40f); f.Change(0.15f, 0.3f, 50f); return f; }, () => new Cheby2.BandStopFilterFp32(0.15f, 0.3f, 2, 50f), signal);
     }
 
     // a filter that was designed for another frequency and then changed is the same filter as one that was designed for the new frequency
-    static void Compare(string name, Func<ZiFilter> changed, Func<ZiFilter> fresh, Signal signal)
+    static void Compare(string name, Func<ZiFilterFp32> changed, Func<ZiFilterFp32> fresh, SignalFp32 signal)
     {
         var a = changed();
         var b = fresh();
@@ -136,8 +136,8 @@ internal static class Cheby2_011_test
     static void ChangeWithAnotherLengthLeavesTfAlone()
     {
         // the coefficients are only replaced when the lengths match: Tf must keep describing the running filter
-        var filter = new ZiFilter(new[] { 1f, 2f }, new[] { 1f, 0.5f });
-        filter.Change(new TransferFunction(new[] { 1f, 2f, 3f }, new[] { 1f, 0.5f, 0.1f }));
+        var filter = new ZiFilterFp32(new[] { 1f, 2f }, new[] { 1f, 0.5f });
+        filter.Change(new TransferFunctionFp32(new[] { 1f, 2f, 3f }, new[] { 1f, 0.5f, 0.1f }));
         Expect("Change with another length: Tf unchanged", filter.Tf.Numerator.Count() == 2 && filter.Tf.Denominator.Count() == 2);
     }
 

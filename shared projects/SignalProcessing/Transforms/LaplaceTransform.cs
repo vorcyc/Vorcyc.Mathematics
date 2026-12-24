@@ -8,7 +8,7 @@ namespace Vorcyc.Mathematics.SignalProcessing.Transforms;
 /// Coefficient convention: ascending powers of s —
 /// <c>b[0] + b[1]·s + b[2]·s² + …</c> over <c>a[0] + a[1]·s + …</c>.
 /// </summary>
-public static class LaplaceTransform
+public static partial class LaplaceTransform
 {
     /// <summary>Evaluate H(s) = num(s) / den(s) at a complex s.</summary>
     public static ComplexFp32 Evaluate(
@@ -30,7 +30,7 @@ public static class LaplaceTransform
     /// Frequency response H(jω) for ω in rad/s.
     /// Honors <paramref name="context"/> / <see cref="ComputingScope"/>:
     /// parallel over ω when the shared parallel gate fires; otherwise scalar or ω-lane SIMD
-    /// (explicit <see cref="ComputingContext.Simd"/> selects SIMD regardless of Auto size ladders).
+    /// (explicit <see cref="ComputingContext.PreferSimd"/> selects SIMD regardless of Auto size ladders).
     /// </summary>
     public static ComplexFp32[] FrequencyResponse(
         ReadOnlySpan<float> numerator,
@@ -87,7 +87,7 @@ public static class LaplaceTransform
     {
         if (!Vector.IsHardwareAccelerated)
             return true;
-        return ComputingContext.Resolve(context).ResolveCpuMode(problemSize) == CpuExecutionMode.Normal;
+        return ComputingContextExecution.ResolveKernelMode(context, problemSize, true) == CpuExecutionMode.Normal;
     }
 
     static void FrequencyResponseSimd(float[] num, float[] den, float[] omega, ComplexFp32[] h)
@@ -195,7 +195,7 @@ public static class LaplaceTransform
         {
             if (fc <= 0f || fc >= 0.5f)
                 throw new ArgumentOutOfRangeException(nameof(normalizedCutoff), "Expected in (0, 0.5).");
-            scale = MathF.Tan(ConstantsFp32.PI * fc);
+            scale = MathF.Tan(ConstantsFp32.Pi * fc);
         }
 
         MapScaled(analogPoles, scale, out var pRe, out var pIm);
@@ -262,7 +262,7 @@ public static class LaplaceTransform
         {
             if (fc <= 0f || fc >= 0.5f)
                 throw new ArgumentOutOfRangeException(nameof(normalizedCutoff), "Expected in (0, 0.5).");
-            scale = MathF.Tan(ConstantsFp32.PI * fc);
+            scale = MathF.Tan(ConstantsFp32.Pi * fc);
         }
 
         var poles = InverseAndUnscale(digitalPoles, scale);

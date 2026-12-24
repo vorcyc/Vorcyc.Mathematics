@@ -22,7 +22,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)FftwSingle\DftND.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)FftwSingle\RealToRealTransforms.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)FftwSingle\Utilities.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)HilbertTransform.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)HilbertTransformFp32.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interop\enums.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interop\fftw.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interop\fftwf.cs" />

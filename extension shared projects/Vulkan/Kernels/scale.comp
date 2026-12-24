@@ -1,0 +1,11 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Src { float src[]; };
+layout(set = 0, binding = 1) buffer Dst { float dst[]; };
+layout(push_constant) uniform Push { uint n; uint scaleBits; } pc;
+void main() {
+    float scale = uintBitsToFloat(pc.scaleBits);
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.n; i += step)
+        dst[i] = src[i] * scale;
+}

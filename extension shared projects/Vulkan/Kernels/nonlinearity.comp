@@ -1,0 +1,30 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Data { float data[]; };
+layout(push_constant) uniform Push { uint n; uint mode; uint floorBits; uint epsBits; } pc;
+void main() {
+    if (pc.mode == 0u)
+        return;
+    float floorValue = uintBitsToFloat(pc.floorBits);
+    float eps = uintBitsToFloat(pc.epsBits);
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.n; i += step) {
+        float v = data[i];
+        if (pc.mode == 4u) {
+            if (v < 0.0)
+                data[i] = uintBitsToFloat(0x7FC00000u);
+            else if (v > 0.0)
+                data[i] = exp(0.33 * log(v));
+            continue;
+        }
+        v = max(v, floorValue);
+        if (pc.mode == 3u)
+            v += eps;
+        float logged = log(v);
+        if (pc.mode == 2u || pc.mode == 3u)
+            logged /= 2.30258509;
+        if (pc.mode == 3u)
+            logged *= 10.0;
+        data[i] = logged;
+    }
+}

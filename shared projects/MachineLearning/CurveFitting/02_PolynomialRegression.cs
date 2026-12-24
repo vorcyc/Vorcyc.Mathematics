@@ -156,8 +156,28 @@ internal static class PolynomialRegression
     /// <param name="yData">因变量数据。</param>
     /// <param name="degree">多项式次数。</param>
     [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FitResult<T> Fit_SIMD<T>(
+    internal static FitResult<T> Fit_Simd<T>(
         Span<T> xData, Span<T> yData, int degree, CancellationToken cancellationToken = default)
+        where T : unmanaged, IFloatingPointIeee754<T>
+        => FitPolynomial(xData, yData, degree, parallel: false, context: null, cancellationToken);
+
+    /// <summary>
+    /// 多项式回归的并行路径：按行分段填充 Vandermonde，并用 SIMD 累加正规方程。
+    /// 低于共享并行阈值时走 <see cref="Fit_Simd{T}"/>。系数求解仍是一次小规模消元。
+    /// </summary>
+    internal static FitResult<T> Fit_Parallel<T>(
+        Span<T> xData, Span<T> yData, int degree, ComputingContext? context = null,
+        CancellationToken cancellationToken = default)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        if (!ComputingContextExecution.UseParallel(context, xData.Length, 0))
+            return Fit_Simd(xData, yData, degree, cancellationToken);
+        return FitPolynomial(xData, yData, degree, parallel: true, context, cancellationToken);
+    }
+
+    private static FitResult<T> FitPolynomial<T>(
+        Span<T> xData, Span<T> yData, int degree, bool parallel, ComputingContext? context,
+        CancellationToken cancellationToken)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
         if (degree < 0)
@@ -166,60 +186,49 @@ internal static class PolynomialRegression
             throw new ArgumentException("Degree must be less than the number of data points.");
         int n = xData.Length;
         int m = degree + 1;
-        int vectorSize = Vector<T>.Count;
         BuildAffineToUnitInterval(xData, out T alpha, out T beta, cancellationToken);
         T[,] A = new T[n, m];
-        for (int ti = 0; ti < n; ti++)
+        T[] xArr = xData.ToArray();
+        T[] yArr = yData.ToArray();
+        if (parallel)
         {
-            CurveFittingExecution.ThrowIfCancelled(cancellationToken, ti);
-            T u = alpha * xData[ti] + beta;
-            A[ti, 0] = T.One;
-            for (int j = 1; j < m; j++)
-                A[ti, j] = A[ti, j - 1] * u;
+            CurveFittingExecution.ForSlices(n, context, (_, start, end) =>
+                FillVandermonde(A, xArr, start, end, alpha, beta, cancellationToken));
+        }
+        else
+        {
+            FillVandermonde(A, xArr, 0, n, alpha, beta, cancellationToken);
         }
         var ataD = new double[m, m];
         var atyD = new double[m];
-        Span<T> colI = stackalloc T[vectorSize];
-        Span<T> colJ = stackalloc T[vectorSize];
-        for (int ti = 0; ti < m; ti++)
+        if (parallel)
         {
-            for (int j = 0; j < m; j++)
+            int workers = ComputingContextExecution.ParallelWorkerCount(context);
+            var ataParts = new double[workers][,];
+            var atyParts = new double[workers][];
+            CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
             {
-                double sum = 0;
-                int k = 0;
-                for (; k <= n - vectorSize; k += vectorSize)
+                var ata = new double[m, m];
+                var aty = new double[m];
+                AccumulateNormalEquationsSimd(A, yArr, start, end, ata, aty, cancellationToken);
+                ataParts[worker] = ata;
+                atyParts[worker] = aty;
+            });
+            for (int w = 0; w < workers; w++)
+            {
+                if (ataParts[w] == null)
+                    continue;
+                for (int i = 0; i < m; i++)
                 {
-                    CurveFittingExecution.ThrowIfCancelled(cancellationToken, k);
-                    for (int v = 0; v < vectorSize; v++)
-                    {
-                        colI[v] = A[k + v, ti];
-                        colJ[v] = A[k + v, j];
-                    }
-                    var vecI = new Vector<T>(colI);
-                    var vecJ = new Vector<T>(colJ);
-                    sum += double.CreateChecked(Vector.Sum(Vector.Multiply(vecI, vecJ)));
+                    atyD[i] += atyParts[w][i];
+                    for (int j = 0; j < m; j++)
+                        ataD[i, j] += ataParts[w][i, j];
                 }
-                for (; k < n; k++)
-                    sum += double.CreateChecked(A[k, ti]) * double.CreateChecked(A[k, j]);
-                ataD[ti, j] = sum;
             }
         }
-        for (int ti = 0; ti < m; ti++)
+        else
         {
-            double sum = 0;
-            int k = 0;
-            for (; k <= n - vectorSize; k += vectorSize)
-            {
-                CurveFittingExecution.ThrowIfCancelled(cancellationToken, k);
-                for (int v = 0; v < vectorSize; v++)
-                    colI[v] = A[k + v, ti];
-                var vecI = new Vector<T>(colI);
-                var vecY = new Vector<T>(yData.Slice(k, vectorSize));
-                sum += double.CreateChecked(Vector.Sum(Vector.Multiply(vecI, vecY)));
-            }
-            for (; k < n; k++)
-                sum += double.CreateChecked(A[k, ti]) * double.CreateChecked(yData[k]);
-            atyD[ti] = sum;
+            AccumulateNormalEquationsSimd(A, yArr, 0, n, ataD, atyD, cancellationToken);
         }
         double[] coeffsUD = SolveLinearSystem_Double(ataD, atyD);
         double alphaD = double.CreateChecked(alpha);
@@ -233,32 +242,95 @@ internal static class PolynomialRegression
             coeffsX[ti] = T.CreateChecked(coeffsXD[ti]);
         }
         Func<T, T> predict = x => EvalPoly(coeffsU, alpha * x + beta);
-        T mse = T.Zero;
-        int i = 0;
-        Span<T> predSpan = stackalloc T[vectorSize];
-        for (; i <= n - vectorSize; i += vectorSize)
+        T sse;
+        if (parallel)
+        {
+            int workers = ComputingContextExecution.ParallelWorkerCount(context);
+            T[] sseParts = new T[workers];
+            CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+            {
+                int len = end - start;
+                sseParts[worker] = CurveFittingExecution.SumSquaredErrorSimd(
+                    xArr.AsSpan(start, len), yArr.AsSpan(start, len), predict, cancellationToken);
+            });
+            sse = T.Zero;
+            for (int w = 0; w < workers; w++)
+                sse += sseParts[w];
+        }
+        else
+        {
+            sse = CurveFittingExecution.SumSquaredErrorSimd(xArr, yArr, predict, cancellationToken);
+        }
+        return new FitResult<T>(predict, coeffsX, sse / T.CreateChecked(n));
+    }
+
+    private static void FillVandermonde<T>(
+        T[,] A, T[] xData, int start, int end, T alpha, T beta, CancellationToken cancellationToken)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        int m = A.GetLength(1);
+        for (int i = start; i < end; i++)
         {
             CurveFittingExecution.ThrowIfCancelled(cancellationToken, i);
-            for (int j = 0; j < vectorSize; j++)
-            {
-                predSpan[j] = predict(xData[i + j]);
-            }
-            var predVec = new Vector<T>(predSpan);
-            var yVec = new Vector<T>(yData.Slice(i, vectorSize));
-            var errorVec = yVec - predVec;
-            mse += Vector.Sum(Vector.Multiply(errorVec, errorVec));
+            T u = alpha * xData[i] + beta;
+            A[i, 0] = T.One;
+            for (int j = 1; j < m; j++)
+                A[i, j] = A[i, j - 1] * u;
         }
-        for (; i < n; i++)
+    }
+
+    private static void AccumulateNormalEquationsSimd<T>(
+        T[,] A, T[] yData, int rowStart, int rowEnd, double[,] ata, double[] aty, CancellationToken cancellationToken)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        int m = aty.Length;
+        int vectorSize = Vector<T>.Count;
+        Span<T> colI = stackalloc T[vectorSize];
+        Span<T> colJ = stackalloc T[vectorSize];
+        for (int ti = 0; ti < m; ti++)
         {
-            T error = yData[i] - predict(xData[i]);
-            mse += error * error;
+            for (int j = 0; j < m; j++)
+            {
+                double sum = 0;
+                int k = rowStart;
+                for (; k <= rowEnd - vectorSize; k += vectorSize)
+                {
+                    CurveFittingExecution.ThrowIfCancelled(cancellationToken, k);
+                    for (int v = 0; v < vectorSize; v++)
+                    {
+                        colI[v] = A[k + v, ti];
+                        colJ[v] = A[k + v, j];
+                    }
+                    var vecI = new Vector<T>(colI);
+                    var vecJ = new Vector<T>(colJ);
+                    sum += double.CreateChecked(Vector.Sum(Vector.Multiply(vecI, vecJ)));
+                }
+                for (; k < rowEnd; k++)
+                    sum += double.CreateChecked(A[k, ti]) * double.CreateChecked(A[k, j]);
+                ata[ti, j] += sum;
+            }
         }
-        mse /= T.CreateChecked(n);
-        return new FitResult<T>(predict, coeffsX, mse);
+        for (int ti = 0; ti < m; ti++)
+        {
+            double sum = 0;
+            int k = rowStart;
+            for (; k <= rowEnd - vectorSize; k += vectorSize)
+            {
+                CurveFittingExecution.ThrowIfCancelled(cancellationToken, k);
+                for (int v = 0; v < vectorSize; v++)
+                    colI[v] = A[k + v, ti];
+                var vecI = new Vector<T>(colI);
+                var vecY = new Vector<T>(yData.AsSpan(k, vectorSize));
+                sum += double.CreateChecked(Vector.Sum(Vector.Multiply(vecI, vecY)));
+            }
+            for (; k < rowEnd; k++)
+                sum += double.CreateChecked(A[k, ti]) * double.CreateChecked(yData[k]);
+            aty[ti] += sum;
+        }
     }
     // 高斯消元法解线性方程组 Ax = b，使用 SIMD 优化
     [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static T[] SolveLinearSystem_SIMD<T>(T[,] A, T[] b)
+    private static T[] SolveLinearSystem_Simd<T>(T[,] A, T[] b)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
         int n = b.Length;
@@ -524,7 +596,7 @@ internal static class PolynomialRegression
             yData[i] = 2.0 + 3.0 * xData[i]; // y = 2 + 3x
         }
         // 调用 Polynomial 方法，拟合一次多项式
-        var result = Fit_SIMD<double>(xData, yData, 5);
+        var result = Fit_Simd<double>(xData, yData, 5);
         // 输出结果
         Console.WriteLine("拟合参数 (Coefficients):");
         for (int i = 0; i < result.Parameters.Length; i++)

@@ -47,7 +47,7 @@ public static class IPinnedBufferExtensions
         public void FillWithRandomNumber()
         {
             pinnedBuffer.ThrowIfDisposed();
-            Random.Shared.NextBytes(MemoryMarshal.AsBytes(pinnedBuffer.Span));
+            System.Random.Shared.NextBytes(MemoryMarshal.AsBytes(pinnedBuffer.Span));
         }
 
         /// <summary>
@@ -55,6 +55,9 @@ public static class IPinnedBufferExtensions
         /// </summary>
         public int ByteLength => pinnedBuffer.Length * Unsafe.SizeOf<T>();
 
+        /// <summary>
+        /// Gets the author name of the <see cref="IPinnedBuffer{T}"/> extensions.
+        /// </summary>
         public static string Author => "cyclone_dll";
     }
 

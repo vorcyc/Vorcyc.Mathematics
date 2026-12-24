@@ -1,9 +1,26 @@
 ﻿using System.Numerics;
 namespace Vorcyc.Mathematics.MachineLearning.CurveFitting;
+/// <summary>
+/// Fits a Bayesian linear model with a Gaussian prior.
+/// </summary>
+/// <typeparam name="T">IEEE 754 floating-point type of the samples.</typeparam>
 public static class BayesianLinearRegression<T> where T : struct, IFloatingPointIeee754<T>
 {
+    /// <summary>
+    /// Fits the posterior of a linear model with an isotropic Gaussian weight prior.
+    /// </summary>
+    /// <param name="X">Training rows. Each row is one observation and does not include a bias column.</param>
+    /// <param name="y">Observed responses, one per row of <paramref name="X"/>.</param>
+    /// <param name="alpha">Precision of the isotropic Gaussian prior on the weights.</param>
+    /// <param name="beta">Precision of the observation noise.</param>
+    /// <param name="context">Optional execution policy used while building the design matrix. Null uses the ambient context.</param>
+    /// <param name="cancellationToken">Token used to cancel the fit.</param>
+    /// <returns>The posterior mean weights, their covariance, mean and variance predictors, and the training mean squared error.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="X"/> or <paramref name="y"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="X"/> and <paramref name="y"/> have different lengths, or the input is empty.</exception>
+    /// <exception cref="OperationCanceledException">The fit was canceled.</exception>
     public static BayesianFitResult<T> Fit(
-        CurveFitRow<T>[] X, T[] y, T alpha, T beta, ComputingContext? computingContext = null,
+        CurveFitRow<T>[] X, T[] y, T alpha, T beta, ComputingContext? context = null,
         CancellationToken cancellationToken = default)
     {
         if (X == null || y == null) throw new ArgumentNullException("Input data cannot be null.");
@@ -12,7 +29,7 @@ public static class BayesianLinearRegression<T> where T : struct, IFloatingPoint
         int n = X.Length;
         int d = X[0].ColumnCount;
         T[][] designMatrix = new T[n][];
-        ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+        ComputingContextExecution.ForEach(context, 0, n, i =>
         {
             designMatrix[i] = new T[d + 1];
             for (int j = 0; j < d; j++)
@@ -170,7 +187,7 @@ public static class BayesianLinearRegression<T> where T : struct, IFloatingPoint
         int nSamples = 50;
         CurveFitRow<double>[] X = new CurveFitRow<double>[nSamples];
         double[] y = new double[nSamples];
-        Random rand = new Random(42);
+        System.Random rand = new System.Random(42);
         double trueSlope = 2.5;
         double trueIntercept = 1.0;
         for (int i = 0; i < nSamples; i++)

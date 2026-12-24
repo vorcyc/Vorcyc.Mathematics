@@ -20,7 +20,7 @@ internal static class NumericKernels
             throw new ArgumentException("The vector lengths do not match.");
 
         if (typeof(T) == typeof(double) || typeof(T) == typeof(float))
-            return VectorSpan.Dot(a, b);
+            return VectorSpan.Dot_Simd(a, b);
 
         T scalar = T.Zero;
         for (int i = 0; i < a.Length; i++)
@@ -152,7 +152,7 @@ internal static class NumericKernels
             Span<double> rowScratch = cols <= MaxStackScratch ? stackalloc double[cols] : new double[cols];
             for (int j = 0; j < cols; j++)
                 rowScratch[j] = md[row, j];
-            double sum = VectorSpan.Dot(rowScratch, MemoryMarshal.Cast<T, double>(weights));
+            double sum = VectorSpan.Dot_Simd(rowScratch, MemoryMarshal.Cast<T, double>(weights));
             return T.CreateTruncating(sum);
         }
 
@@ -162,7 +162,7 @@ internal static class NumericKernels
             Span<float> rowScratch = cols <= MaxStackScratch ? stackalloc float[cols] : new float[cols];
             for (int j = 0; j < cols; j++)
                 rowScratch[j] = mf[row, j];
-            float sum = VectorSpan.Dot(rowScratch, MemoryMarshal.Cast<T, float>(weights));
+            float sum = VectorSpan.Dot_Simd(rowScratch, MemoryMarshal.Cast<T, float>(weights));
             return T.CreateTruncating(sum);
         }
 
@@ -179,6 +179,12 @@ internal static class NumericKernels
         if (destination.Length != source.Length)
             throw new ArgumentException("The vector lengths do not match.");
 
+        if (typeof(T) == typeof(float) || typeof(T) == typeof(double) || Vector.IsHardwareAccelerated)
+        {
+            VectorSpan.Axpy(scale, source, destination);
+            return;
+        }
+
         for (int i = 0; i < destination.Length; i++)
             destination[i] += scale * source[i];
     }
@@ -187,15 +193,15 @@ internal static class NumericKernels
     {
         int n = a.Length;
         Span<double> diff = n <= MaxStackScratch ? stackalloc double[n] : new double[n];
-        VectorSpan.Subtract(a, b, diff);
-        return VectorSpan.Dot(diff, diff);
+        VectorSpan.Subtract_Simd(a, b, diff);
+        return VectorSpan.Dot_Simd(diff, diff);
     }
 
     private static float SquaredDistanceFloat(ReadOnlySpan<float> a, ReadOnlySpan<float> b)
     {
         int n = a.Length;
         Span<float> diff = n <= MaxStackScratch ? stackalloc float[n] : new float[n];
-        VectorSpan.Subtract(a, b, diff);
-        return VectorSpan.Dot(diff, diff);
+        VectorSpan.Subtract_Simd(a, b, diff);
+        return VectorSpan.Dot_Simd(diff, diff);
     }
 }

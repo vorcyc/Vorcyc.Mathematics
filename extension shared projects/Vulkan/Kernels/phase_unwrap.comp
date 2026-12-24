@@ -1,0 +1,35 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Re { float re[]; };
+layout(set = 0, binding = 1) buffer Im { float im[]; };
+layout(set = 0, binding = 2) buffer Scratch { float scratch[]; };
+layout(set = 0, binding = 3) buffer Delay { float delayOut[]; };
+layout(push_constant) uniform Push { uint n; uint epsBits; } pc;
+void main() {
+    if (gl_GlobalInvocationID.x != 0u)
+        return;
+    float eps = uintBitsToFloat(pc.epsBits);
+    float prev = atan(im[0], re[0]);
+    float offset = 0.0;
+    scratch[0] = 0.0;
+    for (uint j = 1u; j < pc.n; j++) {
+        float phase = atan(im[j], re[j]);
+        float delta = phase - prev;
+        if (delta > 3.14159274)
+            offset -= 6.28318548;
+        if (delta < -3.14159274)
+            offset += 6.28318548;
+        scratch[j] = phase + offset;
+        prev = phase;
+    }
+    uint mid = pc.n >> 1u;
+    float delay = roundEven(scratch[mid] / 3.14159274);
+    delayOut[0] = delay;
+    float midf = float(mid);
+    for (uint j = 0u; j < pc.n; j++) {
+        float unw = scratch[j] - 3.14159274 * delay * float(j) / midf;
+        float mag = sqrt(re[j] * re[j] + im[j] * im[j]) + eps;
+        re[j] = log(mag);
+        im[j] = unw;
+    }
+}

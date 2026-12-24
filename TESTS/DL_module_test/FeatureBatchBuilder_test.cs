@@ -16,9 +16,9 @@ internal static class FeatureBatchBuilder_test
         return true;
     }
 
-    private static Signal MakeSine(int length, float rate, float frequency)
+    private static SignalFp32 MakeSine(int length, float rate, float frequency)
     {
-        var signal = new Signal(length, rate);
+        var signal = new SignalFp32(length, rate);
         signal.GenerateWave(WaveShape.Sine, frequency, Behaviour.Replace);
         return signal;
     }
@@ -28,7 +28,7 @@ internal static class FeatureBatchBuilder_test
         const float rate = 8000f;
         var low = MakeSine(512, rate, 200f);
         var high = MakeSine(512, rate, 1500f);
-        var stft = new Stft(windowSize: 64, hopSize: 32);
+        var stft = new StftFp32(windowSize: 64, hopSize: 32);
 
         var batch = FeatureBatchBuilder.FromPeriodograms([low, high], stft);
         if (batch.Batch != 2 || batch.Height != 1 || batch.Width != 1)

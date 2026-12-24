@@ -9,6 +9,9 @@ using Vorcyc.Mathematics.DeepLearning.Serialization;
 using Vorcyc.Mathematics.DeepLearning.Training;
 namespace Audio_example.Pipeline;
 
+/// <summary>
+/// 两层网络：MFCC 均值进隐藏层，再分成低音和高音。训练后用 ModelSerializer 保存。
+/// </summary>
 internal static class PitchClassifierTrainer
 {
     public static BatchSequential<float> CreateModel()
@@ -45,7 +48,7 @@ internal static class PitchClassifierTrainer
             new AdamOptimizer<float>(0.05f),
             [sample],
             epochs: epochs,
-            computingContext: ComputingContext.Parallel,
+            context: ComputingContext.PreferParallel,
             onEpochEnd: (epoch, loss) =>
             {
                 if (epoch == epochs || epoch % Math.Max(1, epochs / 4) == 0)

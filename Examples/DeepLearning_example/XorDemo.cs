@@ -6,6 +6,9 @@ using Vorcyc.Mathematics.DeepLearning.Training;
 
 namespace DeepLearning_example;
 
+/// <summary>
+/// 四组 XOR。单层线性网络表达不了，中间放了 Sigmoid。损失用 MSE。
+/// </summary>
 internal static class XorDemo
 {
     public static int Run()

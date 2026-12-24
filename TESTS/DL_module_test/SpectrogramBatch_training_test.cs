@@ -21,7 +21,7 @@ internal static class SpectrogramBatch_training_test
 
         var lowTone = MakeSine(length, rate, 200f);
         var highTone = MakeSine(length, rate, 1200f);
-        var stft = new Stft(windowSize: window, hopSize: hop);
+        var stft = new StftFp32(windowSize: window, hopSize: hop);
 
         var sample = AudioTrainingSamples.SpectrogramClassification(
             [lowTone, highTone],
@@ -49,9 +49,9 @@ internal static class SpectrogramBatch_training_test
             && logits[1, 0, 0, 1] > logits[1, 0, 0, 0];
     }
 
-    private static Signal MakeSine(int length, float rate, float frequency)
+    private static SignalFp32 MakeSine(int length, float rate, float frequency)
     {
-        var signal = new Signal(length, rate);
+        var signal = new SignalFp32(length, rate);
         signal.GenerateWave(WaveShape.Sine, frequency, Behaviour.Replace);
         return signal;
     }

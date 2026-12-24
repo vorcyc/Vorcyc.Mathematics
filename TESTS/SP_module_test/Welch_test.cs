@@ -37,9 +37,9 @@ internal static class Welch_test
         var full = Tone(completeLen + hop / 2); // leftover &lt; win
         var trimmed = full.AsSpan(0, completeLen).ToArray();
 
-        var stft = new Stft(win, hop, WindowType.Hann, win);
-        var a = stft.AveragePeriodogram(trimmed, ComputingContext.Normal);
-        var b = stft.AveragePeriodogram(full, ComputingContext.Normal);
+        var stft = new StftFp32(win, hop, WindowType.Hann, win);
+        var a = stft.AveragePeriodogram(trimmed, ComputingContext.PreferSimd);
+        var b = stft.AveragePeriodogram(full, ComputingContext.PreferSimd);
 
         AssertClose(a, b, 1e-5f, "complete-only vs trailing leftover");
     }
@@ -48,17 +48,17 @@ internal static class Welch_test
     {
         const int win = 1024, hop = 512;
         var samples = Tone(win + hop * 64);
-        var stft = new Stft(win, hop, WindowType.Hann, win);
-        var normal = stft.AveragePeriodogram(samples, ComputingContext.Normal);
-        var parallel = stft.AveragePeriodogram(samples, ComputingContext.Parallel);
+        var stft = new StftFp32(win, hop, WindowType.Hann, win);
+        var normal = stft.AveragePeriodogram(samples, ComputingContext.PreferSimd);
+        var parallel = stft.AveragePeriodogram(samples, ComputingContext.PreferParallel);
         AssertClose(normal, parallel, 2e-4f, "Parallel vs Normal");
     }
 
     static void WelchForwardsContext()
     {
-        var signal = Signal.FromCopy(Tone(8192), 48_000);
-        var a = Operation.Welch(signal, 512, 256, WindowType.Hann, 512, samplingRate: 0, ComputingContext.Normal);
-        var b = Operation.Welch(signal, 512, 256, WindowType.Hann, 512, samplingRate: 0, ComputingContext.Simd);
+        var signal = SignalFp32.FromCopy(Tone(8192), 48_000);
+        var a = Operation.Welch(signal, 512, 256, WindowType.Hann, 512, samplingRate: 0, ComputingContext.PreferSimd);
+        var b = Operation.Welch(signal, 512, 256, WindowType.Hann, 512, samplingRate: 0, ComputingContext.PreferSimd);
         AssertClose(a, b, 2e-4f, "Operation.Welch Normal vs Simd");
     }
 
@@ -71,8 +71,8 @@ internal static class Welch_test
         // DC-heavy tone (constant) → energy at bin 0; Nyquist probe via alternating
         var dc = new float[nfft + hop * 4];
         for (int i = 0; i < dc.Length; i++) dc[i] = 1f;
-        var signal = Signal.FromCopy(dc, 1);
-        var ps = Operation.Welch(signal, nfft, hop, WindowType.Rectangular, nfft, samplingRate: 0, ComputingContext.Normal);
+        var signal = SignalFp32.FromCopy(dc, 1);
+        var ps = Operation.Welch(signal, nfft, hop, WindowType.Rectangular, nfft, samplingRate: 0, ComputingContext.PreferSimd);
         if (ps.Length < 3)
             throw new Exception("OnesidedEnds: spectrum too short");
 
@@ -80,7 +80,7 @@ internal static class Welch_test
         // ratio DC/interior mid would still be large — instead check Nyquist vs a mid bin on alternating:
         var alt = new float[nfft + hop * 4];
         for (int i = 0; i < alt.Length; i++) alt[i] = (i & 1) == 0 ? 1f : -1f;
-        var ny = Operation.Welch(Signal.FromCopy(alt, 1), nfft, hop, WindowType.Rectangular, nfft, samplingRate: 0);
+        var ny = Operation.Welch(SignalFp32.FromCopy(alt, 1), nfft, hop, WindowType.Rectangular, nfft, samplingRate: 0);
         int last = ny.Length - 1;
         int mid = ny.Length / 2;
         // Nyquist peak must exceed mid-band (alternating → Fs/2)

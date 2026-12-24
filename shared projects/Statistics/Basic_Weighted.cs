@@ -10,24 +10,8 @@ public static partial class Basic
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T WeightedAverage<T>(ReadOnlySpan<T> values, ReadOnlySpan<T> weights)
-        where T : INumber<T>
-    {
-        if (values.Length != weights.Length || values.IsEmpty)
-            throw new ArgumentException("Values and weights must have the same non-zero length.");
-
-        T weightedSum = T.Zero;
-        T weightTotal = T.Zero;
-        for (int i = 0; i < values.Length; i++)
-        {
-            weightedSum += values[i] * weights[i];
-            weightTotal += weights[i];
-        }
-
-        if (weightTotal == T.Zero)
-            throw new ArgumentException("Sum of weights must be non-zero.");
-
-        return weightedSum / weightTotal;
-    }
+        where T : IFloatingPointIeee754<T>
+        => WeightedAverage(values, weights, context: null);
 
     /// <summary>
     /// Weighted sample variance (Bessel-corrected when possible).

@@ -2,12 +2,24 @@ using System.Numerics;
 
 namespace Vorcyc.Mathematics.Calculus.Optimization;
 
-/// <summary>线搜索工具（Armijo 回溯）。</summary>
+/// <summary>Armijo backtracking line search for unconstrained minimization.</summary>
 public static class LineSearch
 {
     /// <summary>
-    /// Armijo 回溯：寻找 α 使 f(x + α·d) ≤ f(x) + c₁·α·(∇f·d)。
+    /// Finds a step length that satisfies the Armijo condition f(x + alpha d) &lt;= f(x) + c1 alpha (gradient · direction).
     /// </summary>
+    /// <typeparam name="T">The floating-point type. Must implement <see cref="IFloatingPointIeee754{T}"/>.</typeparam>
+    /// <param name="x">The current point.</param>
+    /// <param name="direction">The search direction. Its length must equal the length of <paramref name="x"/>.</param>
+    /// <param name="fx">The objective value at <paramref name="x"/>.</param>
+    /// <param name="gradient">The gradient at <paramref name="x"/>. Its length must equal the length of <paramref name="x"/>.</param>
+    /// <param name="func">The objective.</param>
+    /// <param name="c1">The Armijo constant. Zero selects 1e-4.</param>
+    /// <param name="alpha0">The initial step length. Zero selects 1.</param>
+    /// <param name="rho">The contraction factor. Zero selects 0.5.</param>
+    /// <param name="maxIterations">The maximum number of contractions.</param>
+    /// <returns>The accepted step length, the last contracted length if the iteration limit is reached, or zero when the directional derivative is not negative.</returns>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="x"/>, <paramref name="direction"/>, and <paramref name="gradient"/> do not have the same length.</exception>
     public static T ArmijoBacktracking<T>(
         ReadOnlySpan<T> x,
         ReadOnlySpan<T> direction,
@@ -31,8 +43,21 @@ public static class LineSearch
     }
 
     /// <summary>
-    /// Armijo 回溯（复用 <paramref name="trial"/> 缓冲区，长度须 ≥ x.Length）。
+    /// Finds an Armijo step length and writes each trial point into <paramref name="trial"/>.
     /// </summary>
+    /// <typeparam name="T">The floating-point type. Must implement <see cref="IFloatingPointIeee754{T}"/>.</typeparam>
+    /// <param name="x">The current point.</param>
+    /// <param name="direction">The search direction. Its length must equal the length of <paramref name="x"/>.</param>
+    /// <param name="fx">The objective value at <paramref name="x"/>.</param>
+    /// <param name="gradient">The gradient at <paramref name="x"/>. Its length must equal the length of <paramref name="x"/>.</param>
+    /// <param name="func">The objective.</param>
+    /// <param name="trial">The buffer that receives the trial point. Its length must be at least the length of <paramref name="x"/>.</param>
+    /// <param name="c1">The Armijo constant. Zero selects 1e-4.</param>
+    /// <param name="alpha0">The initial step length. Zero selects 1.</param>
+    /// <param name="rho">The contraction factor. Zero selects 0.5.</param>
+    /// <param name="maxIterations">The maximum number of contractions.</param>
+    /// <returns>The accepted step length, the last contracted length if the iteration limit is reached, or zero when the directional derivative is not negative.</returns>
+    /// <exception cref="ArgumentException">Thrown when the vector lengths differ or <paramref name="trial"/> is shorter than <paramref name="x"/>.</exception>
     public static T ArmijoBacktracking<T>(
         ReadOnlySpan<T> x,
         ReadOnlySpan<T> direction,

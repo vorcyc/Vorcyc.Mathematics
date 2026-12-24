@@ -3,7 +3,7 @@ namespace Vorcyc.Mathematics.Numerics;
 /// <summary>
 /// Small dense linear-algebra kernels shared by estimation code in this assembly.
 /// </summary>
-internal static class DenseLinearAlgebra
+internal static partial class DenseLinearAlgebra
 {
     public static double[] Solve(double[,] matrix, double[] rightHandSide)
     {
@@ -253,6 +253,9 @@ internal static class DenseLinearAlgebra
 internal static class NelderMead
 {
     public static double[] Minimize(Func<double[], double> objective, double[] start, double[] step, int maxIterations = 250)
+        => Vorcyc.Mathematics.Calculus.Optimization.NelderMeadOptimizer.Minimize(point => objective(point), start, step, maxIterations);
+
+    static double[] MinimizeLegacy(Func<double[], double> objective, double[] start, double[] step, int maxIterations = 250)
     {
         int n = start.Length;
         var simplex = new double[n + 1][];

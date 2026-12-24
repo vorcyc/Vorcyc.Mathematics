@@ -1,0 +1,35 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer InRe { float inRe[]; };
+layout(set = 0, binding = 1) buffer InIm { float inIm[]; };
+layout(set = 0, binding = 2) buffer OutRe { float outRe[]; };
+layout(set = 0, binding = 3) buffer OutIm { float outIm[]; };
+layout(set = 0, binding = 4) buffer Coeff { float coeff[]; };
+layout(push_constant) uniform Push { uint halfCount; uint spec; uint total; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.total; i += step) {
+        uint item = i / pc.halfCount;
+        uint k = i - item * pc.halfCount;
+        uint c = k * 4u;
+        float ar = coeff[c];
+        float ai = coeff[c + 1u];
+        float br = coeff[c + 2u];
+        float bi = coeff[c + 3u];
+        uint in0 = item * pc.halfCount + k;
+        float xr = inRe[in0];
+        float xi = inIm[in0];
+        uint sym = k == 0u ? in0 : item * pc.halfCount + (pc.halfCount - k);
+        float yr = inRe[sym];
+        float yi = inIm[sym];
+        float tr = xr * ar - xi * ai + yr * br + yi * bi;
+        float ti = xi * ar + xr * ai + yr * bi - yi * br;
+        uint out0 = item * pc.spec + k;
+        outRe[out0] = tr;
+        outIm[out0] = ti;
+        if (k == 0u) {
+            outRe[out0 + pc.halfCount] = xr - xi;
+            outIm[out0 + pc.halfCount] = 0.0;
+        }
+    }
+}

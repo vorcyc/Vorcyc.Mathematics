@@ -3,6 +3,9 @@ namespace Vorcyc.Mathematics.SignalProcessing.Transforms.ModeDecomposition;
 /// <summary>Progress snapshot for long-running mode-decomposition algorithms.</summary>
 public sealed class ModeDecompositionProgress
 {
+    /// <summary>
+    /// Gets the name of the algorithm that is currently running.
+    /// </summary>
     public required string Algorithm { get; init; }
 
     /// <summary>0-based mode / IMF / component index currently being processed.</summary>
@@ -24,6 +27,12 @@ public sealed class ModeDecompositionProgress
 /// <summary>One sparse Hilbert-spectrum sample: amplitude at (time, frequency).</summary>
 public readonly struct HilbertSpectrumSample
 {
+    /// <summary>
+    /// Stores one sparse Hilbert-spectrum sample.
+    /// </summary>
+    /// <param name="timeSeconds">Time in seconds.</param>
+    /// <param name="frequencyHz">Frequency in hertz.</param>
+    /// <param name="amplitude">Amplitude at that time and frequency.</param>
     public HilbertSpectrumSample(double timeSeconds, double frequencyHz, double amplitude)
     {
         TimeSeconds = timeSeconds;
@@ -31,7 +40,16 @@ public readonly struct HilbertSpectrumSample
         Amplitude = amplitude;
     }
 
+    /// <summary>
+    /// Gets the time of this spectrum sample, in seconds.
+    /// </summary>
     public double TimeSeconds { get; }
+    /// <summary>
+    /// Gets the frequency of this spectrum sample, in hertz.
+    /// </summary>
     public double FrequencyHz { get; }
+    /// <summary>
+    /// Gets the amplitude of this spectrum sample.
+    /// </summary>
     public double Amplitude { get; }
 }

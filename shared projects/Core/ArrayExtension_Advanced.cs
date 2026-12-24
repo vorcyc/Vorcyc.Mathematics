@@ -136,14 +136,14 @@ public static partial class ArrayExtension
     #endregion
     #region Zip
     /// <summary>
-    /// 对数组进行压缩并生成数组片段序列，确保没有数据被遗漏。
+    /// Partitions the array into <paramref name="targetLength"/> segments of nearly equal length so that every element is included.
     /// </summary>
-    /// <typeparam name="T">数组元素的类型。</typeparam>
-    /// <param name="array">要进行压缩的数组。</param>
-    /// <param name="targetLength">目标长度。</param>
-    /// <returns>一个包含数组片段的序列。</returns>
+    /// <typeparam name="T">The type of the elements in the array.</typeparam>
+    /// <param name="array">The array to partition.</param>
+    /// <param name="targetLength">The number of segments to produce.</param>
+    /// <returns>A sequence of <see cref="ArraySegment{T}"/> values covering the array.</returns>
     /// <remarks>
-    /// 使用 <see cref="MethodImplOptions.AggressiveInlining"/> 指示编译器进行内联优化。
+    /// The method is marked with <see cref="MethodImplOptions.AggressiveInlining"/>.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<ArraySegment<T>> Zip<T>(this T[] array, int targetLength)
@@ -163,16 +163,16 @@ public static partial class ArrayExtension
         }
     }
     /// <summary>
-    /// 对数组进行压缩并生成数组片段序列，确保没有数据被遗漏。
+    /// Partitions <paramref name="length"/> elements starting at <paramref name="startIndex"/> into <paramref name="targetLength"/> segments of nearly equal length so that every selected element is included.
     /// </summary>
-    /// <typeparam name="T">数组元素的类型。</typeparam>
-    /// <param name="array">要进行压缩的数组。</param>
-    /// <param name="startIndex">数组的起始索引。</param>
-    /// <param name="length">数组的长度。</param>
-    /// <param name="targetLength">目标长度。</param>
-    /// <returns>一个包含数组片段的序列。</returns>
+    /// <typeparam name="T">The type of the elements in the array.</typeparam>
+    /// <param name="array">The array to partition.</param>
+    /// <param name="startIndex">The index at which the range starts.</param>
+    /// <param name="length">The number of elements in the range.</param>
+    /// <param name="targetLength">The number of segments to produce.</param>
+    /// <returns>A sequence of <see cref="ArraySegment{T}"/> values covering the range.</returns>
     /// <remarks>
-    /// 使用 <see cref="MethodImplOptions.AggressiveInlining"/> 指示编译器进行内联优化。
+    /// See <see cref="Zip{T}(T[], int)"/>. The method is marked with <see cref="MethodImplOptions.AggressiveInlining"/>.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<ArraySegment<T>> Zip<T>(
@@ -195,14 +195,14 @@ public static partial class ArrayExtension
         }
     }
     /// <summary>
-    /// 对数组进行压缩并生成标记序列，确保没有数据被遗漏。
+    /// Partitions the array into <paramref name="targetLength"/> segments of nearly equal length and returns each segment as a start index and a length.
     /// </summary>
-    /// <typeparam name="T">数组元素的类型。</typeparam>
-    /// <param name="array">要进行压缩的数组。</param>
-    /// <param name="targetLength">目标长度。</param>
-    /// <returns>一个包含起始索引和长度的标记序列。</returns>
+    /// <typeparam name="T">The type of the elements in the array.</typeparam>
+    /// <param name="array">The array to partition.</param>
+    /// <param name="targetLength">The number of segments to produce.</param>
+    /// <returns>A sequence of start-index and length pairs that together cover the array.</returns>
     /// <remarks>
-    /// 使用 <see cref="MethodImplOptions.AggressiveInlining"/> 指示编译器进行内联优化。
+    /// The method is marked with <see cref="MethodImplOptions.AggressiveInlining"/>.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<(int startIndex, int length)> ZipAsMarks<T>(this T[] array, int targetLength)
@@ -222,16 +222,16 @@ public static partial class ArrayExtension
         }
     }
     /// <summary>
-    /// 对数组进行压缩并生成标记序列，确保没有数据被遗漏。
+    /// Partitions <paramref name="length"/> elements starting at <paramref name="startIndex"/> into <paramref name="targetLength"/> segments of nearly equal length and returns each segment as a start index and a length.
     /// </summary>
-    /// <typeparam name="T">数组元素的类型。</typeparam>
-    /// <param name="array">要进行压缩的数组。</param>
-    /// <param name="startIndex">数组的起始索引。</param>
-    /// <param name="length">数组的长度。</param>
-    /// <param name="targetLength">目标长度。</param>
-    /// <returns>一个包含起始索引和长度的标记序列。</returns>
+    /// <typeparam name="T">The type of the elements in the array.</typeparam>
+    /// <param name="array">The array to partition.</param>
+    /// <param name="startIndex">The index at which the range starts.</param>
+    /// <param name="length">The number of elements in the range.</param>
+    /// <param name="targetLength">The number of segments to produce.</param>
+    /// <returns>A sequence of start-index and length pairs that together cover the range.</returns>
     /// <remarks>
-    /// 使用 <see cref="MethodImplOptions.AggressiveInlining"/> 指示编译器进行内联优化。
+    /// See <see cref="ZipAsMarks{T}(T[], int)"/>. The method is marked with <see cref="MethodImplOptions.AggressiveInlining"/>.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<(int startIndex, int length)> ZipAsMarks<T>(

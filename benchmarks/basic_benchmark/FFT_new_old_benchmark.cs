@@ -27,7 +27,7 @@ public class FFT_new_old_benchmark
     private PinnableArray<ComplexFp32>? _complexArray;
 
 
-    private RealFft _fft;
+    private RealFftFp32 _fft;
     private float[] _outReal;
     private float[] _outImg;
 
@@ -47,7 +47,7 @@ public class FFT_new_old_benchmark
         _complexArray = null;
         _complexArray = new(N, true);
 
-        _fft = new RealFft(N);
+        _fft = new RealFftFp32(N);
         _outReal = new float[N];
         _outImg = new float[N];
     }

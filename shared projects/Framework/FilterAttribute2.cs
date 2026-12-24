@@ -1,163 +1,163 @@
 ﻿namespace Vorcyc.Mathematics.Framework;
 
 /// <summary>
-/// 表示基于频率响应特性的滤波器类型。
+/// Specifies a filter by the shape of its frequency response.
 /// </summary>
 public enum FilterResponseType
 {
     /// <summary>
-    /// 低通滤波器：允许低频通过，阻止高频。
+    /// A low-pass filter, which passes low frequencies and stops high frequencies.
     /// </summary>
     LowPass,
     /// <summary>
-    /// 高通滤波器：允许高频通过，阻止低频。
+    /// A high-pass filter, which passes high frequencies and stops low frequencies.
     /// </summary>
     HighPass,
     /// <summary>
-    /// 带阻滤波器：阻止特定频率范围内的信号通过，允许其他频率通过。
+    /// A band-stop filter, which stops a band of frequencies and passes the others.
     /// </summary>
     BandStop,
     /// <summary>
-    /// 带通滤波器：允许特定频率范围内的信号通过，阻止其他频率通过。
+    /// A band-pass filter, which passes a band of frequencies and stops the others.
     /// </summary>
     BandPass,
     /// <summary>
-    /// 全通滤波器：允许所有频率通过，但改变相位。
+    /// An all-pass filter, which passes every frequency and changes the phase.
     /// </summary>
     AllPass,
     /// <summary>
-    /// 陷波滤波器：衰减一个窄频带内的信号，允许其他频率通过。
+    /// A notch filter, which attenuates a narrow band of frequencies and passes the others.
     /// </summary>
     Notch,
     /// <summary>
-    /// 峰值滤波器：提升或衰减一个窄频带内的信号。
+    /// A peak filter, which boosts or cuts a narrow band of frequencies.
     /// </summary>
     Peak,
     /// <summary>
-    /// 低架滤波器：提升或衰减低于某个截止频率的频率。
+    /// A low-shelf filter, which boosts or cuts frequencies below a cutoff.
     /// </summary>
     LowShelf,
     /// <summary>
-    /// 高架滤波器：提升或衰减高于某个截止频率的频率。
+    /// A high-shelf filter, which boosts or cuts frequencies above a cutoff.
     /// </summary>
     HighShelf
 }
 
 /// <summary>
-/// 表示基于设计方法的滤波器类型。
+/// Specifies a filter design method.
 /// </summary>
 public enum FilterDesignMethod
 {
     /// <summary>
-    /// 自适应滤波器：根据输入信号特性动态调整参数。
+    /// An adaptive filter, which adjusts its parameters from the input signal.
     /// </summary>
     Adaptive,
     /// <summary>
-    /// 双二阶滤波器：由两个二阶滤波器级联而成。
+    /// A biquad filter formed by cascading two second-order sections.
     /// </summary>
     BiQuad,
     /// <summary>
-    /// 单极滤波器：使用一个极点的简单滤波器。
+    /// A simple filter that uses one pole.
     /// </summary>
     OnePole,
     /// <summary>
-    /// 多相滤波器：用于多相信号处理，提高计算效率。
+    /// A polyphase filter used to process a signal in multiple phases and reduce computation.
     /// </summary>
     Polyphase,
     /// <summary>
-    /// 标准卡尔曼滤波器：适用于线性系统。
+    /// A standard Kalman filter for linear systems.
     /// </summary>
     StandardKalman,
     /// <summary>
-    /// 扩展卡尔曼滤波器：适用于非线性系统。
+    /// An extended Kalman filter for nonlinear systems.
     /// </summary>
     ExtendedKalman,
     /// <summary>
-    /// 无迹卡尔曼滤波器：适用于非线性系统。
+    /// An unscented Kalman filter for nonlinear systems.
     /// </summary>
     UnscentedKalman,
     /// <summary>
-    /// 平方根卡尔曼滤波器：提高数值稳定性和计算效率。
+    /// A square-root Kalman filter, which improves numerical stability and computational efficiency.
     /// </summary>
     SquareRootKalman,
     /// <summary>
-    /// 信息滤波器：使用信息矩阵表示不确定性。
+    /// An information filter, which represents uncertainty with the information matrix.
     /// </summary>
     InformationFilter,
     /// <summary>
-    /// 粒子滤波器：适用于高度非线性和非高斯分布的系统。
+    /// A particle filter for systems that are highly nonlinear or non-Gaussian.
     /// </summary>
     ParticleFilter
 }
 
 /// <summary>
-/// 滤波器特性。
+/// Specifies a filter characteristic.
 /// </summary>
 public enum FilterCharacteristic
 {
     /// <summary>
-    /// 贝塞尔滤波器：线性相位响应，保持波形形状。
+    /// A Bessel filter, which has a linear phase response and preserves wave shape.
     /// </summary>
     Bessel,
     /// <summary>
-    /// 巴特沃斯滤波器：平坦的频率响应，无波纹。
+    /// A Butterworth filter, which has a flat frequency response and no ripple.
     /// </summary>
     Butterworth,
     /// <summary>
-    /// 切比雪夫I型滤波器：通带内有波纹，但阻带内衰减更快。
+    /// A Chebyshev type I filter, which has ripple in the passband and a steeper stopband.
     /// </summary>
     ChebyshevI,
     /// <summary>
-    /// 切比雪夫II型滤波器：阻带内有波纹，但通带内更平坦。
+    /// A Chebyshev type II filter, which has ripple in the stopband and a flatter passband.
     /// </summary>
     ChebyshevII,
     /// <summary>
-    /// 椭圆滤波器：通带和阻带内都有波纹，但具有最陡峭的过渡带。
+    /// An elliptic filter, which has ripple in both the passband and the stopband and the steepest transition band.
     /// </summary>
     Elliptic,
     /// <summary>
-    /// 勒让德滤波器：基于勒让德多项式，通带响应平坦。
+    /// A Legendre filter, which is based on Legendre polynomials and has a flat passband.
     /// </summary>
     Legendre,
     /// <summary>
-    /// 卡尔曼滤波器：用于估计动态系统的状态。
+    /// A Kalman filter, which estimates the state of a dynamic system.
     /// </summary>
     Kalman
 }
 
 /// <summary>
-/// 用于标记滤波器类的特性。
+/// Marks a filter class with its response type, design method, and characteristic.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public class FilterAttribute : Attribute
 {
     /// <summary>
-    /// 获取滤波器的类型。
+    /// Gets the filter response type.
     /// </summary>
     public FilterResponseType ResponseType { get; }
 
     /// <summary>
-    /// 获取滤波器的设计类型。
+    /// Gets the filter design method.
     /// </summary>
     public FilterDesignMethod Design { get; }
 
     /// <summary>
-    /// 获取滤波器的结构类型。
+    /// Gets the filter characteristic.
     /// </summary>
     public FilterCharacteristic Characteristic { get; }
 
     /// <summary>
-    /// 获取滤波器的描述。
+    /// Gets the filter description.
     /// </summary>
     public string Description { get; }
 
     /// <summary>
-    /// 初始化 <see cref="FilterAttribute"/> 类的新实例。
+    /// Initializes a new instance of the <see cref="FilterAttribute"/> class.
     /// </summary>
-    /// <param name="responseType">滤波器的类型。</param>
-    /// <param name="design">滤波器的设计类型。</param>
-    /// <param name="characteristic">滤波器的结构类型。</param>
-    /// <param name="description">滤波器的描述。</param>
+    /// <param name="responseType">The filter response type.</param>
+    /// <param name="design">The filter design method.</param>
+    /// <param name="characteristic">The filter characteristic.</param>
+    /// <param name="description">The filter description. The default is an empty string.</param>
     public FilterAttribute(FilterResponseType responseType , FilterDesignMethod design , FilterCharacteristic characteristic, string description = "")
     {
         ResponseType = responseType;

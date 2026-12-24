@@ -19,8 +19,7 @@ internal static class BatchMaxPool2DMath
         Memory<T> outputMemory,
         int outHeight,
         int outWidth,
-        int[] argmaxIndices,
-        ComputingContext? context = null)
+        int[] argmaxIndices)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         if (!MemoryMarshal.TryGetArray(inputMemory, out ArraySegment<T> inputSegment)
@@ -37,7 +36,7 @@ internal static class BatchMaxPool2DMath
         var outputOffset = outputSegment.Offset;
 
         long workPerSample = (long)outHeight * outWidth * channels * 4;
-        ComputingContextExecution.ForEach(context, 0, batch, n =>
+        NeuralParallel.ForEach(0, batch, n =>
         {
             for (int c = 0; c < channels; c++)
             {
@@ -92,8 +91,7 @@ internal static class BatchMaxPool2DMath
         int outWidth,
         int channels,
         int[] argmaxIndices,
-        Memory<T> gradInputMemory,
-        ComputingContext? context = null)
+        Memory<T> gradInputMemory)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
     {
         if (!MemoryMarshal.TryGetArray(gradOutputMemory, out ArraySegment<T> gradOutSegment)
@@ -117,7 +115,7 @@ internal static class BatchMaxPool2DMath
         // captured directly by the closure (no per-call copy).
         int perSample = outHeight * outWidth * channels;
         long workPerSample = perSample;
-        ComputingContextExecution.ForEach(context, 0, batch, n =>
+        NeuralParallel.ForEach(0, batch, n =>
         {
             int start = n * perSample;
             for (int i = start; i < start + perSample; i++)

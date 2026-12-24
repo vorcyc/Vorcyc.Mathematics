@@ -8,7 +8,7 @@ internal static class EnsembleHelpers
     /// <summary>
     /// Bootstrap (sampling with replacement) indices, with length equal to <paramref name="count"/>.
     /// </summary>
-    public static int[] CreateBootstrapIndices(int count, Random random)
+    public static int[] CreateBootstrapIndices(int count, System.Random random)
     {
         var indices = new int[count];
         for (int i = 0; i < count; i++)

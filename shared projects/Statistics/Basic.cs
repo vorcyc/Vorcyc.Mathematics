@@ -53,33 +53,7 @@ public static partial class Basic
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T Sum<T>(this Span<T> values)
         where T : INumber<T>
-    {
-        if (values.IsEmpty)
-            throw new ArgumentException("Span cannot be empty.", nameof(values));
-        int length = values.Length;
-        int simdLength = Vector<T>.Count;
-        int remainder = length % simdLength;
-        Vector<T> sumVector = Vector<T>.Zero;
-        int i = 0;
-        // 以Vector<T>.Count为单位处理数据
-        for (; i < length - remainder; i += simdLength)
-        {
-            Vector<T> vector = new Vector<T>(values.Slice(i, simdLength));
-            sumVector += vector;
-        }
-        // 求和sumVector的元素
-        T sum = T.Zero;
-        for (int j = 0; j < simdLength; j++)
-        {
-            sum += sumVector[j];
-        }
-        // 处理剩余的元素
-        for (; i < length; i++)
-        {
-            sum += values[i];
-        }
-        return sum;
-    }
+        => Sum(values, context: null);
 
     /// <summary>
     /// Computes the sum of the elements in a set of values, using the specified selector function to select each value.
@@ -118,8 +92,7 @@ public static partial class Basic
     {
         if (values.Length == 0)
             throw new ArgumentException("Span cannot be empty.", nameof(values));
-        T sum = Sum(values);
-        return sum / T.CreateChecked(values.Length);
+        return Sum(values, context: null) / T.CreateChecked(values.Length);
     }
 
     /// <summary>
@@ -191,38 +164,8 @@ public static partial class Basic
     /// <remarks>Variance: Returns the variance of a set of data, used to represent the dispersion of the data.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static (T average, T variance) Variance<T>(this Span<T> values)
-        where T : INumber<T>
-    {
-        if (values.IsEmpty)
-            throw new ArgumentException("Span cannot be empty.", nameof(values));
-        var mean = Average(values);
-        var result = T.Zero;
-        int length = values.Length;
-        int simdLength = Vector<T>.Count;
-        int remainder = length % simdLength;
-        Vector<T> varianceVector = Vector<T>.Zero;
-        int i = 0;
-        // 以Vector<T>.Count为单位处理数据
-        for (; i < length - remainder; i += simdLength)
-        {
-            Vector<T> vector = new Vector<T>(values.Slice(i, simdLength));
-            Vector<T> diff = vector - new Vector<T>(mean);
-            varianceVector += diff * diff;
-        }
-        // 求和varianceVector的元素
-        for (int j = 0; j < simdLength; j++)
-        {
-            result += varianceVector[j];
-        }
-        // 处理剩余的元素
-        for (; i < length; i++)
-        {
-            var v = values[i];
-            result += (v - mean) * (v - mean);
-        }
-        result /= T.CreateChecked(values.Length - 1);
-        return (mean, result);
-    }
+        where T : IFloatingPointIeee754<T>
+        => Variance(values, context: null);
 
     /// <summary>
     /// Computes the standard deviation of the elements in a set of values.
@@ -235,12 +178,7 @@ public static partial class Basic
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T StandardDeviation<T>(this Span<T> values)
         where T : IFloatingPointIeee754<T>
-    {
-        if (values.IsEmpty)
-            throw new ArgumentException("Span cannot be empty.", nameof(values));
-        var (_, variance) = Variance(values);
-        return T.Sqrt(variance);
-    }
+        => StandardDeviation(values, context: null);
 
     /// <summary>
     /// Computes the coefficient of variation of the elements in a set of values.

@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<BaseOutputPath>..\..\bin\</BaseOutputPath>
+		<GenerateDocumentationFile>True</GenerateDocumentationFile>
+		<AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+		<AssemblyName>Vorcyc.Mathematics.Extensions.Vulkan</AssemblyName>
+		<RootNamespace>Vorcyc.Mathematics.Extensions.Vulkan</RootNamespace>
+		<Authors>cyclone_dll ( LinLi Duan )</Authors>
+		<Company>Vorcyc</Company>
+		<Description>Optional Vulkan compute backend for Vorcyc.Mathematics. Loads vulkan-1.dll from the GPU driver and runs embedded SPIR-V. Float and double DSP, including spectral estimation, frame features, and resampling. No Vulkan SDK at runtime.</Description>
+		<Copyright>Vorcyc® Mathematics</Copyright>
+		<Version>0.12.2</Version>
+		<AssemblyVersion>0.12.2</AssemblyVersion>
+		<Title>Vorcyc® Mathematics — Vulkan</Title>
+		<PackageIcon>logo1.png</PackageIcon>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageTags>.NET Math DSP Vulkan SPIR-V GPU</PackageTags>
+		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+		<PackageLicenseFile>License.txt</PackageLicenseFile>
+		<RepositoryUrl>https://github.com/vorcyc/Vorcyc.Mathematics</RepositoryUrl>
+	</PropertyGroup>
+
+	<ItemGroup>
+	  <None Include="..\..\docs\License.txt" Link="License.txt">
+	    <PackagePath>\</PackagePath>
+	    <Pack>True</Pack>
+	  </None>
+	  <None Include="..\..\docs\logos\logo1.png" Link="logo1.png">
+	    <PackagePath>\</PackagePath>
+	    <Pack>True</Pack>
+	  </None>
+	  <None Update="README.md" Pack="True" PackagePath="\" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\dotNET10_Portable\dotNET10_Portable.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Vorcyc.Mathematics.Dispatch" />
+	</ItemGroup>
+
+	<Import Project="..\..\extension shared projects\Vulkan\Vulkan.projitems" Label="Shared" />
+
+</Project>

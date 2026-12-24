@@ -2,6 +2,9 @@
 
 namespace Vorcyc.Mathematics.MachineLearning.Distances;
 
+/// <summary>
+/// Yule distance between binary vectors.
+/// </summary>
 public class Yule
 #if NET7_0_OR_GREATER
     <TSelf>
@@ -111,6 +114,22 @@ public class Yule
 
         float r = 2.0f * (tf + ft);
         return r / (tt + ff + r / 2.0f);
+    }
+
+    /// <summary>Yule distance of two double vectors.</summary>
+    public static double Distance(double[] x, double[] y)
+    {
+        int tf = 0, ft = 0, tt = 0, ff = 0;
+        for (int i = 0; i < x.Length; i++)
+        {
+            if (x[i] != 0 && y[i] == 0) tf++;
+            if (x[i] == 0 && y[i] != 0) ft++;
+            if (x[i] != 0 && y[i] != 0) tt++;
+            if (x[i] == 0 && y[i] == 0) ff++;
+        }
+
+        double r = 2.0 * (tf + ft);
+        return r / (tt + ff + r / 2.0);
     }
 
 }

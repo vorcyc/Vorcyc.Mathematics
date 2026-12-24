@@ -1,0 +1,14 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Dst { float dst[]; };
+layout(push_constant) uniform Push { uint n; uint seed; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.n; i += step) {
+        uint h = i * 0x9E3779B9u + pc.seed;
+        h ^= h << 13u;
+        h ^= h >> 17u;
+        h ^= h << 5u;
+        dst[i] = float(h >> 9u) * (1.0 / 8388608.0) * 6.283185307179586;
+    }
+}

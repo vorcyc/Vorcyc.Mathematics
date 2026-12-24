@@ -13,7 +13,7 @@ public static class FeatureBatchBuilder
     /// <summary>
     /// Welch-style averaged periodogram as 1×1×1×F.
     /// </summary>
-    public static BatchTensor<float> FromPeriodogram(Signal signal, Stft stft)
+    public static BatchTensor<float> FromPeriodogram(SignalFp32 signal, StftFp32 stft)
     {
         ArgumentNullException.ThrowIfNull(signal);
         ArgumentNullException.ThrowIfNull(stft);
@@ -25,7 +25,7 @@ public static class FeatureBatchBuilder
     /// <summary>
     /// Stacks periodogram vectors into N×1×1×F.
     /// </summary>
-    public static BatchTensor<float> FromPeriodograms(IReadOnlyList<Signal> signals, Stft stft)
+    public static BatchTensor<float> FromPeriodograms(IReadOnlyList<SignalFp32> signals, StftFp32 stft)
     {
         ArgumentNullException.ThrowIfNull(signals);
         ArgumentNullException.ThrowIfNull(stft);
@@ -49,13 +49,13 @@ public static class FeatureBatchBuilder
     /// <summary>
     /// Packs per-frame feature rows into 1×T×F×1.
     /// </summary>
-    public static BatchTensor<float> FromExtractor(Signal signal, FeatureExtractor extractor)
+    public static BatchTensor<float> FromExtractor(SignalFp32 signal, FeatureExtractorFp32 extractor)
         => FromExtractors([signal], extractor);
 
     /// <summary>
     /// Stacks frame features from multiple signals into N×T×F×1.
     /// </summary>
-    public static BatchTensor<float> FromExtractors(IReadOnlyList<Signal> signals, FeatureExtractor extractor)
+    public static BatchTensor<float> FromExtractors(IReadOnlyList<SignalFp32> signals, FeatureExtractorFp32 extractor)
     {
         ArgumentNullException.ThrowIfNull(signals);
         ArgumentNullException.ThrowIfNull(extractor);
@@ -79,13 +79,13 @@ public static class FeatureBatchBuilder
     /// <summary>
     /// Time-averages frame features into 1×1×1×F.
     /// </summary>
-    public static BatchTensor<float> FromExtractorMean(Signal signal, FeatureExtractor extractor)
+    public static BatchTensor<float> FromExtractorMean(SignalFp32 signal, FeatureExtractorFp32 extractor)
         => FromExtractorMeans([signal], extractor);
 
     /// <summary>
     /// Time-averages frame features per signal into N×1×1×F.
     /// </summary>
-    public static BatchTensor<float> FromExtractorMeans(IReadOnlyList<Signal> signals, FeatureExtractor extractor)
+    public static BatchTensor<float> FromExtractorMeans(IReadOnlyList<SignalFp32> signals, FeatureExtractorFp32 extractor)
     {
         ArgumentNullException.ThrowIfNull(signals);
         ArgumentNullException.ThrowIfNull(extractor);
@@ -225,7 +225,7 @@ public static class FeatureBatchBuilder
         }
     }
 
-    private static void ValidateUniformSignals(IReadOnlyList<Signal> signals)
+    private static void ValidateUniformSignals(IReadOnlyList<SignalFp32> signals)
     {
         var length = signals[0].Length;
         var rate = signals[0].SamplingRate;

@@ -6,6 +6,9 @@ using Vorcyc.Mathematics.DeepLearning.Training;
 
 namespace DeepLearning_example;
 
+/// <summary>
+/// 两张 4×4 图，左边或右边是 1。卷积骨干加一层 MLP，标签是这两类。
+/// </summary>
 internal static class CnnMlpDemo
 {
     public static int Run()

@@ -11,36 +11,28 @@ internal static class RegressionMathHelper
     public static Matrix<T> BuildVandermonde<T>(ReadOnlySpan<T> x, int degree)
         where T : struct, IFloatingPointIeee754<T>
     {
-        int n = x.Length;
-        var matrix = new Matrix<T>(n, degree + 1);
-        for (int i = 0; i < n; i++)
-        {
-            for (int j = 0; j <= degree; j++)
-                matrix[i, j] = T.Pow(x[i], T.CreateChecked(j));
-        }
-
-        return matrix;
+        return MatrixAdvanced.Vandermonde(x, degree);
     }
 
-    public static Matrix<T> BuildDesignMatrixWithIntercept<T>(T[,] x)
+    public static Matrix<T> BuildDesignMatrixWithIntercept<T>(T[,] x, ComputingContext? context = null)
         where T : struct, IFloatingPointIeee754<T>
     {
         int rows = x.GetLength(0);
         int cols = x.GetLength(1);
         var designMatrix = new Matrix<T>(rows, cols + 1);
-        for (int i = 0; i < rows; i++)
+        ComputingContextExecution.ForEach(context, 0, rows, i =>
         {
             designMatrix[i, 0] = T.One;
             for (int j = 0; j < cols; j++)
                 designMatrix[i, j + 1] = x[i, j];
-        }
+        }, workPerItem: cols);
 
         return designMatrix;
     }
 
-    public static T[] SolveLeastSquares<T>(Matrix<T> designMatrix, ReadOnlySpan<T> y)
+    public static T[] SolveLeastSquares<T>(Matrix<T> designMatrix, ReadOnlySpan<T> y, ComputingContext? context = null)
         where T : struct, IFloatingPointIeee754<T>
-        => designMatrix.SolveLeastSquares(y);
+        => designMatrix.SolveLeastSquares(y, context);
 
     public static T[] SolveRidgeLeastSquares<T>(
         Matrix<T> designMatrix,
@@ -62,7 +54,7 @@ internal static class RegressionMathHelper
     public static T ComputeRSquared<T>(ReadOnlySpan<T> y, Func<int, T> predict)
         where T : struct, IFloatingPointIeee754<T>
     {
-        T mean = VectorSpan.Sum(y) / T.CreateChecked(y.Length);
+        T mean = VectorSpan.Sum_Simd(y) / T.CreateChecked(y.Length);
         T ssTot = T.Zero;
         T ssRes = T.Zero;
         for (int i = 0; i < y.Length; i++)

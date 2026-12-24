@@ -7,10 +7,9 @@
 namespace Vorcyc.Mathematics.SignalProcessing.Windowing;
 
 using System.Numerics;
+using System.Runtime.InteropServices;
+using Vorcyc.Mathematics;
 using static System.MathF;
-using static Vorcyc.Mathematics.VMath;
-using static Vorcyc.Mathematics.TrigonometryHelper;
-
 public static partial class WindowApplier
 {
     #region Rectangular
@@ -42,7 +41,7 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Triangular<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
@@ -66,12 +65,18 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Hamming<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
+        if (typeof(T) == typeof(float) || typeof(T) == typeof(double))
+        {
+            Apply(values, WindowType.Hamming);
+            return;
+        }
+
         int n = values.Length;
         if (n <= 1) return;
 
-        float factor = ConstantsFp32.TWO_PI / (n - 1);
+        float factor = ConstantsFp32.Two_Pi / (n - 1);
         for (int i = 0; i < n; i++)
         {
             float w = 0.54f - 0.46f * Cos(factor * i);
@@ -85,12 +90,18 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Hamming_Periodic<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
+        if (typeof(T) == typeof(float) || typeof(T) == typeof(double))
+        {
+            Apply(values, WindowType.HammingPeriodic);
+            return;
+        }
+
         int n = values.Length;
         if (n <= 1) return;
 
-        float factor = ConstantsFp32.TWO_PI / n;
+        float factor = ConstantsFp32.Two_Pi / n;
         for (int i = 0; i < n; i++)
         {
             float w = 0.54f - 0.46f * Cos(factor * i);
@@ -109,12 +120,12 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param> 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Blackman<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
 
-        float factor = ConstantsFp32.TWO_PI / (n - 1);
+        float factor = ConstantsFp32.Two_Pi / (n - 1);
         for (int i = 0; i < n; i++)
         {
             float w =
@@ -132,12 +143,12 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param> 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Blackman_Periodic<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
 
-        float factor = ConstantsFp32.TWO_PI / n;
+        float factor = ConstantsFp32.Two_Pi / n;
         for (int i = 0; i < n; i++)
         {
             float w =
@@ -160,12 +171,12 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Hann<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
 
-        float factor = ConstantsFp32.TWO_PI / (n - 1);
+        float factor = ConstantsFp32.Two_Pi / (n - 1);
         for (int i = 0; i < n; i++)
         {
             float w = 0.5f * (1f - Cos(factor * i));
@@ -179,12 +190,12 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Hann_Periodic<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
 
-        float factor = ConstantsFp32.TWO_PI / n;
+        float factor = ConstantsFp32.Two_Pi / n;
         for (int i = 0; i < n; i++)
         {
             float w = 0.5f * (1f - Cos(factor * i));
@@ -203,7 +214,7 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Gaussian<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
@@ -228,17 +239,17 @@ public static partial class WindowApplier
     /// <param name="alpha">Shape parameter α.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Kaiser<T>(Span<Complex<T>> values, float alpha = 12f)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
 
         float factor = 2.0f / (n - 1);
-        float denom = I0(alpha);
+        float denom = VMath.I0(alpha);
         for (int i = 0; i < n; i++)
         {
             float x = i * factor - 1f;
-            float w = I0(alpha * Sqrt(1 - x * x)) / denom;
+            float w = VMath.I0(alpha * Sqrt(1 - x * x)) / denom;
             values[i] *= w;
         }
     }
@@ -255,7 +266,7 @@ public static partial class WindowApplier
     /// <param name="alpha">Shape parameter α.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Kbd<T>(Span<Complex<T>> values, float alpha = 4f)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
@@ -268,7 +279,7 @@ public static partial class WindowApplier
         for (int i = 0; i <= n / 2; i++)
         {
             float x = i * factor - 1f;
-            sum += I0(ConstantsFp32.PI * alpha * Sqrt(1 - x * x));
+            sum += VMath.I0(ConstantsFp32.Pi * alpha * Sqrt(1 - x * x));
             window[i] = sum;
         }
 
@@ -293,7 +304,7 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Bartlett_Hann<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
@@ -301,7 +312,7 @@ public static partial class WindowApplier
         float factor = 1.0f / (n - 1);
         for (int i = 0; i < n; i++)
         {
-            var w = 0.62f - 0.48f * Abs(i * factor - 0.5f) - 0.38f * Cos(ConstantsFp32.TWO_PI * i * factor);
+            var w = 0.62f - 0.48f * Abs(i * factor - 0.5f) - 0.38f * Cos(ConstantsFp32.Two_Pi * i * factor);
             values[i] *= w;
         }
     }
@@ -317,7 +328,7 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Lanczos<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
@@ -325,7 +336,7 @@ public static partial class WindowApplier
         float factor = 2.0f / (n - 1);
         for (int i = 0; i < n; i++)
         {
-            var w = Sinc(i * factor - 1);
+            var w = VMath.Sinc(i * factor - 1);
             values[i] *= w;
         }
     }
@@ -342,12 +353,12 @@ public static partial class WindowApplier
     /// <param name="alpha">Exponent α.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void PowerOfSine<T>(Span<Complex<T>> values, float alpha = 1.5f)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
 
-        float factor = ConstantsFp32.PI / n;
+        float factor = ConstantsFp32.Pi / n;
         for (int i = 0; i < n; i++)
         {
             var w = Pow(Sin(i * factor), alpha);
@@ -366,12 +377,12 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Flattop<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
 
-        float factor = ConstantsFp32.TWO_PI / (n - 1);
+        float factor = ConstantsFp32.Two_Pi / (n - 1);
 
         for (int i = 0; i < n; i++)
         {
@@ -392,7 +403,7 @@ public static partial class WindowApplier
     /// <param name="l">Lifter parameter L (must be &gt; 0).</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Liftering<T>(Span<Complex<T>> values, int l = 22)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
@@ -400,7 +411,7 @@ public static partial class WindowApplier
 
         for (int i = 0; i < n; i++)
         {
-            var w = 1 + l * Sin(ConstantsFp32.PI * i / l) / 2;
+            var w = 1 + l * Sin(ConstantsFp32.Pi * i / l) / 2;
             values[i] *= w;
         }
     }
@@ -416,12 +427,12 @@ public static partial class WindowApplier
     /// <param name="values">Input data to be windowed in-place.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Blackman_Harris<T>(Span<Complex<T>> values)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         int n = values.Length;
         if (n <= 1) return;
 
-        float factor = ConstantsFp32.TWO_PI / n;
+        float factor = ConstantsFp32.Two_Pi / n;
         for (int i = 0; i < n; i++)
         {
             float arg = factor * i;
@@ -445,7 +456,33 @@ public static partial class WindowApplier
     /// <param name="windowType">Window function type.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Apply<T>(Span<Complex<T>> values, WindowType windowType)
-        where T : struct, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+    {
+        if (typeof(T) == typeof(float))
+        {
+            ApplyComplex32(MemoryMarshal.Cast<Complex<T>, Complex<float>>(values), windowType);
+            return;
+        }
+
+        if (typeof(T) == typeof(double))
+        {
+            ApplyComplex64(MemoryMarshal.Cast<Complex<T>, Complex<double>>(values), windowType);
+            return;
+        }
+
+        switch (ComputingContextExecution.ResolveKernelMode(null, values.Length, simdAvailable: false))
+        {
+            case CpuExecutionMode.Parallel:
+                Apply_Parallel(values, windowType);
+                break;
+            default:
+                Apply_Normal(values, windowType);
+                break;
+        }
+    }
+
+    private static void Apply_Normal<T>(Span<Complex<T>> values, WindowType windowType)
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         switch (windowType)
         {
@@ -500,11 +537,115 @@ public static partial class WindowApplier
             case WindowType.BlackmanHarris:
                 Blackman_Harris(values);
                 break;
+            case WindowType.Tukey:
+            case WindowType.Nuttall:
+            {
+                var window = WindowBuilder.OfType(windowType, values.Length);
+                for (int i = 0; i < values.Length; i++)
+                    values[i] *= T.CreateTruncating(window[i]);
+                break;
+            }
             default:
                 break;
         }
     }
 
+    /// <summary>
+    /// Parallel segments. Generic complex windows have no SIMD kernel, so trigonometry stays scalar.
+    /// </summary>
+    private static void Apply_Parallel<T>(Span<Complex<T>> values, WindowType windowType)
+        where T : unmanaged, INumberBase<T>, IFloatingPointIeee754<T>, IMinMaxValue<T>
+    {
+        int n = values.Length;
+        if (n <= 1)
+        {
+            Apply_Normal(values, windowType);
+            return;
+        }
+
+        var weights = new Complex<T>[n];
+        Array.Fill(weights, Complex<T>.One);
+        Apply_Normal(weights, windowType);
+
+        var data = values.ToArray();
+        int workers = ComputingContextExecution.ParallelWorkerCount(null);
+        int chunk = (n + workers - 1) / workers;
+        ComputingContextExecution.RunWorkers(workers, worker =>
+        {
+            int start = worker * chunk;
+            if (start >= n)
+                return;
+            int end = Math.Min(start + chunk, n);
+            for (int i = start; i < end; i++)
+                data[i] *= weights[i];
+        });
+        data.AsSpan().CopyTo(values);
+    }
+
 
     #endregion
+
+    static void ApplyComplex32(Span<Complex<float>> values, WindowType windowType)
+    {
+        float[] window = WindowBuilder.OfType(windowType, values.Length);
+        ScaleComplex(values, window);
+    }
+
+    static void ApplyComplex64(Span<Complex<double>> values, WindowType windowType)
+    {
+        double[] window = WindowBuilder64.OfType(windowType, values.Length);
+        ScaleComplex(values, window);
+    }
+
+    static void ScaleComplex(Span<Complex<float>> values, ReadOnlySpan<float> window)
+    {
+        var flat = MemoryMarshal.Cast<Complex<float>, float>(values);
+        int width = Vector<float>.Count;
+        int i = 0;
+        if (Vector.IsHardwareAccelerated && width >= 2 && width % 2 == 0)
+        {
+            Span<float> weights = stackalloc float[width];
+            for (; i + width / 2 <= values.Length; i += width / 2)
+            {
+                for (int lane = 0; lane < width / 2; lane++)
+                {
+                    float w = window[i + lane];
+                    weights[2 * lane] = w;
+                    weights[2 * lane + 1] = w;
+                }
+
+                var samples = new Vector<float>(flat.Slice(i * 2, width));
+                (samples * new Vector<float>(weights)).CopyTo(flat.Slice(i * 2, width));
+            }
+        }
+
+        for (; i < values.Length; i++)
+            values[i] *= window[i];
+    }
+
+    static void ScaleComplex(Span<Complex<double>> values, ReadOnlySpan<double> window)
+    {
+        var flat = MemoryMarshal.Cast<Complex<double>, double>(values);
+        int width = Vector<double>.Count;
+        int i = 0;
+        if (Vector.IsHardwareAccelerated && width >= 2 && width % 2 == 0)
+        {
+            Span<double> weights = stackalloc double[width];
+            for (; i + width / 2 <= values.Length; i += width / 2)
+            {
+                for (int lane = 0; lane < width / 2; lane++)
+                {
+                    double w = window[i + lane];
+                    weights[2 * lane] = w;
+                    weights[2 * lane + 1] = w;
+                }
+
+                var samples = new Vector<double>(flat.Slice(i * 2, width));
+                (samples * new Vector<double>(weights)).CopyTo(flat.Slice(i * 2, width));
+            }
+        }
+
+        for (; i < values.Length; i++)
+            values[i] *= window[i];
+    }
 }

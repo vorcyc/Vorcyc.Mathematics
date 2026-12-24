@@ -31,7 +31,7 @@ public sealed class FourierSeriesFromSamples
     {
         if (samples.IsEmpty) throw new ArgumentException("Samples cannot be empty.", nameof(samples));
         if (period <= 0) throw new ArgumentException("Period must be positive.", nameof(period));
-        if (!IsPowerOfTwo(samples.Length))
+        if (!samples.Length.IsPowerOf2)
             throw new ArgumentException("Sample count must be a power of 2.", nameof(samples));
 
         _sampleCount = samples.Length;
@@ -43,7 +43,7 @@ public sealed class FourierSeriesFromSamples
         _sinScale = -_cosScale;
         _twoPiOverPeriod = 2f * MathF.PI / _period;
 
-        var fft = new Fft(_sampleCount);
+        var fft = new FftFp32(_sampleCount);
         _samples.CopyTo(_realSpectrum, 0);
         Array.Clear(_imagSpectrum, 0, _sampleCount);
         fft.Direct(_realSpectrum, _imagSpectrum);
@@ -131,5 +131,4 @@ public sealed class FourierSeriesFromSamples
             throw new ArgumentException($"Harmonic order cannot exceed {_sampleCount / 2}.", nameof(n));
     }
 
-    private static bool IsPowerOfTwo(int value) => value > 0 && (value & (value - 1)) == 0;
 }

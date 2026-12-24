@@ -45,7 +45,16 @@ public static class ModelBatchExtensions
 
         if (classifier is IBatchClassifier<T> batchClassifier)
         {
-            batchClassifier.PredictBatch(x, predictions[..rows]);
+            var scope = ModelBatchContextOverride.Enter(context);
+            try
+            {
+                batchClassifier.PredictBatch(x, predictions[..rows]);
+            }
+            finally
+            {
+                scope.Dispose();
+            }
+
             return;
         }
 
@@ -116,7 +125,16 @@ public static class ModelBatchExtensions
 
         if (regressor is IBatchRegressor<T> batchRegressor)
         {
-            batchRegressor.PredictBatch(x, predictions[..rows]);
+            var scope = ModelBatchContextOverride.Enter(context);
+            try
+            {
+                batchRegressor.PredictBatch(x, predictions[..rows]);
+            }
+            finally
+            {
+                scope.Dispose();
+            }
+
             return;
         }
 

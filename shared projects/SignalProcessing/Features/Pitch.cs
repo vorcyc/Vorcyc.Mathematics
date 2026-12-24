@@ -1,4 +1,4 @@
-﻿using Vorcyc.Mathematics.SignalProcessing.Operations.Convolution;
+using Vorcyc.Mathematics.SignalProcessing.Operations.Convolution;
 using Vorcyc.Mathematics;
 using Vorcyc.Mathematics.SignalProcessing.Signals;
 using Vorcyc.Mathematics.SignalProcessing.Transforms;
@@ -31,6 +31,16 @@ public static class Pitch
                                             float high = 400/*Hz*/)
         => FromAutoCorrelation(samples.AsSpan(), samplingRate, startPos, endPos, low, high);
 
+    /// <summary>
+    /// Estimates pitch from the FFT autocorrelation of the span. endPos of -1 means the end of the span. The search lags run from samplingRate / high to samplingRate / low. The result is samplingRate / peakIndex when the peak index is greater than 1, otherwise 0.
+    /// </summary>
+    /// <param name="samples">Samples to analyze.</param>
+    /// <param name="samplingRate">Sampling rate in hertz.</param>
+    /// <param name="startPos">Index of the first sample. The default is 0.</param>
+    /// <param name="endPos">Exclusive end index. The default -1 means the end of the span.</param>
+    /// <param name="low">Lowest expected pitch in hertz. The default is 80.</param>
+    /// <param name="high">Highest expected pitch in hertz. The default is 400.</param>
+    /// <returns>The estimated pitch in hertz, or 0 when no peak is found.</returns>
     public static float FromAutoCorrelation(ReadOnlySpan<float> samples,
                                             int samplingRate,
                                             int startPos = 0,
@@ -50,10 +60,10 @@ public static class Pitch
         var block = new float[blockLength];
         samples.Slice(startPos, blockLength).CopyTo(block);
 
-        var fftSize = (2 * block.Length - 1).NextPowerOf2();
+        var fftSize = (2 * block.Length - 1).NextPowerOf2;
 
         var cc = new float[fftSize];
-        new Convolver(fftSize).CrossCorrelate(block, block, cc);
+        new ConvolverFp32(fftSize).CrossCorrelate(block, block, cc);
 
         var start = pitch1 + block.Length - 1;
         var end = Math.Min(start + pitch2, cc.Length);
@@ -81,7 +91,7 @@ public static class Pitch
     /// <param name="endPos">Index of the last sample in signal for processing</param>
     /// <param name="low">Lower frequency of expected pitch range</param>
     /// <param name="high">Upper frequency of expected pitch range</param>
-    public static float FromAutoCorrelation(Signal signal,
+    public static float FromAutoCorrelation(SignalFp32 signal,
                                             int startPos = 0,
                                             int endPos = -1,
                                             float low = 80,
@@ -107,6 +117,16 @@ public static class Pitch
                                                  float highSchmittThreshold = 1e10f)
         => FromZeroCrossingsSchmitt(samples.AsSpan(), samplingRate, startPos, endPos, lowSchmittThreshold, highSchmittThreshold);
 
+    /// <summary>
+    /// Estimates pitch from a Schmitt-trigger zero crossing. The default thresholds of about plus or minus 1e10 are replaced by 0.75 times the largest positive sample and 0.75 times the smallest negative sample. The result is crossings times samplingRate / 2 / span between the first and last crossing, or 0 when there is no crossing.
+    /// </summary>
+    /// <param name="samples">Samples to analyze.</param>
+    /// <param name="samplingRate">Sampling rate in hertz.</param>
+    /// <param name="startPos">Index of the first sample. The default is 0.</param>
+    /// <param name="endPos">Exclusive end index. The default -1 means the end of the span.</param>
+    /// <param name="lowSchmittThreshold">Lower trigger level. The sentinel near -1e10 selects 0.75 times the minimum sample.</param>
+    /// <param name="highSchmittThreshold">Upper trigger level. The sentinel near 1e10 selects 0.75 times the maximum sample.</param>
+    /// <returns>The estimated pitch in hertz, or 0 when no crossing is counted.</returns>
     public static float FromZeroCrossingsSchmitt(ReadOnlySpan<float> samples,
                                                  int samplingRate,
                                                  int startPos = 0,
@@ -183,7 +203,7 @@ public static class Pitch
     /// <param name="endPos">Index of the last sample in array for processing</param>
     /// <param name="lowSchmittThreshold">Lower threshold in Schmitt trigger</param>
     /// <param name="highSchmittThreshold">Upper threshold in Schmitt trigger</param>
-    public static float FromZeroCrossingsSchmitt(Signal signal,
+    public static float FromZeroCrossingsSchmitt(SignalFp32 signal,
                                                  int startPos = 0,
                                                  int endPos = -1,
                                                  float lowSchmittThreshold = -1e10f,
@@ -220,6 +240,17 @@ public static class Pitch
                                 float cmdfThreshold = 0.2f)
         => FromYin(samples.AsSpan(), samplingRate, startPos, endPos, low, high, cmdfThreshold);
 
+    /// <summary>
+    /// Estimates pitch with the YIN cumulative mean normalized difference. endPos of -1 means the end of the span. The search looks for a lag whose difference is below cmdfThreshold and then walks to a local minimum, with parabolic interpolation. No accepted lag returns 0.
+    /// </summary>
+    /// <param name="samples">Samples to analyze.</param>
+    /// <param name="samplingRate">Sampling rate in hertz.</param>
+    /// <param name="startPos">Index of the first sample. The default is 0.</param>
+    /// <param name="endPos">Exclusive end index. The default -1 means the end of the span.</param>
+    /// <param name="low">Lowest expected pitch in hertz. The default is 80.</param>
+    /// <param name="high">Highest expected pitch in hertz. The default is 400.</param>
+    /// <param name="cmdfThreshold">Cumulative-mean difference threshold. The default is 0.2.</param>
+    /// <returns>The estimated pitch in hertz, or 0 when no lag is accepted.</returns>
     public static float FromYin(ReadOnlySpan<float> samples,
                                 int samplingRate,
                                 int startPos = 0,
@@ -316,7 +347,7 @@ public static class Pitch
     /// <param name="low">Lower frequency of expected pitch range</param>
     /// <param name="high">Upper frequency of expected pitch range</param>
     /// <param name="cmdfThreshold">CMDF threshold</param>
-    public static float FromYin(Signal signal,
+    public static float FromYin(SignalFp32 signal,
                                 int startPos = 0,
                                 int endPos = -1,
                                 float low = 80/*Hz*/,
@@ -339,7 +370,7 @@ public static class Pitch
     /// <param name="low">Lower frequency of expected pitch range</param>
     /// <param name="high">Upper frequency of expected pitch range</param>
     /// <param name="fftSize">FFT size</param>
-    public static float FromHss(Signal signal,
+    public static float FromHss(SignalFp32 signal,
                                 int startPos = 0,
                                 int endPos = -1,
                                 float low = 80/*Hz*/,
@@ -402,7 +433,7 @@ public static class Pitch
     /// <param name="low">Lower frequency of expected pitch range</param>
     /// <param name="high">Upper frequency of expected pitch range</param>
     /// <param name="fftSize">FFT size</param>
-    public static float FromHps(Signal signal,
+    public static float FromHps(SignalFp32 signal,
                                 int startPos = 0,
                                 int endPos = -1,
                                 float low = 80/*Hz*/,
@@ -463,7 +494,7 @@ public static class Pitch
     /// <param name="low">Lower frequency of expected pitch range</param>
     /// <param name="high">Upper frequency of expected pitch range</param>
     /// <param name="fftSize">FFT size</param>
-    public static float FromSpectralPeaks(Signal signal,
+    public static float FromSpectralPeaks(SignalFp32 signal,
                                           int startPos = 0,
                                           int endPos = -1,
                                           float low = 80/*Hz*/,
@@ -514,7 +545,7 @@ public static class Pitch
     /// <param name="high">Upper frequency of expected pitch range</param>
     /// <param name="cepstrumSize">Size of cepstrum</param>
     /// <param name="fftSize">FFT size</param>
-    public static float FromCepstrum(Signal signal,
+    public static float FromCepstrum(SignalFp32 signal,
                                      int startPos = 0,
                                      int endPos = -1,
                                      float low = 80/*Hz*/,
@@ -530,7 +561,7 @@ public static class Pitch
 
         var cepstrum = new float[cepstrumSize];
 
-        var cepstralTransform = new CepstralTransform(cepstrumSize, fftSize);
+        var cepstralTransform = new CepstralTransformFp32(cepstrumSize, fftSize);
         cepstralTransform.RealCepstrum(frame, cepstrum);
 
         var max = cepstrum[pitch1];
@@ -547,10 +578,10 @@ public static class Pitch
         return samplingRate / peakIndex;
     }
 
-    private static int ResolveEndPos(Signal signal, int endPos)
+    private static int ResolveEndPos(SignalFp32 signal, int endPos)
         => endPos == -1 ? signal.Length : endPos;
 
-    private static float[] CopyAnalysisFrame(Signal signal, int startPos, int endPos)
+    private static float[] CopyAnalysisFrame(SignalFp32 signal, int startPos, int endPos)
     {
         var length = endPos - startPos;
         var frame = new float[length];
@@ -558,18 +589,18 @@ public static class Pitch
         return frame;
     }
 
-    private static float[] GetWindowedAnalysisFrame(Signal signal, int startPos, int endPos)
+    private static float[] GetWindowedAnalysisFrame(SignalFp32 signal, int startPos, int endPos)
     {
         var frame = CopyAnalysisFrame(signal, startPos, endPos);
         frame.ApplyWindow(WindowType.Hann);
         return frame;
     }
 
-    private static float[] ComputeWindowedPowerSpectrum(Signal signal, int startPos, int endPos, int fftSize)
+    private static float[] ComputeWindowedPowerSpectrum(SignalFp32 signal, int startPos, int endPos, int fftSize)
     {
         var frame = GetWindowedAnalysisFrame(signal, startPos, endPos);
-        var size = fftSize > 0 ? fftSize : frame.Length.NextPowerOf2();
-        var fft = new RealFft(size);
+        var size = fftSize > 0 ? fftSize : frame.Length.NextPowerOf2;
+        var fft = new RealFftFp32(size);
         var spectrum = new float[size / 2 + 1];
 
         if (frame.Length < size)

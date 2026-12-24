@@ -1,0 +1,15 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Data { float data[]; };
+layout(set = 0, binding = 1) buffer Source { float source[]; };
+layout(push_constant) uniform Push { uint n; uint total; uint normBits; uint norm0Bits; } pc;
+void main() {
+    float norm = uintBitsToFloat(pc.normBits);
+    float norm0 = uintBitsToFloat(pc.norm0Bits);
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.total; i += step) {
+        float dc = source[(i / pc.n) * pc.n];
+        float v = data[i];
+        data[i] = (v - dc) * norm + dc * norm0;
+    }
+}

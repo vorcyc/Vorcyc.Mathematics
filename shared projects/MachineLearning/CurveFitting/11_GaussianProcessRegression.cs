@@ -9,7 +9,7 @@ internal static class GaussianProcessRegression
     /// </summary>
     public static GaussianProcessFitResult<T> Fit<T>(Span<T> xData, Span<T> yData,
         T lengthScale = default, T signalVariance = default, T noiseVariance = default,
-        ComputingContext? computingContext = null,
+        ComputingContext? context = null,
         CancellationToken cancellationToken = default)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
@@ -25,23 +25,23 @@ internal static class GaussianProcessRegression
         T[] yDataArray = yData.ToArray();
 
         // O(n²) 核：count=n, workPerItem=n → 总工作量 n²（交由 ComputingContextExecution 分发）
-        var dispatch = CurveFittingExecution.ResolveDispatch<T>(computingContext, n, n);
+        var dispatch = CurveFittingExecution.ResolveDispatch<T>(context, n, n, DispatchKeys.FitGaussianProcess);
         bool useSimd = dispatch == CurveFitDispatchKind.Simd;
 
         T[][] K = new T[n][];
         for (int i = 0; i < n; i++)
             K[i] = new T[n];
 
-        ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+        ComputingContextExecution.ForEach(context, 0, n, i =>
         {
             CurveFittingExecution.FillRbfKernelRow(xDataArray, xDataArray[i], l, sigmaF, K[i], useSimd);
             K[i][i] += sigmaN;
         }, workPerItem: n, cancellationToken: cancellationToken);
 
-        T[][] KInv = InvertMatrix(K, computingContext, cancellationToken);
+        T[][] KInv = InvertMatrix(K, context, cancellationToken);
 
         T[] alpha = new T[n];
-        ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+        ComputingContextExecution.ForEach(context, 0, n, i =>
         {
             alpha[i] = CurveFittingExecution.Dot<T>(KInv[i], yDataArray, useSimd);
         }, workPerItem: n, cancellationToken: cancellationToken);
@@ -66,7 +66,7 @@ internal static class GaussianProcessRegression
         };
 
         T[] fitted = new T[n];
-        ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+        ComputingContextExecution.ForEach(context, 0, n, i =>
         {
             fitted[i] = predict(xDataArray[i]);
         }, workPerItem: n, cancellationToken: cancellationToken);
@@ -80,7 +80,7 @@ internal static class GaussianProcessRegression
     /// </summary>
     public static MultiColumnGaussianProcessFitResult<T> Fit<T>(CurveFitRow<T>[] xData, Span<T> yData,
         T lengthScale = default, T signalVariance = default, T noiseVariance = default,
-        ComputingContext? computingContext = null,
+        ComputingContext? context = null,
         CancellationToken cancellationToken = default)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
@@ -100,14 +100,14 @@ internal static class GaussianProcessRegression
 
         T[] yDataArray = yData.ToArray();
         long kernelWork = (long)n * Math.Max(1, inputDim);
-        var dispatch = CurveFittingExecution.ResolveDispatch<T>(computingContext, n, kernelWork);
+        var dispatch = CurveFittingExecution.ResolveDispatch<T>(context, n, kernelWork, DispatchKeys.FitGaussianProcess);
         bool useSimd = dispatch == CurveFitDispatchKind.Simd;
 
         T[][] K = new T[n][];
         for (int i = 0; i < n; i++)
             K[i] = new T[n];
 
-        ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+        ComputingContextExecution.ForEach(context, 0, n, i =>
         {
             for (int j = 0; j < n; j++)
             {
@@ -117,10 +117,10 @@ internal static class GaussianProcessRegression
             }
         }, workPerItem: kernelWork, cancellationToken: cancellationToken);
 
-        T[][] KInv = InvertMatrix(K, computingContext, cancellationToken);
+        T[][] KInv = InvertMatrix(K, context, cancellationToken);
 
         T[] alpha = new T[n];
-        ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+        ComputingContextExecution.ForEach(context, 0, n, i =>
         {
             alpha[i] = CurveFittingExecution.Dot<T>(KInv[i], yDataArray, useSimd);
         }, workPerItem: n, cancellationToken: cancellationToken);
@@ -146,7 +146,7 @@ internal static class GaussianProcessRegression
         };
 
         T[] fitted = new T[n];
-        ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+        ComputingContextExecution.ForEach(context, 0, n, i =>
         {
             fitted[i] = predict(xData[i]);
         }, workPerItem: n, cancellationToken: cancellationToken);
@@ -182,7 +182,7 @@ internal static class GaussianProcessRegression
     /// </summary>
     private static T[][] InvertMatrix<T>(
         T[][] A,
-        ComputingContext? computingContext,
+        ComputingContext? context,
         CancellationToken cancellationToken)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
@@ -213,7 +213,7 @@ internal static class GaussianProcessRegression
 
             int pivotIndex = i;
             T[] pivotRow = augmented[i];
-            ComputingContextExecution.ForEach(computingContext, 0, n, k =>
+            ComputingContextExecution.ForEach(context, 0, n, k =>
             {
                 if (k == pivotIndex)
                     return;

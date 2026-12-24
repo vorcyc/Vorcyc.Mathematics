@@ -13,7 +13,7 @@ public static class IFilterExtensions
     /// <summary>
     /// Filters data frame-wise.
     /// </summary>
-    public static void Process(this IOnlineFilter filter,
+    public static void Process(this IOnlineFilterFp32 filter,
                                float[] input,
                                float[] output,
                                int count = 0,
@@ -36,7 +36,7 @@ public static class IFilterExtensions
     /// <summary>
     /// Filters entire <paramref name="signal"/> by processing each signal sample in a loop.
     /// </summary>
-    public static Signal FilterOnline(this IOnlineFilter filter, Signal signal)
+    public static SignalFp32 FilterOnline(this IOnlineFilterFp32 filter, SignalFp32 signal)
     {
         var output = new float[signal.Length];
         var samples = signal.Samples;
@@ -46,13 +46,13 @@ public static class IFilterExtensions
             output[i] = filter.Process(samples[i]);
         }
 
-        return Signal.FromCopy(output, signal.SamplingRate);
+        return SignalFp32.FromCopy(output, signal.SamplingRate);
     }
 
     /// <summary>
     /// In-place online filtering.
     /// </summary>
-    public static void FilterOnline_Inplace(this IOnlineFilter filter, Signal signal)
+    public static void FilterOnline_Inplace(this IOnlineFilterFp32 filter, SignalFp32 signal)
     {
         var samples = signal.Samples;
         for (var i = 0; i < signal.Length; i++)
@@ -66,9 +66,9 @@ public static class IFilterExtensions
     /// <summary>
     /// Calculates extra gain for filtering so that frequency response is normalized onto [0..1] range.
     /// </summary>
-    public static float EstimateGain(this IOnlineFilter filter, int fftSize = 512)
+    public static float EstimateGain(this IOnlineFilterFp32 filter, int fftSize = 512)
     {
-        var unit = Signal.Unit(fftSize);
+        var unit = SignalFp32.Unit(fftSize);
 
         var unitSamples = unit.Samples;
         var response = new float[fftSize];
@@ -78,7 +78,7 @@ public static class IFilterExtensions
         }
 
         var spectrum = new float[fftSize / 2 + 1];
-        var fft = new RealFft(fftSize);
+        var fft = new RealFftFp32(fftSize);
         fft.MagnitudeSpectrum(response, spectrum);
 
         return 1 / spectrum.Max(s => Math.Abs(s));
@@ -87,7 +87,7 @@ public static class IFilterExtensions
     /// <summary>
     /// Filters entire <paramref name="signal"/> with extra <paramref name="gain"/>.
     /// </summary>
-    public static Signal ApplyTo(this IOnlineFilter filter, Signal signal, float gain)
+    public static SignalFp32 ApplyTo(this IOnlineFilterFp32 filter, SignalFp32 signal, float gain)
     {
         var samples = signal.Samples;
         var output = new float[signal.Length];
@@ -96,13 +96,13 @@ public static class IFilterExtensions
             output[i] = gain * filter.Process(samples[i]);
         }
 
-        return Signal.FromCopy(output, signal.SamplingRate);
+        return SignalFp32.FromCopy(output, signal.SamplingRate);
     }
 
     /// <summary>
     /// Processes one sample with extra <paramref name="gain"/>.
     /// </summary>
-    public static float Process(this IOnlineFilter filter, float sample, float gain)
+    public static float Process(this IOnlineFilterFp32 filter, float sample, float gain)
         => gain * filter.Process(sample);
 
     /// <summary>Filters a frame through a generic online filter.</summary>
@@ -131,7 +131,7 @@ public static class IFilterExtensions
     /// <summary>
     /// Offline filtering in time domain frame-by-frame (for tests).
     /// </summary>
-    public static Signal ProcessChunks(this IOnlineFilter filter, Signal signal, int frameSize = 4096)
+    public static SignalFp32 ProcessChunks(this IOnlineFilterFp32 filter, SignalFp32 signal, int frameSize = 4096)
     {
         var input = new float[signal.Length];
         signal.Samples.CopyTo(input);
@@ -145,7 +145,7 @@ public static class IFilterExtensions
 
         filter.Process(input, output, signal.Length - i, i, i);
 
-        return Signal.FromCopy(output, signal.SamplingRate);
+        return SignalFp32.FromCopy(output, signal.SamplingRate);
     }
 #endif
 }

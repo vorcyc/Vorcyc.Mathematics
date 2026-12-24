@@ -33,15 +33,15 @@ internal static class SignalPhase3_test
 
     private static bool ModulatorReturnsSignal()
     {
-        var carrier = new Signal(64, 8000f);
+        var carrier = new SignalFp32(64, 8000f);
         carrier.GenerateWave(WaveShape.Sine, 440f);
-        var result = Modulator.Amplitude(carrier, 20f, 0.5f);
-        return result is Signal && result.Length == carrier.Length;
+        var result = ModulatorFp32.Amplitude(carrier, 20f, 0.5f);
+        return result is SignalFp32 && result.Length == carrier.Length;
     }
 
     private static bool FrameStatisticsMatchLegacy()
     {
-        var signal = Signal.Constant(0.5f, 32, 1000f);
+        var signal = SignalFp32.Constant(0.5f, 32, 1000f);
         var energy = signal.Energy(0, 16);
         var rms = signal.Rms(0, 16);
         return energy > 0.24f && energy < 0.26f && MathF.Abs(rms - 0.5f) < 1e-5f;
@@ -49,8 +49,8 @@ internal static class SignalPhase3_test
 
     private static bool RealFftMagnitudeSpectrumReturnsSignal()
     {
-        var signal = Signal.Unit(64, 1000f);
-        var spectrum = new RealFft(64).MagnitudeSpectrum(signal);
+        var signal = SignalFp32.Unit(64, 1000f);
+        var spectrum = new RealFftFp32(64).MagnitudeSpectrum(signal);
         return spectrum.Length == 33 && spectrum.SamplingRate == signal.SamplingRate;
     }
 
@@ -61,10 +61,10 @@ internal static class SignalPhase3_test
             SamplingRate = 1000,
             FrameDuration = 0.01f,
             HopDuration = 0.005f,
-            FeatureList = TimeDomainFeaturesExtractor.FeatureSet
+            FeatureList = TimeDomainFeaturesExtractorFp32.FeatureSet
         };
 
-        var extractor = new TimeDomainFeaturesExtractor(options);
+        var extractor = new TimeDomainFeaturesExtractorFp32(options);
         var samples = new float[1000];
         for (var i = 0; i < samples.Length; i++)
         {
@@ -83,11 +83,11 @@ internal static class SignalPhase3_test
             SamplingRate = rate,
             FrameDuration = 0.01f,
             HopDuration = 0.005f,
-            FeatureList = TimeDomainFeaturesExtractor.FeatureSet
+            FeatureList = TimeDomainFeaturesExtractorFp32.FeatureSet
         };
 
-        var extractor = new TimeDomainFeaturesExtractor(options);
-        var signal = new Signal(1000, rate);
+        var extractor = new TimeDomainFeaturesExtractorFp32(options);
+        var signal = new SignalFp32(1000, rate);
         signal.GenerateWave(WaveShape.Sine, 100f);
 
         var fromSignal = extractor.ComputeFrom(signal);
@@ -115,15 +115,15 @@ internal static class SignalPhase3_test
 
     private static bool ConvolverSignalPathWorks()
     {
-        var kernel = Signal.Unit(4, 1000f);
-        var signal = Signal.Constant(1f, 8, 1000f);
-        var result = new Convolver().Convolve(signal, kernel);
+        var kernel = SignalFp32.Unit(4, 1000f);
+        var signal = SignalFp32.Constant(1f, 8, 1000f);
+        var result = new ConvolverFp32().Convolve(signal, kernel);
         return result.Length == signal.Length + kernel.Length - 1 && result[0] > 0.9f;
     }
 
     private static bool ResampleSignalPathWorks()
     {
-        var signal = Signal.Constant(1f, 100, 8000f);
+        var signal = SignalFp32.Constant(1f, 100, 8000f);
         var resampled = Operation.Resample(signal, 16000f);
         return resampled.Length == 200 && MathF.Abs(resampled.SamplingRate - 16000f) < 1e-3f;
     }
@@ -131,7 +131,7 @@ internal static class SignalPhase3_test
     private static bool PitchSignalPathMatchesSpan()
     {
         const int rate = 8000;
-        var signal = new Signal(512, rate);
+        var signal = new SignalFp32(512, rate);
         signal.GenerateWave(WaveShape.Sine, 200f);
 
         var fromSignal = Pitch.FromYin(signal);
@@ -141,18 +141,18 @@ internal static class SignalPhase3_test
 
     private static bool ModulatorDemodulateWorks()
     {
-        var signal = new Signal(128, 8000f);
+        var signal = new SignalFp32(128, 8000f);
         signal.GenerateWave(WaveShape.Sine, 440f);
-        var modulated = Modulator.Amplitude(signal, 10f, 0.5f);
-        var demodulated = Modulator.DemodulateAmplitude(modulated);
+        var modulated = ModulatorFp32.Amplitude(signal, 10f, 0.5f);
+        var demodulated = ModulatorFp32.DemodulateAmplitude(modulated);
         return demodulated.Length == modulated.Length && demodulated.Rms(0, demodulated.Length) > 0;
     }
 
     private static bool SpectralSubtractorSignalCtorWorks()
     {
-        var noise = Signal.Constant(0.01f, 512, 8000f);
-        var subtractor = new SpectralSubtractor(noise, fftSize: 256, hopSize: 64);
-        var speech = new Signal(512, 8000f);
+        var noise = SignalFp32.Constant(0.01f, 512, 8000f);
+        var subtractor = new SpectralSubtractorFp32(noise, fftSize: 256, hopSize: 64);
+        var speech = new SignalFp32(512, 8000f);
         speech.GenerateWave(WaveShape.Sine, 200f);
         var filtered = subtractor.ApplyTo(speech);
         return filtered.Length == speech.Length;
@@ -160,8 +160,8 @@ internal static class SignalPhase3_test
 
     private static bool SignalExtensionsUtilitiesWork()
     {
-        var left = Signal.Constant(1f, 4, 1000f);
-        var right = Signal.Constant(2f, 4, 1000f);
+        var left = SignalFp32.Constant(1f, 4, 1000f);
+        var right = SignalFp32.Constant(2f, 4, 1000f);
         var concat = left.Concatenate(right);
         if (concat.Length != 8 || MathF.Abs(concat[4] - 2f) > 1e-5f)
         {
@@ -174,10 +174,10 @@ internal static class SignalPhase3_test
 
     private static bool HarmonicPercussiveSeparatorWorks()
     {
-        var signal = new Signal(1024, 8000f);
+        var signal = new SignalFp32(1024, 8000f);
         signal.GenerateWave(WaveShape.Sine, 220f);
 
-        var separator = new HarmonicPercussiveSeparator(fftSize: 256, hopSize: 64);
+        var separator = new HarmonicPercussiveSeparatorFp32(fftSize: 256, hopSize: 64);
         var (harmonicSpec, percussiveSpec) = separator.EvaluateSpectrograms(signal);
 
         return harmonicSpec.Magnitudes.Count > 0
@@ -187,8 +187,8 @@ internal static class SignalPhase3_test
 
     private static bool SignalSuperimposeAndCrossfadeWork()
     {
-        var shortSignal = Signal.Constant(1f, 4, 1000f);
-        var longSignal = Signal.Constant(2f, 8, 1000f);
+        var shortSignal = SignalFp32.Constant(1f, 4, 1000f);
+        var longSignal = SignalFp32.Constant(2f, 8, 1000f);
         var sum = shortSignal.Superimpose(longSignal);
 
         if (sum.Length != 8 || MathF.Abs(sum[0] - 3f) > 1e-5f || MathF.Abs(sum[4] - 2f) > 1e-5f)
@@ -208,7 +208,7 @@ internal static class SignalPhase3_test
 
     private static bool SignalFadeWorks()
     {
-        var signal = Signal.Constant(1f, 100, 1000f);
+        var signal = SignalFp32.Constant(1f, 100, 1000f);
         signal.FadeIn(0.01);
         signal.FadeOut(0.01);
 

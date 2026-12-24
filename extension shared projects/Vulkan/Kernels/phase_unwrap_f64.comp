@@ -1,0 +1,39 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float64 : require
+#extension GL_ARB_gpu_shader_fp64 : require
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Re { double re[]; };
+layout(set = 0, binding = 1) buffer Im { double im[]; };
+layout(set = 0, binding = 2) buffer Scratch { double scratch[]; };
+layout(set = 0, binding = 3) buffer Delay { double delayOut[]; };
+layout(push_constant) uniform Push { uint n; uint lo; uint hi; } pc;
+double lg(double v) { return double(log(float(v))); }
+double a2(double y, double x) { return double(atan(float(y), float(x))); }
+void main() {
+    if (gl_GlobalInvocationID.x != 0u)
+        return;
+    double eps = packDouble2x32(uvec2(pc.lo, pc.hi));
+    double prev = a2(im[0], re[0]);
+    double offset = 0.0LF;
+    scratch[0] = 0.0LF;
+    for (uint j = 1u; j < pc.n; j++) {
+        double phase = a2(im[j], re[j]);
+        double delta = phase - prev;
+        if (delta > 3.141592653589793LF)
+            offset -= 6.283185307179586LF;
+        if (delta < -3.141592653589793LF)
+            offset += 6.283185307179586LF;
+        scratch[j] = phase + offset;
+        prev = phase;
+    }
+    uint mid = pc.n >> 1u;
+    double delay = double(roundEven(float(scratch[mid] / 3.141592653589793LF)));
+    delayOut[0] = delay;
+    double midf = double(mid);
+    for (uint j = 0u; j < pc.n; j++) {
+        double unw = scratch[j] - 3.141592653589793LF * delay * double(j) / midf;
+        double mag = sqrt(re[j] * re[j] + im[j] * im[j]) + eps;
+        re[j] = lg(mag);
+        im[j] = unw;
+    }
+}

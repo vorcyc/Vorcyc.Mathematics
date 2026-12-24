@@ -1,0 +1,17 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Spectrum { float spectrum[]; };
+layout(set = 0, binding = 1) buffer Weights { float weights[]; };
+layout(set = 0, binding = 2) buffer Bands { float bands[]; };
+layout(push_constant) uniform Push { uint bins; uint filters; uint total; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.total; i += step) {
+        uint band = i % pc.filters;
+        uint frame = i / pc.filters;
+        float sum = 0.0;
+        for (uint j = 0u; j < pc.bins; j++)
+            sum += weights[band * pc.bins + j] * spectrum[frame * pc.bins + j];
+        bands[i] = sum;
+    }
+}

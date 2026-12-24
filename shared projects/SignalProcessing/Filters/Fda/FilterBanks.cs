@@ -149,7 +149,7 @@ public static class FilterBanks
             var order = fftSize / 4 + 1;
             var kernel = DesignFilter.Fir(order, null, filterBank[i], fftSize);
 
-            var filterTf = new TransferFunction(kernel);
+            var filterTf = new TransferFunctionFp32(kernel);
 
             filterBank[i] = filterTf.FrequencyResponse(fftSize).Magnitude;
 
@@ -185,7 +185,7 @@ public static class FilterBanks
         for (var i = 0; i < filterCount; i++)
         {
             var freq = center[i] / samplingRate;
-            var filter = new BandPassFilter(freq, 2.0f);
+            var filter = new BandPassFilterFp32(freq, 2.0f);
 
             filterBank[i] = filter.Tf.FrequencyResponse(fftSize).Magnitude;
         }
@@ -678,13 +678,13 @@ public static class FilterBanks
         var ucirc = new ComplexFp32[fftSize / 2 + 1];
         for (var i = 0; i < ucirc.Length; i++)
         {
-            ucirc[i] = ComplexFp32.Exp((2 * ComplexFp32.ImaginaryOne * i * ConstantsFp32.PI) / fftSize);
+            ucirc[i] = ComplexFp32.Exp((2 * ComplexFp32.ImaginaryOne * i * ConstantsFp32.Pi) / fftSize);
         }
 
         var rootPos = MathF.Sqrt(3 + MathF.Pow(2, 1.5f));
         var rootNeg = MathF.Sqrt(3 - MathF.Pow(2, 1.5f));
 
-        var fft = new Fft(fftSize);
+        var fft = new FftFp32(fftSize);
 
         var erbFilterBank = new float[erbFilterCount][];
 
@@ -692,9 +692,9 @@ public static class FilterBanks
         {
             var cf = frequencies[i];
             var erb = MathF.Pow(MathF.Pow(cf / earQ, order) + MathF.Pow(minBw, order), 1.0f / order);
-            var b = 1.019f * 2 * ConstantsFp32.PI * erb;
+            var b = 1.019f * 2 * ConstantsFp32.Pi * erb;
 
-            var theta = 2 * cf * ConstantsFp32.PI * t;
+            var theta = 2 * cf * ConstantsFp32.Pi * t;
             var itheta = ComplexFp32.Exp(2 * ComplexFp32.ImaginaryOne * theta);
 
             var a0 = t;
@@ -724,14 +724,14 @@ public static class FilterBanks
                                 (itheta - gainArg * k4) *
                                 ComplexFp32.Pow(t * MathF.Exp(b * t) / (-1.0f / MathF.Exp(b * t) + 1 + itheta * (1 - MathF.Exp(b * t))), 4.0f));
 
-            var filter1 = new IirFilter(new[] { a0, a11, a2 }, new[] { b0, b1, b2 });
-            var filter2 = new IirFilter(new[] { a0, a12, a2 }, new[] { b0, b1, b2 });
-            var filter3 = new IirFilter(new[] { a0, a13, a2 }, new[] { b0, b1, b2 });
-            var filter4 = new IirFilter(new[] { a0, a14, a2 }, new[] { b0, b1, b2 });
+            var filter1 = new IirFilterFp32(new[] { a0, a11, a2 }, new[] { b0, b1, b2 });
+            var filter2 = new IirFilterFp32(new[] { a0, a12, a2 }, new[] { b0, b1, b2 });
+            var filter3 = new IirFilterFp32(new[] { a0, a13, a2 }, new[] { b0, b1, b2 });
+            var filter4 = new IirFilterFp32(new[] { a0, a14, a2 }, new[] { b0, b1, b2 });
 
-            var unitImpulse = Signal.Unit(fftSize);
+            var unitImpulse = SignalFp32.Unit(fftSize);
 
-            var chain = new FilterChain(new[] { filter1, filter2, filter3, filter4 });
+            var chain = new FilterChainFp32(new[] { filter1, filter2, filter3, filter4 });
 
             var kernel = chain.ApplyTo(unitImpulse);
             kernel.Attenuate(gain);
@@ -793,16 +793,7 @@ public static class FilterBanks
     public static void Apply(float[][] filterbank, float[] spectrum, float[] filtered)
     {
         for (var i = 0; i < filterbank.Length; i++)
-        {
-            var en = 0.0f;
-
-            for (var j = 0; j < spectrum.Length; j++)
-            {
-                en += filterbank[i][j] * spectrum[j];
-            }
-
-            filtered[i] = en;
-        }
+            filtered[i] = SampleKernels.Dot(filterbank[i], spectrum);
     }
 
     /// <summary>
@@ -822,16 +813,7 @@ public static class FilterBanks
         for (var i = 0; i < filterbank.Length; i++)
         {
             for (var k = 0; k < filtered.Length; k++)
-            {
-                var en = 0.0f;
-
-                for (var j = 0; j < spectrogram[i].Length; j++)
-                {
-                    en += filterbank[i][j] * spectrogram[k][j];
-                }
-
-                filtered[k][i] = en;
-            }
+                filtered[k][i] = SampleKernels.Dot(filterbank[i], spectrogram[k]);
         }
 
         return filtered;
@@ -848,13 +830,7 @@ public static class FilterBanks
     {
         for (var i = 0; i < filterbank.Length; i++)
         {
-            var en = 0.0f;
-
-            for (var j = 0; j < spectrum.Length; j++)
-            {
-                en += filterbank[i][j] * spectrum[j];
-            }
-
+            float en = SampleKernels.Dot(filterbank[i], spectrum);
             filtered[i] = MathF.Log(Math.Max(en, floor));
         }
     }
@@ -870,13 +846,7 @@ public static class FilterBanks
     {
         for (var i = 0; i < filterbank.Length; i++)
         {
-            var en = 0.0f;
-
-            for (var j = 0; j < spectrum.Length; j++)
-            {
-                en += filterbank[i][j] * spectrum[j];
-            }
-
+            float en = SampleKernels.Dot(filterbank[i], spectrum);
             filtered[i] = MathF.Log10(Math.Max(en, floor));
         }
     }
@@ -893,13 +863,7 @@ public static class FilterBanks
     {
         for (var i = 0; i < filterbank.Length; i++)
         {
-            var en = 0.0f;
-
-            for (var j = 0; j < spectrum.Length; j++)
-            {
-                en += filterbank[i][j] * spectrum[j];
-            }
-
+            float en = SampleKernels.Dot(filterbank[i], spectrum);
             filtered[i] = Scale.ToDecibelPower(Math.Max(en, minLevel));
         }
     }
@@ -916,13 +880,7 @@ public static class FilterBanks
     {
         for (var i = 0; i < filterbank.Length; i++)
         {
-            var en = 0.0f;
-
-            for (var j = 0; j < spectrum.Length; j++)
-            {
-                en += filterbank[i][j] * spectrum[j];
-            }
-
+            float en = SampleKernels.Dot(filterbank[i], spectrum);
             filtered[i] = MathF.Pow(en, power);
         }
     }

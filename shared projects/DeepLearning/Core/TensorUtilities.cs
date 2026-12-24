@@ -114,10 +114,10 @@ public static class TensorUtilities
     /// <summary>
     /// Fills a tensor with uniform random values in [-scale, scale].
     /// </summary>
-    public static void FillUniformRandom<T>(Tensor<T> tensor, T scale, Random? random = null)
+    public static void FillUniformRandom<T>(Tensor<T> tensor, T scale, System.Random? random = null)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
     {
-        random ??= Random.Shared;
+        random ??= System.Random.Shared;
         var span = tensor.Values;
         for (int i = 0; i < span.Length; i++)
         {

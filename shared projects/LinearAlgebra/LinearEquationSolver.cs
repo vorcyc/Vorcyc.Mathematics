@@ -1,30 +1,26 @@
-﻿namespace Vorcyc.Mathematics.LinearAlgebra;
+namespace Vorcyc.Mathematics.LinearAlgebra;
 
 using System.Numerics;
+using Vorcyc.Mathematics;
 
 /// <summary>
-/// 提供求解线性方程组 Ax = b 的方法。
+/// Solves linear systems Ax = b.
 /// </summary>
 /// <remarks>
-/// 该类包含多种线性方程组求解算法，包括高斯消元法、LU 分解法、Jacobi 迭代法和 Gauss-Seidel 迭代法。
-/// 所有方法假设输入矩阵 A 为方阵，且支持泛型浮点数类型。
-/// 
-/// 优化版本包括：
-/// - 移除对 <c>Vector{T}</c> 的依赖，使用 <c>T[]</c> 表示向量。
-/// - 添加数值稳定性检查，防止除零。
-/// - 使用向量化计算提升性能（可选）。
+/// The solvers are Gaussian elimination with pivoting, LU factorization, Cholesky factorization, least squares, Jacobi iteration, and Gauss–Seidel iteration.
+/// Square-system methods require a square coefficient matrix. Element types are floating-point.
 /// </remarks>
 public static class LinearEquationSolver
 {
     /// <summary>
-    /// 使用高斯消元法（带主元选择）求解线性方程组 Ax = b。
+    /// Solves Ax = b by Gaussian elimination with partial pivoting.
     /// </summary>
-    /// <typeparam name="T">数值类型，必须实现 <see cref="IFloatingPointIeee754{T}"/> 接口。</typeparam>
-    /// <param name="A">系数矩阵 A。</param>
-    /// <param name="b">常数向量 b。</param>
-    /// <returns>解向量 x。</returns>
-    /// <exception cref="ArgumentException">当 <paramref name="A"/> 不是方阵或与 <paramref name="b"/> 维度不匹配时抛出。</exception>
-    /// <exception cref="InvalidOperationException">当矩阵不可逆时抛出。</exception>
+    /// <typeparam name="T">Floating-point type of the matrix and the vectors.</typeparam>
+    /// <param name="A">Coefficient matrix.</param>
+    /// <param name="b">Right-hand side.</param>
+    /// <returns>Solution vector.</returns>
+    /// <exception cref="ArgumentException"><paramref name="A"/> is not square, or its row count does not match <paramref name="b"/>.</exception>
+    /// <exception cref="InvalidOperationException">The matrix is not invertible.</exception>
     public static T[] GaussianEliminationSolve<T>(Matrix<T> A, T[] b) where T : struct, IFloatingPointIeee754<T>
     {
         var x = new T[b.Length];
@@ -33,8 +29,16 @@ public static class LinearEquationSolver
     }
 
     /// <summary>
-    /// 高斯消元求解 Ax=b，结果写入 <paramref name="x"/>；可选复用 <paramref name="augmentedWorkspace"/>（尺寸 n×(n+1)）。
+    /// Solves Ax = b by Gaussian elimination and writes the solution into <paramref name="x"/>.
+    /// <paramref name="augmentedWorkspace"/>, when supplied, must be n by n+1 and is reused as the augmented matrix.
     /// </summary>
+    /// <typeparam name="T">Floating-point type of the matrix and the vectors.</typeparam>
+    /// <param name="A">Coefficient matrix.</param>
+    /// <param name="b">Right-hand side.</param>
+    /// <param name="x">Buffer that receives the solution. Its length must be at least the length of <paramref name="b"/>.</param>
+    /// <param name="augmentedWorkspace">Optional n by n+1 workspace. A new matrix is allocated when the size does not match.</param>
+    /// <exception cref="ArgumentException"><paramref name="A"/> is not square, <paramref name="b"/> has the wrong length, or <paramref name="x"/> is too short.</exception>
+    /// <exception cref="InvalidOperationException">The matrix is not invertible.</exception>
     public static void GaussianEliminationSolve<T>(
         Matrix<T> A,
         ReadOnlySpan<T> b,
@@ -98,14 +102,14 @@ public static class LinearEquationSolver
     }
 
     /// <summary>
-    /// 使用 LU 分解法求解线性方程组 Ax = b。
+    /// Solves Ax = b from an LU factorization with partial pivoting.
     /// </summary>
-    /// <typeparam name="T">数值类型，必须实现 <see cref="IFloatingPointIeee754{T}"/> 接口。</typeparam>
-    /// <param name="A">系数矩阵 A。</param>
-    /// <param name="b">常数向量 b。</param>
-    /// <returns>解向量 x。</returns>
-    /// <exception cref="ArgumentException">当 <paramref name="A"/> 不是方阵或与 <paramref name="b"/> 维度不匹配时抛出。</exception>
-    /// <exception cref="InvalidOperationException">当矩阵不可逆时抛出。</exception>
+    /// <typeparam name="T">Floating-point type of the matrix and the vectors.</typeparam>
+    /// <param name="A">Coefficient matrix.</param>
+    /// <param name="b">Right-hand side.</param>
+    /// <returns>Solution vector.</returns>
+    /// <exception cref="ArgumentException"><paramref name="A"/> is not square, or its row count does not match <paramref name="b"/>.</exception>
+    /// <exception cref="InvalidOperationException">The matrix is not invertible.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T[] LUSolve<T>(Matrix<T> A, T[] b) where T : struct, IFloatingPointIeee754<T>
     {
@@ -152,8 +156,14 @@ public static class LinearEquationSolver
     }
 
     /// <summary>
-    /// 使用 Cholesky 分解求解对称正定方程组 Ax = b（A = LLᵀ）。
+    /// Solves the symmetric positive-definite system Ax = b by Cholesky factorization, A = LLᵀ.
     /// </summary>
+    /// <typeparam name="T">Floating-point type of the matrix and the vectors.</typeparam>
+    /// <param name="A">Symmetric positive-definite coefficient matrix.</param>
+    /// <param name="b">Right-hand side.</param>
+    /// <returns>Solution vector.</returns>
+    /// <exception cref="ArgumentException"><paramref name="A"/> is not square, or its row count does not match <paramref name="b"/>.</exception>
+    /// <exception cref="InvalidOperationException">The matrix is not positive definite.</exception>
     public static T[] CholeskySolve<T>(Matrix<T> A, T[] b)
         where T : struct, IFloatingPointIeee754<T>
     {
@@ -187,34 +197,37 @@ public static class LinearEquationSolver
     }
 
     /// <summary>
-    /// 求解超定或适定最小二乘问题 min ‖Ax - y‖²（法方程 + Cholesky/LU）。
+    /// Solves the least-squares problem min ‖Ax − y‖² by the normal equations, using Cholesky or LU.
+    /// An ill-conditioned or indefinite normal matrix falls back to the thin SVD pseudoinverse.
     /// </summary>
-    /// <param name="designMatrix">设计矩阵 A (n×p)。</param>
-    /// <param name="y">观测向量 (n)。</param>
-    public static T[] SolveLeastSquares<T>(Matrix<T> designMatrix, ReadOnlySpan<T> y)
+    /// <typeparam name="T">Floating-point type of the design matrix and the observations.</typeparam>
+    /// <param name="designMatrix">Design matrix A, with one row per observation.</param>
+    /// <param name="y">Observation vector. Its length is the row count of <paramref name="designMatrix"/>.</param>
+    /// <param name="context">Execution policy for the normal-equation products. Null uses the ambient context.</param>
+    /// <returns>Least-squares coefficient vector.</returns>
+    /// <exception cref="ArgumentException">The length of <paramref name="y"/> does not match the row count.</exception>
+    public static T[] SolveLeastSquares<T>(Matrix<T> designMatrix, ReadOnlySpan<T> y, ComputingContext? context = null)
         where T : struct, IFloatingPointIeee754<T>
     {
         if (y.Length != designMatrix.Rows)
             throw new ArgumentException("Observation vector length must match the number of matrix rows.", nameof(y));
 
         var xt = designMatrix.Transpose();
-        var xtx = xt * designMatrix;
-        int p = designMatrix.Columns;
-        var xty = new T[p];
-        for (int j = 0; j < p; j++)
-        {
-            T sum = T.Zero;
-            for (int i = 0; i < y.Length; i++)
-                sum += xt[j, i] * y[i];
-            xty[j] = sum;
-        }
-
+        var xtx = Matrix<T>.Multiply(xt, designMatrix, context);
+        var xty = NormalRightHandSide(xt, y, context);
         return SolveNormalEquations(designMatrix, xtx, xty, y);
     }
 
     /// <summary>
-    /// 求解岭回归最小二乘 min ‖Ax - y‖² + λ‖β‖²。
+    /// Solves the ridge problem min ‖Ax − y‖² + λ‖β‖².
     /// </summary>
+    /// <typeparam name="T">Floating-point type of the design matrix and the observations.</typeparam>
+    /// <param name="designMatrix">Design matrix A, with one row per observation.</param>
+    /// <param name="y">Observation vector. Its length is the row count of <paramref name="designMatrix"/>.</param>
+    /// <param name="lambda">Nonnegative ridge penalty.</param>
+    /// <param name="regularizeIntercept">When false, the first coefficient is left unpenalized.</param>
+    /// <returns>Ridge coefficient vector.</returns>
+    /// <exception cref="ArgumentException">The length of <paramref name="y"/> does not match the row count.</exception>
     public static T[] SolveRidgeLeastSquares<T>(
         Matrix<T> designMatrix,
         ReadOnlySpan<T> y,
@@ -226,22 +239,33 @@ public static class LinearEquationSolver
             throw new ArgumentException("Observation vector length must match the number of matrix rows.", nameof(y));
 
         var xt = designMatrix.Transpose();
-        var xtx = xt * designMatrix;
+        var xtx = Matrix<T>.Multiply(xt, designMatrix, context: null);
         int p = designMatrix.Columns;
         int start = regularizeIntercept ? 0 : 1;
         for (int i = start; i < p; i++)
             xtx[i, i] += lambda;
 
-        var xty = new T[p];
-        for (int j = 0; j < p; j++)
-        {
-            T sum = T.Zero;
-            for (int i = 0; i < y.Length; i++)
-                sum += xt[j, i] * y[i];
-            xty[j] = sum;
-        }
-
+        var xty = NormalRightHandSide(xt, y, context: null);
         return SolveNormalEquations(designMatrix, xtx, xty, y);
+    }
+
+    /// <summary>
+    /// Each column of <c>Xᵀ y</c> is an independent reduction. Cholesky and LU stay scalar.
+    /// </summary>
+    static T[] NormalRightHandSide<T>(Matrix<T> xt, ReadOnlySpan<T> y, ComputingContext? context)
+        where T : struct, IFloatingPointIeee754<T>
+    {
+        int p = xt.Rows;
+        int n = y.Length;
+        var yData = y.ToArray();
+        var xty = new T[p];
+        bool outer = ComputingContextExecution.UseParallelIndexed(context, p, Math.Max(n, 1));
+        var inner = SampleKernels.Nested(context, outer);
+        ComputingContextExecution.ForEach(context, 0, p, column =>
+        {
+            xty[column] = xt.DotRow(column, yData, inner);
+        }, workPerItem: Math.Max(n, 1));
+        return xty;
     }
 
     private static T[] SolveNormalEquations<T>(
@@ -273,32 +297,40 @@ public static class LinearEquationSolver
     }
 
     /// <summary>
-    /// 使用薄 SVD 伪逆求解最小二乘问题 min ‖Ax - y‖²，适用于秩亏或病态设计矩阵。
+    /// Solves min ‖Ax − y‖² with the thin SVD pseudoinverse. Suitable for a rank-deficient or ill-conditioned design matrix.
     /// </summary>
+    /// <typeparam name="T">Floating-point type of the design matrix and the observations.</typeparam>
+    /// <param name="designMatrix">Design matrix A, with one row per observation.</param>
+    /// <param name="y">Observation vector. Its length is the row count of <paramref name="designMatrix"/>.</param>
+    /// <param name="tolerance">Singular-value cutoff. Null uses the pseudoinverse default.</param>
+    /// <param name="context">Execution policy for the pseudoinverse and the product. Null uses the ambient context.</param>
+    /// <returns>Least-squares coefficient vector.</returns>
+    /// <exception cref="ArgumentException">The length of <paramref name="y"/> does not match the row count.</exception>
     public static T[] SolveLeastSquaresSvd<T>(
         Matrix<T> designMatrix,
         ReadOnlySpan<T> y,
-        T? tolerance = null)
+        T? tolerance = null,
+        ComputingContext? context = null)
         where T : struct, IFloatingPointIeee754<T>
     {
         if (y.Length != designMatrix.Rows)
             throw new ArgumentException("Observation vector length must match the number of matrix rows.", nameof(y));
 
-        var pseudoinverse = MatrixDecomposition.Pseudoinverse(designMatrix, tolerance);
-        return pseudoinverse.Multiply(y);
+        var pseudoinverse = MatrixDecomposition.Pseudoinverse(designMatrix, tolerance, context);
+        return pseudoinverse.Multiply(y, context);
     }
 
     /// <summary>
-    /// 使用 Jacobi 迭代法求解线性方程组 Ax = b。
+    /// Solves Ax = b by Jacobi iteration.
     /// </summary>
-    /// <typeparam name="T">数值类型，必须实现 <see cref="IFloatingPointIeee754{T}"/> 接口。</typeparam>
-    /// <param name="A">系数矩阵 A。</param>
-    /// <param name="b">常数向量 b。</param>
-    /// <param name="tolerance">收敛容差。</param>
-    /// <param name="maxIterations">最大迭代次数，默认值为 1000。</param>
-    /// <returns>解向量 x。</returns>
-    /// <exception cref="ArgumentException">当 <paramref name="A"/> 不是方阵或与 <paramref name="b"/> 维度不匹配时抛出。</exception>
-    /// <exception cref="InvalidOperationException">当对角线元素为零或迭代未收敛时抛出。</exception>
+    /// <typeparam name="T">Floating-point type of the matrix and the vectors.</typeparam>
+    /// <param name="A">Coefficient matrix. Diagonal entries must be nonzero.</param>
+    /// <param name="b">Right-hand side.</param>
+    /// <param name="tolerance">Convergence tolerance on the maximum component change.</param>
+    /// <param name="maxIterations">Iteration limit. The default is 1000.</param>
+    /// <returns>Solution vector.</returns>
+    /// <exception cref="ArgumentException"><paramref name="A"/> is not square, or its row count does not match <paramref name="b"/>.</exception>
+    /// <exception cref="InvalidOperationException">A diagonal entry is zero, or the iteration does not converge.</exception>
     public static T[] JacobiSolve<T>(Matrix<T> A, T[] b, T tolerance, int maxIterations = 1000) where T : struct, IFloatingPointIeee754<T>
     {
         if (A.Rows != A.Columns)
@@ -342,16 +374,16 @@ public static class LinearEquationSolver
     }
 
     /// <summary>
-    /// 使用 Gauss-Seidel 迭代法求解线性方程组 Ax = b。
+    /// Solves Ax = b by Gauss–Seidel iteration.
     /// </summary>
-    /// <typeparam name="T">数值类型，必须实现 <see cref="IFloatingPointIeee754{T}"/> 接口。</typeparam>
-    /// <param name="A">系数矩阵 A。</param>
-    /// <param name="b">常数向量 b。</param>
-    /// <param name="tolerance">收敛容差。</param>
-    /// <param name="maxIterations">最大迭代次数，默认值为 1000。</param>
-    /// <returns>解向量 x。</returns>
-    /// <exception cref="ArgumentException">当 <paramref name="A"/> 不是方阵或与 <paramref name="b"/> 维度不匹配时抛出。</exception>
-    /// <exception cref="InvalidOperationException">当对角线元素为零或迭代未收敛时抛出。</exception>
+    /// <typeparam name="T">Floating-point type of the matrix and the vectors.</typeparam>
+    /// <param name="A">Coefficient matrix. Diagonal entries must be nonzero.</param>
+    /// <param name="b">Right-hand side.</param>
+    /// <param name="tolerance">Convergence tolerance on the maximum component change.</param>
+    /// <param name="maxIterations">Iteration limit. The default is 1000.</param>
+    /// <returns>Solution vector.</returns>
+    /// <exception cref="ArgumentException"><paramref name="A"/> is not square, or its row count does not match <paramref name="b"/>.</exception>
+    /// <exception cref="InvalidOperationException">A diagonal entry is zero, or the iteration does not converge.</exception>
     public static T[] GaussSeidelSolve<T>(Matrix<T> A, T[] b, T tolerance, int maxIterations = 1000) where T : struct, IFloatingPointIeee754<T>
     {
         if (A.Rows != A.Columns)

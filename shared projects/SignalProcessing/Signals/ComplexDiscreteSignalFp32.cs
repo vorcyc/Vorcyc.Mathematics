@@ -1,7 +1,6 @@
 ﻿namespace Vorcyc.Mathematics.SignalProcessing.Signals;
 
 using Vorcyc.Mathematics.Numerics;
-using static Vorcyc.Mathematics.VMath;
 
 /// <summary>
 /// Base class for finite complex-valued discrete-time signals. 
@@ -232,7 +231,7 @@ public class ComplexDiscreteSignalFp32
     /// <summary>
     /// Gets the unwrapped phases of complex-valued samples.
     /// </summary>
-    public float[] PhaseUnwrapped => Unwrap(Phase);
+    public float[] PhaseUnwrapped => VMath.Unwrap(Phase);
 
 
     #region overloaded operators

@@ -24,7 +24,7 @@ internal static class SignalPhase0_test
     private static bool FromCopyRoundTrip()
     {
         var source = new float[] { 0.1f, 0.2f, 0.3f, -0.4f };
-        var signal = Signal.FromCopy(source, 48000.5f);
+        var signal = SignalFp32.FromCopy(source, 48000.5f);
 
         if (signal.Length != source.Length || signal.SamplingRate != 48000.5f)
         {
@@ -44,14 +44,14 @@ internal static class SignalPhase0_test
 
     private static bool SegmentIsZeroCopy()
     {
-        var signal = new Signal(8, 1000f);
+        var signal = new SignalFp32(8, 1000f);
         for (int i = 0; i < signal.Length; i++)
         {
             signal.Samples[i] = i;
         }
 
         var segment = signal[2, 3];
-        if (segment is not SignalSegment view || view.Length != 3)
+        if (segment is not SignalSegmentFp32 view || view.Length != 3)
         {
             return false;
         }
@@ -62,11 +62,11 @@ internal static class SignalPhase0_test
 
     private static bool CloneRangeMatchesDecouple()
     {
-        var signal = Signal.Constant(0.5f, 16, 8000f);
+        var signal = SignalFp32.Constant(0.5f, 16, 8000f);
         signal.Samples[0] = 1f;
         signal.Samples[15] = -1f;
 
-        if (signal[4, 6] is not SignalSegment segment)
+        if (signal[4, 6] is not SignalSegmentFp32 segment)
         {
             return false;
         }
@@ -88,7 +88,7 @@ internal static class SignalPhase0_test
 
     private static bool IndexerSetInvalidatesCache()
     {
-        var signal = Signal.Constant(1f, 32, 44100f);
+        var signal = SignalFp32.Constant(1f, 32, 44100f);
         var before = signal.Rms;
         signal[0] = 100f;
         return before != signal.Rms;
@@ -96,8 +96,8 @@ internal static class SignalPhase0_test
 
     private static bool OperatorMismatchThrows()
     {
-        var a = new Signal(4, 1000f);
-        var b = new Signal(8, 1000f);
+        var a = new SignalFp32(4, 1000f);
+        var b = new SignalFp32(8, 1000f);
 
         try
         {
@@ -114,7 +114,7 @@ internal static class SignalPhase0_test
     {
         const float sampleRate = 48000.5f;
         const int length = 48000;
-        var signal = new Signal(length, sampleRate);
+        var signal = new SignalFp32(length, sampleRate);
 
         if (signal.SamplingRate != sampleRate)
         {
@@ -126,7 +126,7 @@ internal static class SignalPhase0_test
             return false;
         }
 
-        var fromDuration = new Signal(TimeSpan.FromSeconds(1), 1000f);
+        var fromDuration = new SignalFp32(TimeSpan.FromSeconds(1), 1000f);
         return fromDuration.Length == 1000 && fromDuration.SamplingRate == 1000f;
     }
 }

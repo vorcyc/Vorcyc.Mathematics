@@ -27,7 +27,7 @@ public static class AudioFrontendLayers
             throw new ArgumentOutOfRangeException(nameof(samplingRate));
         }
 
-        var fftSize = windowSize.NextPowerOf2();
+        var fftSize = windowSize.NextPowerOf2;
         var melEdges = FilterBanks.MelBands(melBands, samplingRate, lowFrequency, highFrequency);
         var filterBank = FilterBanks.Triangular(fftSize, samplingRate, melEdges, mapper: Scale.HerzToMel);
 

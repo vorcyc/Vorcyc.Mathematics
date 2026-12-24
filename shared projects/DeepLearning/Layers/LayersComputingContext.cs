@@ -5,5 +5,5 @@ using Vorcyc.Mathematics;
 public static partial class Layers
 {
     private static void ForEachDepth(int depth, long workPerDepth, Action<int> body)
-        => ComputingContextExecution.ForEach(null, 0, depth, body, workPerDepth);
+        => NeuralParallel.ForEach(0, depth, body, workPerDepth);
 }

@@ -1,0 +1,83 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float64 : require
+#extension GL_ARB_gpu_shader_fp64 : require
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Samples { double samples[]; };
+layout(set = 0, binding = 1) buffer Matrix { double matrix[]; };
+layout(set = 0, binding = 2) buffer Rhs { double rhs[]; };
+layout(set = 0, binding = 3) buffer Coeff { double coeff[]; };
+layout(set = 0, binding = 4) buffer Status { double status[]; };
+layout(set = 0, binding = 5) buffer Sigma { double sigma[]; };
+layout(push_constant) uniform Push { uint n; uint order; } pc;
+void main() {
+    if (gl_GlobalInvocationID.x != 0u)
+        return;
+    int length = int(pc.n);
+    int order = int(pc.order);
+    int count = length - order;
+    double tiny = packDouble2x32(uvec2(0x00000040u, 0u));
+    for (int row = 1; row <= order; row++) {
+        for (int col = 1; col <= order; col++) {
+            precise double sum = 0.0LF;
+            int startA = order - row;
+            int startB = order - col;
+            for (int j = 0; j < count; j++)
+                sum += samples[startA + j] * samples[startB + j];
+            matrix[(row - 1) * order + (col - 1)] = sum;
+        }
+        precise double rhsSum = 0.0LF;
+        int start = order - row;
+        for (int j = 0; j < count; j++)
+            rhsSum += samples[start + j] * samples[order + j];
+        rhs[row - 1] = -rhsSum;
+    }
+    for (int k = 0; k < order; k++) {
+        int pivot = k;
+        double maxv = abs(matrix[k * order + k]);
+        for (int ii = k + 1; ii < order; ii++) {
+            double absv = abs(matrix[ii * order + k]);
+            if (absv > maxv) {
+                maxv = absv;
+                pivot = ii;
+            }
+        }
+        if (maxv < tiny) {
+            status[0] = 1.0LF;
+            return;
+        }
+        if (pivot != k) {
+            for (int j = k; j < order; j++) {
+                double tmp = matrix[k * order + j];
+                matrix[k * order + j] = matrix[pivot * order + j];
+                matrix[pivot * order + j] = tmp;
+            }
+            double rhsTmp = rhs[k];
+            rhs[k] = rhs[pivot];
+            rhs[pivot] = rhsTmp;
+        }
+        double diag = matrix[k * order + k];
+        for (int ii = k + 1; ii < order; ii++) {
+            double factor = matrix[ii * order + k] / diag;
+            matrix[ii * order + k] = 0.0LF;
+            for (int j = k + 1; j < order; j++)
+                matrix[ii * order + j] -= factor * matrix[k * order + j];
+            rhs[ii] -= factor * rhs[k];
+        }
+    }
+    coeff[0] = 1.0LF;
+    for (int ii = order - 1; ii >= 0; ii--) {
+        double sum = rhs[ii];
+        for (int j = ii + 1; j < order; j++)
+            sum -= matrix[ii * order + j] * coeff[j + 1];
+        coeff[ii + 1] = sum / matrix[ii * order + ii];
+    }
+    double sse = 0.0LF;
+    for (int t = order; t < length; t++) {
+        double err = samples[t];
+        for (int j = 1; j <= order; j++)
+            err += coeff[j] * samples[t - j];
+        sse += err * err;
+    }
+    sigma[0] = count > 0 ? sse / double(count) : 0.0LF;
+    status[0] = 0.0LF;
+}

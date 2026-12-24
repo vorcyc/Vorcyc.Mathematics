@@ -6,12 +6,12 @@ using System.Globalization;
 /// <summary>
 /// Represents a rectangle structure with floating-point coordinates and dimensions.
 /// </summary>
-public struct RectangleFP32
+public struct RectangleFp32
 {
     /// <summary>
-    /// Represents an empty <see cref="RectangleFP32"/> structure.
+    /// Represents an empty <see cref="RectangleFp32"/> structure.
     /// </summary>
-    public readonly static RectangleFP32 Empty = new RectangleFP32(0, 0, 0, 0);
+    public readonly static RectangleFp32 Empty = new RectangleFp32(0, 0, 0, 0);
 
     /// <summary>
     /// Gets or sets the X coordinate of the rectangle.
@@ -92,13 +92,13 @@ public struct RectangleFP32
     public float Top => Y;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="RectangleFP32"/> structure with the specified coordinates and dimensions.
+    /// Initializes a new instance of the <see cref="RectangleFp32"/> structure with the specified coordinates and dimensions.
     /// </summary>
     /// <param name="x">The X coordinate.</param>
     /// <param name="y">The Y coordinate.</param>
     /// <param name="width">The width.</param>
     /// <param name="height">The height.</param>
-    public RectangleFP32(float x, float y, float width, float height)
+    public RectangleFp32(float x, float y, float width, float height)
     {
         X = x;
         Y = y;
@@ -107,11 +107,11 @@ public struct RectangleFP32
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="RectangleFP32"/> structure with the specified location and size.
+    /// Initializes a new instance of the <see cref="RectangleFp32"/> structure with the specified location and size.
     /// </summary>
     /// <param name="location">The location.</param>
     /// <param name="size">The size.</param>
-    public RectangleFP32(PointFp32 location, SizeFp32 size)
+    public RectangleFp32(PointFp32 location, SizeFp32 size)
     {
         X = location.X;
         Y = location.Y;
@@ -139,24 +139,24 @@ public struct RectangleFP32
     /// </summary>
     /// <param name="rect">The rectangle.</param>
     /// <returns><c>true</c> if the rectangle is inside the current rectangle; otherwise, <c>false</c>.</returns>
-    public bool Contains(RectangleFP32 rect) => X <= rect.X && rect.X + rect.Width <= X + Width && Y <= rect.Y && rect.Y + rect.Height <= Y + Height;
+    public bool Contains(RectangleFp32 rect) => X <= rect.X && rect.X + rect.Width <= X + Width && Y <= rect.Y && rect.Y + rect.Height <= Y + Height;
 
     /// <summary>
     /// Determines whether the specified object is equal to the current object.
     /// </summary>
     /// <param name="obj">The object to compare with the current object.</param>
     /// <returns><c>true</c> if the specified object is equal to the current object; otherwise, <c>false</c>.</returns>
-    public override bool Equals(object obj) => obj is RectangleFP32 rectangle && this == rectangle;
+    public override bool Equals(object obj) => obj is RectangleFp32 rectangle && this == rectangle;
 
     /// <summary>
-    /// Creates a <see cref="RectangleFP32"/> structure from the specified left, top, right, and bottom edge coordinates.
+    /// Creates a <see cref="RectangleFp32"/> structure from the specified left, top, right, and bottom edge coordinates.
     /// </summary>
     /// <param name="left">The left edge X coordinate.</param>
     /// <param name="top">The top edge Y coordinate.</param>
     /// <param name="right">The right edge X coordinate.</param>
     /// <param name="bottom">The bottom edge Y coordinate.</param>
-    /// <returns>A <see cref="RectangleFP32"/> structure with the specified edges.</returns>
-    public static RectangleFP32 FromLTRB(float left, float top, float right, float bottom) => new RectangleFP32(left, top, right - left, bottom - top);
+    /// <returns>A <see cref="RectangleFp32"/> structure with the specified edges.</returns>
+    public static RectangleFp32 FromLTRB(float left, float top, float right, float bottom) => new RectangleFp32(left, top, right - left, bottom - top);
 
     /// <summary>
     /// Returns the hash code for this instance.
@@ -190,7 +190,7 @@ public struct RectangleFP32
     /// <param name="x">The amount to inflate in the X direction.</param>
     /// <param name="y">The amount to inflate in the Y direction.</param>
     /// <returns>The inflated rectangle.</returns>
-    public static RectangleFP32 Inflate(RectangleFP32 rect, float x, float y)
+    public static RectangleFp32 Inflate(RectangleFp32 rect, float x, float y)
     {
         var rectangle = rect;
         rectangle.Inflate(x, y);
@@ -201,7 +201,7 @@ public struct RectangleFP32
     /// Computes the intersection of the current rectangle with the specified rectangle.
     /// </summary>
     /// <param name="rect">The rectangle to intersect with.</param>
-    public void Intersect(RectangleFP32 rect)
+    public void Intersect(RectangleFp32 rect)
     {
         var rectangle = Intersect(this, rect);
         X = rectangle.X;
@@ -216,7 +216,7 @@ public struct RectangleFP32
     /// <param name="a">The first rectangle.</param>
     /// <param name="b">The second rectangle.</param>
     /// <returns>The intersection of the two rectangles.</returns>
-    public static RectangleFP32 Intersect(RectangleFP32 a, RectangleFP32 b)
+    public static RectangleFp32 Intersect(RectangleFp32 a, RectangleFp32 b)
     {
         var x1 = Math.Max(a.X, b.X);
         var x2 = Math.Min(a.X + a.Width, b.X + b.Width);
@@ -226,7 +226,7 @@ public struct RectangleFP32
         {
             return Empty;
         }
-        return new RectangleFP32(x1, y1, x2 - x1, y2 - y1);
+        return new RectangleFp32(x1, y1, x2 - x1, y2 - y1);
     }
 
     /// <summary>
@@ -234,7 +234,7 @@ public struct RectangleFP32
     /// </summary>
     /// <param name="rect">The rectangle to check.</param>
     /// <returns><c>true</c> if the rectangles intersect; otherwise, <c>false</c>.</returns>
-    public bool IntersectsWith(RectangleFP32 rect) => rect.X < X + Width && X < rect.X + rect.Width && rect.Y < Y + Height && Y < rect.Y + rect.Height;
+    public bool IntersectsWith(RectangleFp32 rect) => rect.X < X + Width && X < rect.X + rect.Width && rect.Y < Y + Height && Y < rect.Y + rect.Height;
 
     /// <summary>
     /// Offsets the rectangle by the specified amount.
@@ -254,26 +254,26 @@ public struct RectangleFP32
     }
 
     /// <summary>
-    /// Determines whether two <see cref="RectangleFP32"/> instances are equal.
+    /// Determines whether two <see cref="RectangleFp32"/> instances are equal.
     /// </summary>
-    /// <param name="left">The first <see cref="RectangleFP32"/> instance.</param>
-    /// <param name="right">The second <see cref="RectangleFP32"/> instance.</param>
+    /// <param name="left">The first <see cref="RectangleFp32"/> instance.</param>
+    /// <param name="right">The second <see cref="RectangleFp32"/> instance.</param>
     /// <returns><c>true</c> if the two instances are equal; otherwise, <c>false</c>.</returns>
-    public static bool operator ==(RectangleFP32 left, RectangleFP32 right) => left.X == right.X && left.Y == right.Y && left.Width == right.Width && left.Height == right.Height;
+    public static bool operator ==(RectangleFp32 left, RectangleFp32 right) => left.X == right.X && left.Y == right.Y && left.Width == right.Width && left.Height == right.Height;
 
     /// <summary>
-    /// Implicitly converts a <see cref="System.Drawing.Rectangle"/> to a <see cref="RectangleFP32"/>.
+    /// Implicitly converts a <see cref="System.Drawing.Rectangle"/> to a <see cref="RectangleFp32"/>.
     /// </summary>
     /// <param name="r">The <see cref="Rectangle"/> instance to convert.</param>
-    public static implicit operator RectangleFP32(System.Drawing.Rectangle r) => new RectangleFP32(r.X, r.Y, r.Width, r.Height);
+    public static implicit operator RectangleFp32(System.Drawing.Rectangle r) => new RectangleFp32(r.X, r.Y, r.Width, r.Height);
 
     /// <summary>
-    /// Determines whether two <see cref="RectangleFP32"/> instances are not equal.
+    /// Determines whether two <see cref="RectangleFp32"/> instances are not equal.
     /// </summary>
-    /// <param name="left">The first <see cref="RectangleFP32"/> instance.</param>
-    /// <param name="right">The second <see cref="RectangleFP32"/> instance.</param>
+    /// <param name="left">The first <see cref="RectangleFp32"/> instance.</param>
+    /// <param name="right">The second <see cref="RectangleFp32"/> instance.</param>
     /// <returns><c>true</c> if the two instances are not equal; otherwise, <c>false</c>.</returns>
-    public static bool operator !=(RectangleFP32 left, RectangleFP32 right) => !(left == right);
+    public static bool operator !=(RectangleFp32 left, RectangleFp32 right) => !(left == right);
 
     /// <summary>
     /// Returns a string that represents the current object.
@@ -287,12 +287,12 @@ public struct RectangleFP32
     /// <param name="a">The first rectangle.</param>
     /// <param name="b">The second rectangle.</param>
     /// <returns>The union of the two rectangles.</returns>
-    public static RectangleFP32 Union(RectangleFP32 a, RectangleFP32 b)
+    public static RectangleFp32 Union(RectangleFp32 a, RectangleFp32 b)
     {
         var x1 = Math.Min(a.X, b.X);
         var x2 = Math.Max(a.X + a.Width, b.X + b.Width);
         var y1 = Math.Min(a.Y, b.Y);
         var y2 = Math.Max(a.Y + a.Height, b.Y + b.Height);
-        return new RectangleFP32(x1, y1, x2 - x1, y2 - y1);
+        return new RectangleFp32(x1, y1, x2 - x1, y2 - y1);
     }
 }

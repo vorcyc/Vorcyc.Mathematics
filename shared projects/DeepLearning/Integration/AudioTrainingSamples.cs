@@ -10,7 +10,7 @@ using Vorcyc.Mathematics.SignalProcessing.Fourier;
 namespace Vorcyc.Mathematics.DeepLearning.Integration;
 
 /// <summary>
-/// Builds <see cref="BatchLabelSample{float}"/> instances from DSP <see cref="Signal"/> inputs.
+/// Builds <see cref="BatchLabelSample{float}"/> instances from DSP <see cref="SignalFp32"/> inputs.
 /// </summary>
 public static class AudioTrainingSamples
 {
@@ -33,7 +33,7 @@ public static class AudioTrainingSamples
     /// Builds a waveform → scalar regression sample (N×1×1×L input, N×1×1×1 target).
     /// </summary>
     public static BatchLabelSample<float> WaveformRegression(
-        IReadOnlyList<Signal> signals,
+        IReadOnlyList<SignalFp32> signals,
         IReadOnlyList<float> targets)
     {
         if (signals.Count != targets.Count)
@@ -76,10 +76,10 @@ public static class AudioTrainingSamples
     /// Builds a labeled batch from magnitude spectrograms and class indices.
     /// </summary>
     public static BatchLabelSample<float> SpectrogramClassification(
-        IReadOnlyList<Signal> signals,
+        IReadOnlyList<SignalFp32> signals,
         IReadOnlyList<int> classIndices,
         int numClasses,
-        Stft stft,
+        StftFp32 stft,
         bool normalize = true)
     {
         if (signals.Count != classIndices.Count)
@@ -96,7 +96,7 @@ public static class AudioTrainingSamples
     /// Builds a labeled batch from raw waveform vectors (N×1×1×L).
     /// </summary>
     public static BatchLabelSample<float> WaveformClassification(
-        IReadOnlyList<Signal> signals,
+        IReadOnlyList<SignalFp32> signals,
         IReadOnlyList<int> classIndices,
         int numClasses)
     {
@@ -114,10 +114,10 @@ public static class AudioTrainingSamples
     /// Builds a labeled batch from averaged periodogram vectors (N×1×1×F).
     /// </summary>
     public static BatchLabelSample<float> PeriodogramClassification(
-        IReadOnlyList<Signal> signals,
+        IReadOnlyList<SignalFp32> signals,
         IReadOnlyList<int> classIndices,
         int numClasses,
-        Stft stft)
+        StftFp32 stft)
     {
         if (signals.Count != classIndices.Count)
         {
@@ -133,10 +133,10 @@ public static class AudioTrainingSamples
     /// Builds a labeled batch from time-averaged frame features (N×1×1×F).
     /// </summary>
     public static BatchLabelSample<float> FeatureMeanClassification(
-        IReadOnlyList<Signal> signals,
+        IReadOnlyList<SignalFp32> signals,
         IReadOnlyList<int> classIndices,
         int numClasses,
-        FeatureExtractor extractor)
+        FeatureExtractorFp32 extractor)
     {
         if (signals.Count != classIndices.Count)
         {
@@ -152,20 +152,20 @@ public static class AudioTrainingSamples
     /// Builds a labeled batch from per-frame MFCC features (N×T×F×1).
     /// </summary>
     public static BatchLabelSample<float> MfccSequenceClassification(
-        IReadOnlyList<Signal> signals,
+        IReadOnlyList<SignalFp32> signals,
         IReadOnlyList<int> classIndices,
         int numClasses,
-        MfccExtractor mfcc)
+        MfccExtractorFp32 mfcc)
         => FeatureSequenceClassification(signals, classIndices, numClasses, mfcc);
 
     /// <summary>
     /// Builds a labeled batch from per-frame extractor features (N×T×F×1).
     /// </summary>
     public static BatchLabelSample<float> FeatureSequenceClassification(
-        IReadOnlyList<Signal> signals,
+        IReadOnlyList<SignalFp32> signals,
         IReadOnlyList<int> classIndices,
         int numClasses,
-        FeatureExtractor extractor)
+        FeatureExtractorFp32 extractor)
     {
         if (signals.Count != classIndices.Count)
         {
@@ -180,9 +180,9 @@ public static class AudioTrainingSamples
     /// <summary>
     /// Creates a compact MFCC extractor for 8 kHz integration tests and small models.
     /// </summary>
-    public static MfccExtractor CreateDefaultMfccExtractor(int samplingRate, int featureCount = 13)
+    public static MfccExtractorFp32 CreateDefaultMfccExtractor(int samplingRate, int featureCount = 13)
     {
-        return new MfccExtractor(new MfccOptions
+        return new MfccExtractorFp32(new MfccOptions
         {
             SamplingRate = samplingRate,
             FrameSize = 256,
@@ -195,14 +195,14 @@ public static class AudioTrainingSamples
     /// <summary>
     /// Creates a time-domain feature extractor (energy, rms, zcr, entropy).
     /// </summary>
-    public static TimeDomainFeaturesExtractor CreateDefaultTimeDomainExtractor(int samplingRate)
+    public static TimeDomainFeaturesExtractorFp32 CreateDefaultTimeDomainExtractor(int samplingRate)
     {
-        return new TimeDomainFeaturesExtractor(new MultiFeatureOptions
+        return new TimeDomainFeaturesExtractorFp32(new MultiFeatureOptions
         {
             SamplingRate = samplingRate,
             FrameSize = 256,
             HopSize = 128,
-            FeatureList = TimeDomainFeaturesExtractor.FeatureSet
+            FeatureList = TimeDomainFeaturesExtractorFp32.FeatureSet
         });
     }
 }

@@ -3,8 +3,9 @@ using System.Numerics;
 namespace Vorcyc.Mathematics.Calculus.Series;
 
 /// <summary>
-/// 可选拟合工作区，复用采样缓冲以避免重复分配。
+/// Reusable sample buffers for fitting a <see cref="ChebyshevSeries{T}"/>.
 /// </summary>
+/// <typeparam name="T">The floating-point type. Must implement <see cref="IFloatingPointIeee754{T}"/>.</typeparam>
 public sealed class ChebyshevFitWorkspace<T> where T : struct, IFloatingPointIeee754<T>
 {
     private T[]? _functionSamples;
@@ -62,14 +63,19 @@ public sealed class ChebyshevFitWorkspace<T> where T : struct, IFloatingPointIee
 }
 
 /// <summary>
-/// 第一类 Chebyshev 级数：f(x) ≈ Σ aₖ Tₖ(x)，x ∈ [-1,1]。
+/// A Chebyshev series of the first kind on [-1, 1], approximating f(x) by a sum of a_k T_k(x).
 /// </summary>
+/// <typeparam name="T">The floating-point type. Must implement <see cref="IFloatingPointIeee754{T}"/>.</typeparam>
 public sealed class ChebyshevSeries<T> where T : struct, IFloatingPointIeee754<T>
 {
     private readonly T[] _coefficients;
     private readonly T _two;
 
-    /// <summary>用 Chebyshev 系数初始化。</summary>
+    /// <summary>
+    /// Creates a series from Chebyshev coefficients, beginning with the constant term.
+    /// </summary>
+    /// <param name="coefficients">The coefficients a_0 through a_n. The span must not be empty.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="coefficients"/> is empty.</exception>
     public ChebyshevSeries(ReadOnlySpan<T> coefficients)
     {
         if (coefficients.IsEmpty) throw new ArgumentException("Coefficients cannot be empty.", nameof(coefficients));
@@ -78,8 +84,15 @@ public sealed class ChebyshevSeries<T> where T : struct, IFloatingPointIeee754<T
     }
 
     /// <summary>
-    /// 在区间 [a,b] 上对函数采样并估算 Chebyshev 系数（离散余弦型求和）。
+    /// Fits a Chebyshev series by sampling <paramref name="func"/> on [<paramref name="a"/>, <paramref name="b"/>] and using a discrete cosine sum.
     /// </summary>
+    /// <param name="func">The function to fit.</param>
+    /// <param name="order">The highest Chebyshev degree. It must be non-negative.</param>
+    /// <param name="a">The left endpoint of the physical interval.</param>
+    /// <param name="b">The right endpoint of the physical interval.</param>
+    /// <param name="sampleCount">The number of sample points. It must be at least <paramref name="order"/> + 1.</param>
+    /// <returns>The fitted series on the mapped interval [-1, 1].</returns>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="order"/> is negative or <paramref name="sampleCount"/> is less than <paramref name="order"/> + 1.</exception>
     public static ChebyshevSeries<T> FromFunction(
         SingleVariableFunction<T> func,
         int order,
@@ -89,8 +102,16 @@ public sealed class ChebyshevSeries<T> where T : struct, IFloatingPointIeee754<T
         FromFunction(func, order, a, b, sampleCount, workspace: null);
 
     /// <summary>
-    /// 拟合 Chebyshev 级数；传入 <paramref name="workspace"/> 可复用采样缓冲。
+    /// Fits a Chebyshev series by sampling <paramref name="func"/> on [<paramref name="a"/>, <paramref name="b"/>].
     /// </summary>
+    /// <param name="func">The function to fit.</param>
+    /// <param name="order">The highest Chebyshev degree. It must be non-negative.</param>
+    /// <param name="a">The left endpoint of the physical interval.</param>
+    /// <param name="b">The right endpoint of the physical interval.</param>
+    /// <param name="sampleCount">The number of sample points. It must be at least <paramref name="order"/> + 1.</param>
+    /// <param name="workspace">Buffers reused for samples and the cosine table. Null allocates new buffers.</param>
+    /// <returns>The fitted series on the mapped interval [-1, 1].</returns>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="order"/> is negative or <paramref name="sampleCount"/> is less than <paramref name="order"/> + 1.</exception>
     public static ChebyshevSeries<T> FromFunction(
         SingleVariableFunction<T> func,
         int order,
@@ -160,7 +181,11 @@ public sealed class ChebyshevSeries<T> where T : struct, IFloatingPointIeee754<T
         return buffer;
     }
 
-    /// <summary>在 [-1,1] 上求值。</summary>
+    /// <summary>
+    /// Evaluates the series at a point of the reference interval [-1, 1].
+    /// </summary>
+    /// <param name="x">The evaluation point on [-1, 1].</param>
+    /// <returns>The series value at <paramref name="x"/>.</returns>
     public T Evaluate(T x)
     {
         if (_coefficients.Length == 1)
@@ -178,7 +203,13 @@ public sealed class ChebyshevSeries<T> where T : struct, IFloatingPointIeee754<T
         return _coefficients[0] + x * b0 - b1;
     }
 
-    /// <summary>在物理区间 [a,b] 上求值（内部映射到 [-1,1]）。</summary>
+    /// <summary>
+    /// Evaluates the series at a point of the physical interval [<paramref name="a"/>, <paramref name="b"/>] by mapping that point onto [-1, 1].
+    /// </summary>
+    /// <param name="x">The evaluation point on [<paramref name="a"/>, <paramref name="b"/>].</param>
+    /// <param name="a">The left endpoint of the physical interval.</param>
+    /// <param name="b">The right endpoint of the physical interval.</param>
+    /// <returns>The series value at <paramref name="x"/>.</returns>
     public T EvaluateMapped(T x, T a, T b)
     {
         T invLen = T.One / (b - a);

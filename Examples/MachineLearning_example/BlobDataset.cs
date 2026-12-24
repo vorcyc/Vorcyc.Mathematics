@@ -2,7 +2,7 @@ using Vorcyc.Mathematics.MachineLearning;
 namespace MachineLearning_example;
 
 /// <summary>
-/// 鍚堟垚涓夌皣浜岀淮鍒嗙被鏁版嵁锛岀敤浜庢紨绀恒€?
+/// 三个高斯团的二维分类数据。中心分别在 (2, 2)、(8, 8)、(2, 8)，标签是 0、1、2。
 /// </summary>
 internal static class BlobDataset
 {

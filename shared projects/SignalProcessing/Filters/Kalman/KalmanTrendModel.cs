@@ -1,7 +1,7 @@
 namespace Vorcyc.Mathematics.SignalProcessing.Filters.Kalman;
 
 /// <summary>
-/// Structural model of the signal that <see cref="KalmanTrendFilter"/> and <see cref="KalmanTrend"/> estimate: a slowly varying part
+/// Structural model of the signal that <see cref="KalmanTrendFilterFp32"/> and <see cref="KalmanTrendFp32"/> estimate: a slowly varying part
 /// observed in white measurement noise, <c>z[t] = x[t] + v[t]</c>.
 /// </summary>
 public enum KalmanTrendModel
@@ -22,7 +22,7 @@ public enum KalmanTrendModel
 }
 
 /// <summary>
-/// Optional outputs of <see cref="KalmanTrend"/> besides the level estimate (every output costs one array of the length of the signal).
+/// Optional outputs of <see cref="KalmanTrendFp32"/> besides the level estimate (every output costs one array of the length of the signal).
 /// </summary>
 [Flags]
 public enum KalmanTrendOutputs

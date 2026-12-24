@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
@@ -12,17 +12,16 @@
     <Compile Include="$(MSBuildThisFileDirectory)ArrayExtension.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ArrayExtension2.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ArrayExtension_Advanced.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)BaseConverter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)BitMathExtension.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Buffers\IPinnedBuffer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Buffers\IPinnedBuffer_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Buffers\IPinnedBufferExtensions.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Buffers\NativeBuffer.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Buffers\PinnableArray.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Buffers\NativeBuffer_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Buffers\PinnableArray_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Buffers\PinnableArrayOption.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Buffers\PinnedArrayPool.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Buffers\POHBuffer.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Buffers\PooledPinnedBuffer.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Combinatorics.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Buffers\PinnedArrayPool_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Buffers\POHBuffer_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Buffers\PooledPinnedBuffer_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Discrete\Combinatorics.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Constants_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ConstantsFp32.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ExceptionExtension.cs" />
@@ -30,9 +29,20 @@
     <Compile Include="$(MSBuildThisFileDirectory)Helpers\StringExtension.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)NumberMapper.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Buffers\PinnableArrayExtension.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)SimpleRNG.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)TrigonometryHelper.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Random\SimpleRNG.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Random\SimpleRNGFp32.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Random\SimpleRNGFp64.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VMath.Trigonometry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)VMath.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)VMath2.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VMath.Polynomials.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VMath.Polynomials.Remaining.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VMath.ErrorFunctions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Numbers\NumberTheory.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Graphs\GraphAlgorithms.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Graphs\GraphRemaining.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VMath.Special.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VMath.Bessel.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VMath.ComplexSpecial.cs" />
   </ItemGroup>
 </Project>

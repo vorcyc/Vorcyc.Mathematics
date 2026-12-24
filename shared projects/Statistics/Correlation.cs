@@ -38,6 +38,10 @@ public static partial class Correlation
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T PearsonCorrelation<T>(ReadOnlySpan<T> x, ReadOnlySpan<T> y)
         where T : INumber<T>, IRootFunctions<T>
+        => PearsonCorrelation(x, y, context: null);
+
+    private static T PearsonCorrelation_Normal<T>(ReadOnlySpan<T> x, ReadOnlySpan<T> y)
+        where T : INumber<T>, IRootFunctions<T>
     {
         if (x.Length != y.Length)
             throw new ArgumentException("The lengths of the two data sets must be equal.");
@@ -90,7 +94,7 @@ public static partial class Correlation
     /// when either data set has zero variance (the coefficient is undefined in that case).
     /// </returns>
     /// <exception cref="ArgumentException">Thrown when the two data sets have different lengths or are empty.</exception>
-    public static T PearsonCorrelation<T>(ReadOnlySpan<T> x, ReadOnlySpan<T> y, ComputingContext? context)
+    public static T PearsonCorrelation<T>(ReadOnlySpan<T> x, ReadOnlySpan<T> y, ComputingContext? context = null)
         where T : INumber<T>, IRootFunctions<T>
     {
         if (x.Length != y.Length)
@@ -99,7 +103,7 @@ public static partial class Correlation
             throw new ArgumentException("The data sets cannot be empty.", nameof(x));
 
         if (!ComputingContextExecution.UseParallel(context, x.Length))
-            return PearsonCorrelation(x, y);
+            return PearsonCorrelation_Normal(x, y);
 
         T[] xData = x.ToArray();
         T[] yData = y.ToArray();
@@ -107,53 +111,22 @@ public static partial class Correlation
         T n = T.CreateChecked(length);
 
         T sumX = StatisticsParallel.ReduceParallel(length, context, xData, static (data, start, end) =>
-        {
-            T local = T.Zero;
-            for (int i = start; i < end; i++)
-                local += data[i];
-            return local;
-        });
+            Basic.Sum_Simd(data.AsSpan(start, end - start)));
 
         T sumY = StatisticsParallel.ReduceParallel(length, context, yData, static (data, start, end) =>
-        {
-            T local = T.Zero;
-            for (int i = start; i < end; i++)
-                local += data[i];
-            return local;
-        });
+            Basic.Sum_Simd(data.AsSpan(start, end - start)));
 
         T meanX = sumX / n;
         T meanY = sumY / n;
 
         T sxy = StatisticsParallel.ReduceParallel(length, context, xData, yData, (xs, ys, start, end) =>
-        {
-            T local = T.Zero;
-            for (int i = start; i < end; i++)
-                local += (xs[i] - meanX) * (ys[i] - meanY);
-            return local;
-        });
+            SumCenteredProducts(xs.AsSpan(start, end - start), ys.AsSpan(start, end - start), meanX, meanY));
 
         T sxx = StatisticsParallel.ReduceParallel(length, context, xData, (data, start, end) =>
-        {
-            T local = T.Zero;
-            for (int i = start; i < end; i++)
-            {
-                T dx = data[i] - meanX;
-                local += dx * dx;
-            }
-            return local;
-        });
+            SumSquaredDeviations(data.AsSpan(start, end - start), meanX));
 
         T syy = StatisticsParallel.ReduceParallel(length, context, yData, (data, start, end) =>
-        {
-            T local = T.Zero;
-            for (int i = start; i < end; i++)
-            {
-                T dy = data[i] - meanY;
-                local += dy * dy;
-            }
-            return local;
-        });
+            SumSquaredDeviations(data.AsSpan(start, end - start), meanY));
 
         T denominator = T.Sqrt(sxx * syy);
         return denominator == T.Zero ? T.Zero : sxy / denominator;
@@ -170,7 +143,7 @@ public static partial class Correlation
     /// <returns>The Pearson correlation coefficient in the range [-1, 1].</returns>
     /// <exception cref="ArgumentException">Thrown when the two data sets have different lengths or are empty.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static T PearsonCorrelation<T>(T[] x, T[] y, ComputingContext? context)
+    public static T PearsonCorrelation<T>(T[] x, T[] y, ComputingContext? context = null)
         where T : INumber<T>, IRootFunctions<T>
         => PearsonCorrelation<T>((ReadOnlySpan<T>)x, (ReadOnlySpan<T>)y, context);
 
@@ -412,5 +385,57 @@ public static partial class Correlation
         }
 
         return CorrelationMatrix<T>(variables);
+    }
+
+    private static T SumSquaredDeviations<T>(ReadOnlySpan<T> values, T mean)
+        where T : INumber<T>
+    {
+        int length = values.Length;
+        int simdLength = Vector<T>.Count;
+        int remainder = length % simdLength;
+        var meanVector = new Vector<T>(mean);
+        var sumVector = Vector<T>.Zero;
+        int i = 0;
+        for (; i < length - remainder; i += simdLength)
+        {
+            var diff = new Vector<T>(values.Slice(i, simdLength)) - meanVector;
+            sumVector += diff * diff;
+        }
+
+        T sum = T.Zero;
+        for (int j = 0; j < simdLength; j++)
+            sum += sumVector[j];
+        for (; i < length; i++)
+        {
+            T diff = values[i] - mean;
+            sum += diff * diff;
+        }
+
+        return sum;
+    }
+
+    private static T SumCenteredProducts<T>(ReadOnlySpan<T> xs, ReadOnlySpan<T> ys, T meanX, T meanY)
+        where T : INumber<T>
+    {
+        int length = xs.Length;
+        int simdLength = Vector<T>.Count;
+        int remainder = length % simdLength;
+        var meanXVector = new Vector<T>(meanX);
+        var meanYVector = new Vector<T>(meanY);
+        var sumVector = Vector<T>.Zero;
+        int i = 0;
+        for (; i < length - remainder; i += simdLength)
+        {
+            var dx = new Vector<T>(xs.Slice(i, simdLength)) - meanXVector;
+            var dy = new Vector<T>(ys.Slice(i, simdLength)) - meanYVector;
+            sumVector += dx * dy;
+        }
+
+        T sum = T.Zero;
+        for (int j = 0; j < simdLength; j++)
+            sum += sumVector[j];
+        for (; i < length; i++)
+            sum += (xs[i] - meanX) * (ys[i] - meanY);
+        return sum;
     }
 }

@@ -1,0 +1,32 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float64 : require
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Coeff { double coeff[]; };
+layout(set = 0, binding = 1) buffer Sigma { double sigma[]; };
+layout(set = 0, binding = 2) buffer Dst { double dst[]; };
+layout(set = 0, binding = 3) buffer Cosine { double cosine[]; };
+layout(set = 0, binding = 4) buffer Sine { double sine[]; };
+layout(push_constant) uniform Push { uint coeffCount; uint fftSize; uint bins; uint rate; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    double sig = sigma[0];
+    for (uint i = gl_GlobalInvocationID.x; i < pc.bins; i += step) {
+        double real = 0.0LF;
+        double imag = 0.0LF;
+        uint base = i * pc.coeffCount;
+        for (uint j = 0u; j < pc.coeffCount; j++) {
+            double cv = coeff[j];
+            real += cv * cosine[base + j];
+            imag -= cv * sine[base + j];
+        }
+        double power = real * real + imag * imag;
+        if (power < 0.000000000000000001LF)
+            power = 0.000000000000000001LF;
+        power = sig / power;
+        if (pc.rate > 0u)
+            power /= double(pc.rate);
+        if (i > 0u && i + 1u < pc.bins)
+            power *= 2.0LF;
+        dst[i] = power;
+    }
+}

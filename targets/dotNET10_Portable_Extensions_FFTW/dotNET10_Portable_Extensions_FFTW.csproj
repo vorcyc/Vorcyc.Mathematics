@@ -13,9 +13,9 @@
 		<Company>Vorcyc</Company>
 		<Description>.NET binding of FFTW library based-on Vorcyc.Mathematics. lib</Description>
 		<Copyright>Vorcyc® Mathematics</Copyright>
-		<Version>0.11.3</Version>
-		<AssemblyVersion>0.11.3</AssemblyVersion>
-		<Title>Vorcy.Mathematics.Extensions.FFTW</Title>
+		<Version>0.12.2</Version>
+		<AssemblyVersion>0.12.2</AssemblyVersion>
+		<Title>Vorcyc® Mathematics — FFTW</Title>
 		<PackageIcon>logo1.png</PackageIcon>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<PackageTags>.NET Math Statistics DSP LinearAlgebra Numerics ArrayEx Generic-Math misc</PackageTags>
@@ -37,14 +37,7 @@
 	    <PackagePath>\</PackagePath>
 	    <Pack>True</Pack>
 	  </None>
-	  <None Include="..\..\README.md">
-	    <Pack>True</Pack>
-	    <PackagePath>\</PackagePath>
-	  </None>
-	  <None Include="..\..\wiki\wiki_en\HOME.md" Link="README.md">
-	    <PackagePath>\</PackagePath>
-	    <Pack>True</Pack>
-	  </None>
+	  <None Update="README.md" Pack="True" PackagePath="\" />
 	</ItemGroup>
 
 	<ItemGroup>

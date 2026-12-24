@@ -20,7 +20,7 @@ public static class PrototypeChebyshevI
             throw new ArgumentOutOfRangeException(nameof(order), order, "Filter order must be at least 1.");
 
         var eps = MathF.Sqrt(MathF.Pow(10, ripple / 10) - 1);
-        var s = TrigonometryHelper.Asinh(1 / eps) / order;
+        var s = VMath.Asinh(1 / eps) / order;
         var sinh = MathF.Sinh(s);
         var cosh = MathF.Cosh(s);
 
@@ -28,7 +28,7 @@ public static class PrototypeChebyshevI
 
         for (var k = 0; k < order; k++)
         {
-            var theta = ConstantsFp32.PI * (2 * k + 1) / (2 * order);
+            var theta = ConstantsFp32.Pi * (2 * k + 1) / (2 * order);
             var re = -sinh * MathF.Sin(theta);
             var im =  cosh * MathF.Cos(theta);
             poles[k] = new ComplexFp32(re, im);
@@ -50,7 +50,7 @@ public static class PrototypeChebyshevI
         var rip = ripple ?? T.CreateChecked(0.1);
         var ten = T.CreateChecked(10);
         var eps = T.Sqrt(T.Pow(ten, rip / ten) - T.One);
-        var s = TrigonometryHelper.Asinh(T.One / eps) / T.CreateChecked(order);
+        var s = VMath.Asinh(T.One / eps) / T.CreateChecked(order);
         var sinh = T.Sinh(s);
         var cosh = T.Cosh(s);
         var two = T.CreateChecked(2);

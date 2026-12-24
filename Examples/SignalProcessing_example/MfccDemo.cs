@@ -6,15 +6,18 @@ using Vorcyc.Mathematics.SignalProcessing.Signals;
 
 namespace SignalProcessing_example;
 
+/// <summary>
+/// HTK 预设：25 ms 帧、13 维。打印帧数和第一帧，用来确认提取器能跑通，不对照解析值。
+/// </summary>
 internal static class MfccDemo
 {
     public static int Run(string[] args)
     {
-        Console.WriteLine("--- MFCC 特征 (MfccExtractor + HTK 预设) ---");
+        Console.WriteLine("--- MFCC 特征 (MfccExtractorFp32 + HTK 预设) ---");
 
         const int samplingRate = 16000;
         const float speechHz = 220f;
-        var signal = new Signal(samplingRate, samplingRate);
+        var signal = new SignalFp32(samplingRate, samplingRate);
         signal.GenerateWave(WaveShape.Sine, speechHz, Behaviour.Replace);
 
         var options = new MfccHtkOptions(
@@ -24,7 +27,7 @@ internal static class MfccDemo
             lowFrequency: 80f,
             highFrequency: 7000f);
 
-        var extractor = new MfccExtractor(options);
+        var extractor = new MfccExtractorFp32(options);
         var frames = extractor.ComputeFrom(signal);
 
         Console.WriteLine($"帧数: {frames.Count}, 每帧维度: {extractor.FeatureCount}");

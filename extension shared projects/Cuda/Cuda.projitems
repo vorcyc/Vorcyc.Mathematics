@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>c4a8e2f1-7b36-4d95-8e14-6f2a9c0b15d7</SharedGUID>
+  </PropertyGroup>
+  <PropertyGroup Label="Configuration">
+    <Import_RootNamespace>Vorcyc.Mathematics.Extensions.Cuda</Import_RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)BFloat16.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaBuffer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaDevice.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaDeviceInfo.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaException.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaDct.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaFft.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaFir.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaLinear.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaOps.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaResampler.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaSpectral.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaSpectral.Spectra.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CudaFeatures.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\DriverSession.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\DspLaunch.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\ElementKind.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\FftEngine.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\Kernels.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\Narrow.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\PowerOfTwo.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\Ptx.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interop\DriverNative.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dsp.ptx">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Cuda.Kernels.dsp.ptx</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dsp_extra.ptx">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Cuda.Kernels.dsp_extra.ptx</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dsp_bf16.ptx">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Cuda.Kernels.dsp_bf16.ptx</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

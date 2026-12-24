@@ -3,6 +3,11 @@
  */
 namespace Vorcyc.Mathematics.LinearAlgebra;
 using System.Collections;
+using Vorcyc.Mathematics.Discrete;
+
+/// <summary>
+/// Measures, joins, and stacks arrays and matrices.
+/// </summary>
 public static class MatrixHelper
 {
     internal static int GetLength<T>(T[][] values, int dimension)
@@ -23,7 +28,7 @@ public static class MatrixHelper
     /// 
     public static int GetTotalLength(this Array array, bool deep = true, bool rectangular = true)
     {
-        if (deep && IsJagged(array))
+        if (deep && array.IsJagged)
         {
             if (rectangular)
             {
@@ -54,7 +59,7 @@ public static class MatrixHelper
     {
         if (array.Rank == 0)
             return new int[0];
-        if (deep && IsJagged(array))
+        if (deep && array.IsJagged)
         {
             if (array.Length == 0)
                 return new int[0];
@@ -84,32 +89,26 @@ public static class MatrixHelper
             vector[i] = array.GetUpperBound(i) + 1;
         return vector;
     }
-    /// <summary>
-    ///   Determines whether an array is a jagged array 
-    ///   (containing inner arrays as its elements).
-    /// </summary>
-    /// 
-    public static bool IsJagged(this Array array)
+    extension(Array array)
     {
-        if (array.Length == 0)
-            return array.Rank == 1;
-        return array.Rank == 1 && array.GetValue(0) is Array;
-    }
-    /// <summary>
-    ///   Determines whether an array is an multidimensional array.
-    /// </summary>
-    /// 
-    public static bool IsMatrix(this Array array)
-    {
-        return array.Rank > 1;
-    }
-    /// <summary>
-    ///   Determines whether an array is a vector.
-    /// </summary>
-    /// 
-    public static bool IsVector(this Array array)
-    {
-        return array.Rank == 1 && !IsJagged(array);
+        /// <summary>
+        /// Gets whether the array is jagged (its elements are themselves arrays).
+        /// </summary>
+        public bool IsJagged
+        {
+            get
+            {
+                if (array.Length == 0)
+                    return array.Rank == 1;
+                return array.Rank == 1 && array.GetValue(0) is Array;
+            }
+        }
+
+        /// <summary>Gets whether the array has more than one dimension.</summary>
+        public bool IsMatrix => array.Rank > 1;
+
+        /// <summary>Gets whether the array is a one-dimensional vector and not jagged.</summary>
+        public bool IsVector => array.Rank == 1 && !array.IsJagged;
     }
     #region Combine
     /// <summary>

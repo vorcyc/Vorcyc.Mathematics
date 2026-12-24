@@ -71,7 +71,7 @@ internal static class PowerRegression
 
 
     [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FitResult<T> Fit_SIMD<T>(
+    internal static FitResult<T> Fit_Simd<T>(
         Span<T> xData, Span<T> yData, CancellationToken cancellationToken = default)
        where T : unmanaged, IFloatingPointIeee754<T>
     {
@@ -79,13 +79,13 @@ internal static class PowerRegression
         {
             var xDataFloat = MemoryMarshal.Cast<T, float>(xData);
             var yDataFloat = MemoryMarshal.Cast<T, float>(yData);
-            return Fit_SIMD_Single(xDataFloat, yDataFloat, cancellationToken).ToGeneric<T>();
+            return Fit_Simd_Single(xDataFloat, yDataFloat, cancellationToken).ToGeneric<T>();
         }
         else if (typeof(T) == typeof(double))
         {
             var xDataDouble = MemoryMarshal.Cast<T, double>(xData);
             var yDataDouble = MemoryMarshal.Cast<T, double>(yData);
-            return Fit_SIMD_Double(xDataDouble, yDataDouble, cancellationToken).ToGeneric<T>();
+            return Fit_Simd_Double(xDataDouble, yDataDouble, cancellationToken).ToGeneric<T>();
         }
         else
         {
@@ -93,47 +93,45 @@ internal static class PowerRegression
         }
     }
 
+    /// <summary>
+    /// 幂回归的并行路径：分段调用 SIMD 累加，再合并充分统计量。
+    /// 低于共享并行阈值时走 <see cref="Fit_Simd{T}"/>。非 float/double 没有 SIMD 内核，退回 <see cref="Fit_Normal{T}"/>。
+    /// </summary>
+    internal static FitResult<T> Fit_Parallel<T>(
+        Span<T> xData, Span<T> yData, ComputingContext? context = null,
+        CancellationToken cancellationToken = default)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        if (!ComputingContextExecution.UseParallel(context, xData.Length, 0))
+        {
+            if (typeof(T) == typeof(float) || typeof(T) == typeof(double))
+                return Fit_Simd(xData, yData, cancellationToken);
+            return Fit_Normal(xData, yData, cancellationToken);
+        }
+        if (typeof(T) == typeof(float))
+        {
+            return Fit_Parallel_Single(
+                MemoryMarshal.Cast<T, float>(xData).ToArray(),
+                MemoryMarshal.Cast<T, float>(yData).ToArray(),
+                context, cancellationToken).ToGeneric<T>();
+        }
+        if (typeof(T) == typeof(double))
+        {
+            return Fit_Parallel_Double(
+                MemoryMarshal.Cast<T, double>(xData).ToArray(),
+                MemoryMarshal.Cast<T, double>(yData).ToArray(),
+                context, cancellationToken).ToGeneric<T>();
+        }
+        return Fit_Normal(xData, yData, cancellationToken);
+    }
+
     [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FitResultOfSingle Fit_SIMD_Single(
+    internal static FitResultFp32 Fit_Simd_Single(
         Span<float> xData, Span<float> yData, CancellationToken cancellationToken = default)
     {
         int n = xData.Length;
-        int vectorSize = Vector<float>.Count;
         float tn = n;
-
-        var sumLnX = 0f;
-        var sumLnY = 0f;
-        var sumLnXLnY = 0f;
-        var sumLnX2 = 0f;
-
-        int i = 0;
-        for (; i <= n - vectorSize; i += vectorSize)
-        {
-            CurveFittingExecution.ThrowIfCancelled(cancellationToken, i);
-            var xVec = new Vector<float>(xData.Slice(i, vectorSize));
-            var yVec = new Vector<float>(yData.Slice(i, vectorSize));
-            var lnXVec = Vector.Log(xVec);
-            var lnYVec = Vector.Log(yVec);
-
-            sumLnX += Vector.Sum(lnXVec);
-            sumLnY += Vector.Sum(lnYVec);
-            sumLnXLnY += Vector.Sum(lnXVec * lnYVec);
-            sumLnX2 += Vector.Sum(lnXVec * lnXVec);
-        }
-
-        // 处理剩余元素
-        for (; i < n; i++)
-        {
-            if (xData[i] <= 0f || yData[i] <= 0f)
-                throw new ArgumentException("xData and yData must be positive for logarithm transformation.");
-
-            var lnX = MathF.Log(xData[i]);
-            var lnY = MathF.Log(yData[i]);
-            sumLnX += lnX;
-            sumLnY += lnY;
-            sumLnXLnY += lnX * lnY;
-            sumLnX2 += lnX * lnX;
-        }
+        AccumulatePowerSingle(xData, yData, out float sumLnX, out float sumLnY, out float sumLnXLnY, out float sumLnX2, cancellationToken);
 
         // 计算系数 a 和 b
         var b = (tn * sumLnXLnY - sumLnX * sumLnY) / (tn * sumLnX2 - sumLnX * sumLnX);
@@ -143,77 +141,20 @@ internal static class PowerRegression
         // 定义预测函数
         Func<float, float> predict = x => a * MathF.Pow(x, b);
 
-        // 计算均方误差（stackalloc 在循环外复用，避免大 N StackOverflow）
-        var mse = 0f;
-        i = 0;
-        Span<float> predSpan = stackalloc float[vectorSize];
-        for (; i <= n - vectorSize; i += vectorSize)
-        {
-            CurveFittingExecution.ThrowIfCancelled(cancellationToken, i);
-            for (int j = 0; j < vectorSize; j++)
-            {
-                predSpan[j] = predict(xData[i + j]);
-            }
-            var predVec = new Vector<float>(predSpan);
-            var yVec = new Vector<float>(yData.Slice(i, vectorSize));
-            var errorVec = yVec - predVec;
-            mse += Vector.Sum(Vector.Multiply(errorVec, errorVec));
-        }
-
-        // 处理剩余元素
-        for (; i < n; i++)
-        {
-            var error = yData[i] - predict(xData[i]);
-            mse += error * error;
-        }
-        mse /= tn;
+        float mse = CurveFittingExecution.SumSquaredErrorSimd(xData, yData, predict, cancellationToken) / tn;
 
         // 返回拟合结果
-        return new FitResultOfSingle(predict, new float[] { a, b }, mse);
+        return new FitResultFp32(predict, new float[] { a, b }, mse);
     }
 
 
     [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FitResultOfDouble Fit_SIMD_Double(
+    internal static FitResultFp64 Fit_Simd_Double(
         Span<double> xData, Span<double> yData, CancellationToken cancellationToken = default)
     {
         int n = xData.Length;
-        int vectorSize = Vector<double>.Count;
         double tn = n;
-
-        var sumLnX = 0.0;
-        var sumLnY = 0.0;
-        var sumLnXLnY = 0.0;
-        var sumLnX2 = 0.0;
-
-        int i = 0;
-        for (; i <= n - vectorSize; i += vectorSize)
-        {
-            CurveFittingExecution.ThrowIfCancelled(cancellationToken, i);
-            var xVec = new Vector<double>(xData.Slice(i, vectorSize));
-            var yVec = new Vector<double>(yData.Slice(i, vectorSize));
-            var lnXVec = Vector.Log(xVec);
-            var lnYVec = Vector.Log(yVec);
-
-            sumLnX += Vector.Sum(lnXVec);
-            sumLnY += Vector.Sum(lnYVec);
-            sumLnXLnY += Vector.Sum(lnXVec * lnYVec);
-            sumLnX2 += Vector.Sum(lnXVec * lnXVec);
-        }
-
-        // 处理剩余元素
-        for (; i < n; i++)
-        {
-            if (xData[i] <= 0.0 || yData[i] <= 0.0)
-                throw new ArgumentException("xData and yData must be positive for logarithm transformation.");
-
-            var lnX = Math.Log(xData[i]);
-            var lnY = Math.Log(yData[i]);
-            sumLnX += lnX;
-            sumLnY += lnY;
-            sumLnXLnY += lnX * lnY;
-            sumLnX2 += lnX * lnX;
-        }
+        AccumulatePowerDouble(xData, yData, out double sumLnX, out double sumLnY, out double sumLnXLnY, out double sumLnX2, cancellationToken);
 
         // 计算系数 a 和 b
         var b = (tn * sumLnXLnY - sumLnX * sumLnY) / (tn * sumLnX2 - sumLnX * sumLnX);
@@ -223,35 +164,171 @@ internal static class PowerRegression
         // 定义预测函数
         Func<double, double> predict = x => a * Math.Pow(x, b);
 
-        // 计算均方误差（stackalloc 在循环外复用，避免大 N StackOverflow）
-        var mse = 0.0;
-        i = 0;
-        Span<double> predSpan = stackalloc double[vectorSize];
+        double mse = CurveFittingExecution.SumSquaredErrorSimd(xData, yData, predict, cancellationToken) / tn;
+
+        // 返回拟合结果
+        return new FitResultFp64(predict, new double[] { a, b }, mse);
+    }
+
+    private static FitResultFp32 Fit_Parallel_Single(
+        float[] xData, float[] yData, ComputingContext? context, CancellationToken cancellationToken)
+    {
+        int n = xData.Length;
+        int workers = ComputingContextExecution.ParallelWorkerCount(context);
+        var sumLnX = new float[workers];
+        var sumLnY = new float[workers];
+        var sumLnXLnY = new float[workers];
+        var sumLnX2 = new float[workers];
+        CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+        {
+            int len = end - start;
+            AccumulatePowerSingle(
+                xData.AsSpan(start, len), yData.AsSpan(start, len),
+                out sumLnX[worker], out sumLnY[worker], out sumLnXLnY[worker], out sumLnX2[worker],
+                cancellationToken);
+        });
+        float slx = 0f, sly = 0f, slxy = 0f, slx2 = 0f;
+        for (int w = 0; w < workers; w++)
+        {
+            slx += sumLnX[w];
+            sly += sumLnY[w];
+            slxy += sumLnXLnY[w];
+            slx2 += sumLnX2[w];
+        }
+        float tn = n;
+        float b = (tn * slxy - slx * sly) / (tn * slx2 - slx * slx);
+        float lnA = (sly - b * slx) / tn;
+        float a = MathF.Exp(lnA);
+        Func<float, float> predict = x => a * MathF.Pow(x, b);
+        var sseParts = new float[workers];
+        CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+        {
+            int len = end - start;
+            sseParts[worker] = CurveFittingExecution.SumSquaredErrorSimd(
+                xData.AsSpan(start, len), yData.AsSpan(start, len), predict, cancellationToken);
+        });
+        float sse = 0f;
+        for (int w = 0; w < workers; w++)
+            sse += sseParts[w];
+        return new FitResultFp32(predict, new float[] { a, b }, sse / tn);
+    }
+
+    private static FitResultFp64 Fit_Parallel_Double(
+        double[] xData, double[] yData, ComputingContext? context, CancellationToken cancellationToken)
+    {
+        int n = xData.Length;
+        int workers = ComputingContextExecution.ParallelWorkerCount(context);
+        var sumLnX = new double[workers];
+        var sumLnY = new double[workers];
+        var sumLnXLnY = new double[workers];
+        var sumLnX2 = new double[workers];
+        CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+        {
+            int len = end - start;
+            AccumulatePowerDouble(
+                xData.AsSpan(start, len), yData.AsSpan(start, len),
+                out sumLnX[worker], out sumLnY[worker], out sumLnXLnY[worker], out sumLnX2[worker],
+                cancellationToken);
+        });
+        double slx = 0, sly = 0, slxy = 0, slx2 = 0;
+        for (int w = 0; w < workers; w++)
+        {
+            slx += sumLnX[w];
+            sly += sumLnY[w];
+            slxy += sumLnXLnY[w];
+            slx2 += sumLnX2[w];
+        }
+        double tn = n;
+        double b = (tn * slxy - slx * sly) / (tn * slx2 - slx * slx);
+        double lnA = (sly - b * slx) / tn;
+        double a = Math.Exp(lnA);
+        Func<double, double> predict = x => a * Math.Pow(x, b);
+        var sseParts = new double[workers];
+        CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+        {
+            int len = end - start;
+            sseParts[worker] = CurveFittingExecution.SumSquaredErrorSimd(
+                xData.AsSpan(start, len), yData.AsSpan(start, len), predict, cancellationToken);
+        });
+        double sse = 0;
+        for (int w = 0; w < workers; w++)
+            sse += sseParts[w];
+        return new FitResultFp64(predict, new double[] { a, b }, sse / tn);
+    }
+
+    private static void AccumulatePowerSingle(
+        ReadOnlySpan<float> xData, ReadOnlySpan<float> yData,
+        out float sumLnX, out float sumLnY, out float sumLnXLnY, out float sumLnX2,
+        CancellationToken cancellationToken)
+    {
+        int n = xData.Length;
+        int vectorSize = Vector<float>.Count;
+        sumLnX = 0f;
+        sumLnY = 0f;
+        sumLnXLnY = 0f;
+        sumLnX2 = 0f;
+        int i = 0;
         for (; i <= n - vectorSize; i += vectorSize)
         {
             CurveFittingExecution.ThrowIfCancelled(cancellationToken, i);
-            for (int j = 0; j < vectorSize; j++)
-            {
-                predSpan[j] = predict(xData[i + j]);
-            }
-            var predVec = new Vector<double>(predSpan);
-            var yVec = new Vector<double>(yData.Slice(i, vectorSize));
-            var errorVec = yVec - predVec;
-            mse += Vector.Sum(Vector.Multiply(errorVec, errorVec));
+            var xVec = new Vector<float>(xData.Slice(i, vectorSize));
+            var yVec = new Vector<float>(yData.Slice(i, vectorSize));
+            var lnXVec = Vector.Log(xVec);
+            var lnYVec = Vector.Log(yVec);
+            sumLnX += Vector.Sum(lnXVec);
+            sumLnY += Vector.Sum(lnYVec);
+            sumLnXLnY += Vector.Sum(lnXVec * lnYVec);
+            sumLnX2 += Vector.Sum(lnXVec * lnXVec);
         }
-
-        // 处理剩余元素
         for (; i < n; i++)
         {
-            var error = yData[i] - predict(xData[i]);
-            mse += error * error;
+            if (xData[i] <= 0f || yData[i] <= 0f)
+                throw new ArgumentException("xData and yData must be positive for logarithm transformation.");
+            var lnX = MathF.Log(xData[i]);
+            var lnY = MathF.Log(yData[i]);
+            sumLnX += lnX;
+            sumLnY += lnY;
+            sumLnXLnY += lnX * lnY;
+            sumLnX2 += lnX * lnX;
         }
-        mse /= tn;
-
-        // 返回拟合结果
-        return new FitResultOfDouble(predict, new double[] { a, b }, mse);
     }
 
+    private static void AccumulatePowerDouble(
+        ReadOnlySpan<double> xData, ReadOnlySpan<double> yData,
+        out double sumLnX, out double sumLnY, out double sumLnXLnY, out double sumLnX2,
+        CancellationToken cancellationToken)
+    {
+        int n = xData.Length;
+        int vectorSize = Vector<double>.Count;
+        sumLnX = 0.0;
+        sumLnY = 0.0;
+        sumLnXLnY = 0.0;
+        sumLnX2 = 0.0;
+        int i = 0;
+        for (; i <= n - vectorSize; i += vectorSize)
+        {
+            CurveFittingExecution.ThrowIfCancelled(cancellationToken, i);
+            var xVec = new Vector<double>(xData.Slice(i, vectorSize));
+            var yVec = new Vector<double>(yData.Slice(i, vectorSize));
+            var lnXVec = Vector.Log(xVec);
+            var lnYVec = Vector.Log(yVec);
+            sumLnX += Vector.Sum(lnXVec);
+            sumLnY += Vector.Sum(lnYVec);
+            sumLnXLnY += Vector.Sum(lnXVec * lnYVec);
+            sumLnX2 += Vector.Sum(lnXVec * lnXVec);
+        }
+        for (; i < n; i++)
+        {
+            if (xData[i] <= 0.0 || yData[i] <= 0.0)
+                throw new ArgumentException("xData and yData must be positive for logarithm transformation.");
+            var lnX = Math.Log(xData[i]);
+            var lnY = Math.Log(yData[i]);
+            sumLnX += lnX;
+            sumLnY += lnY;
+            sumLnXLnY += lnX * lnY;
+            sumLnX2 += lnX * lnX;
+        }
+    }
 
     #endregion
 
@@ -315,9 +392,9 @@ internal static class PowerRegression
         stopwatch.Stop();
         var normalTime = stopwatch.ElapsedMilliseconds;
 
-        // 测量 Fit_SIMD 的执行时间
+        // 测量 Fit_Simd 的执行时间
         stopwatch.Restart();
-        var resultSIMD = Fit_SIMD<double>(xData, yData);
+        var resultSIMD = Fit_Simd<double>(xData, yData);
         stopwatch.Stop();
         var simdTime = stopwatch.ElapsedMilliseconds;
 
@@ -330,13 +407,13 @@ internal static class PowerRegression
         Console.WriteLine($"Fit_Normal 均方误差 (MSE): {resultNormal.MeanSquaredError:F4}");
         Console.WriteLine($"Fit_Normal 执行时间: {normalTime} ms");
 
-        Console.WriteLine("\nFit_SIMD 拟合参数 (Coefficients):");
+        Console.WriteLine("\nFit_Simd 拟合参数 (Coefficients):");
         for (int i = 0; i < resultSIMD.Parameters.Length; i++)
         {
             Console.WriteLine($"a{i}: {resultSIMD.Parameters[i]:F4}");
         }
-        Console.WriteLine($"Fit_SIMD 均方误差 (MSE): {resultSIMD.MeanSquaredError:F4}");
-        Console.WriteLine($"Fit_SIMD 执行时间: {simdTime} ms");
+        Console.WriteLine($"Fit_Simd 均方误差 (MSE): {resultSIMD.MeanSquaredError:F4}");
+        Console.WriteLine($"Fit_Simd 执行时间: {simdTime} ms");
 
         // 输出前 5 个和后 5 个实际值和拟合值
         Console.WriteLine("\nFit_Normal 预测值（前 5 个和后 5 个）：");
@@ -351,7 +428,7 @@ internal static class PowerRegression
             Console.WriteLine($"x: {xData[i]:F1}, y实际: {yData[i]:F1}, y预测: {predicted:F4}");
         }
 
-        Console.WriteLine("\nFit_SIMD 预测值（前 5 个和后 5 个）：");
+        Console.WriteLine("\nFit_Simd 预测值（前 5 个和后 5 个）：");
         for (int i = 0; i < 5; i++)
         {
             var predicted = resultSIMD.Predict(xData[i]);

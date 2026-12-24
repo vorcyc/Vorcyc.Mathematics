@@ -4,7 +4,7 @@ using System.Runtime.Serialization;
 namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
 {
     /// <summary>
-    /// Defines properties for configuring <see cref="LpcExtractor"/>. 
+    /// Defines properties for configuring <see cref="LpcExtractorFp32"/>. 
     /// General contracts are:
     /// <list type="bullet">
     ///     <item>Sampling rate must be positive number</item>
@@ -31,11 +31,14 @@ namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
         /// <summary>
         /// Gets or sets order of LPC. 
         /// This property is required. It has priority over FeatureCount. 
-        /// FeatureCount will be autocomputed by <see cref="LpcExtractor"/> as LpcOrder+1.
+        /// FeatureCount will be autocomputed by <see cref="LpcExtractorFp32"/> as LpcOrder+1.
         /// </summary>
         [DataMember]
         public int LpcOrder { get; set; }
 
+        /// <summary>
+        /// Gets the base errors plus a message when LpcOrder is not positive.
+        /// </summary>
         public override List<string> Errors
         {
             get

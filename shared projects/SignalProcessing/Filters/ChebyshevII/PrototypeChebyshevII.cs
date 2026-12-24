@@ -25,7 +25,7 @@ public static class PrototypeChebyshevII
             throw new ArgumentOutOfRangeException(nameof(ripple), "Stopband attenuation must be positive (in dB).");
 
         // Type II: epsilon = 1 / sqrt(10^(Rs/10) - 1), mu = asinh(1 / epsilon) / N = asinh(sqrt(10^(Rs/10) - 1)) / N.
-        var s = TrigonometryHelper.Asinh(MathF.Sqrt(MathF.Pow(10, ripple / 10) - 1)) / order;
+        var s = VMath.Asinh(MathF.Sqrt(MathF.Pow(10, ripple / 10) - 1)) / order;
 
         if (!float.IsFinite(s))
             throw new ArgumentOutOfRangeException(nameof(ripple), "Stopband attenuation is too large.");
@@ -37,7 +37,7 @@ public static class PrototypeChebyshevII
 
         for (var k = 0; k < order; k++)
         {
-            var theta = ConstantsFp32.PI * (2 * k + 1) / (2 * order);
+            var theta = ConstantsFp32.Pi * (2 * k + 1) / (2 * order);
             var re = -sinh * MathF.Sin(theta);
             var im = cosh * MathF.Cos(theta);
             poles[k] = 1 / new ComplexFp32(re, im);
@@ -62,7 +62,7 @@ public static class PrototypeChebyshevII
 
         for (var k = 0; k < order; k++)
         {
-            var theta = ConstantsFp32.PI * (2 * k + 1) / (2 * order);
+            var theta = ConstantsFp32.Pi * (2 * k + 1) / (2 * order);
             zeros[k] = new ComplexFp32(0, -1 / MathF.Cos(theta));
         }
 
@@ -84,7 +84,7 @@ public static class PrototypeChebyshevII
         if (!(rip > T.Zero))
             throw new ArgumentOutOfRangeException(nameof(ripple), "Stopband attenuation must be positive (in dB).");
         var ten = T.CreateChecked(10);
-        var s = TrigonometryHelper.Asinh(T.Sqrt(T.Pow(ten, rip / ten) - T.One)) / T.CreateChecked(order);
+        var s = VMath.Asinh(T.Sqrt(T.Pow(ten, rip / ten) - T.One)) / T.CreateChecked(order);
         if (!T.IsFinite(s))
             throw new ArgumentOutOfRangeException(nameof(ripple), "Stopband attenuation is too large.");
         var sinh = T.Sinh(s);

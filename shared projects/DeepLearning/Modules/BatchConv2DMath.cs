@@ -24,8 +24,7 @@ internal static class BatchConv2DMath
         Memory<T> outputMemory,
         int outHeight,
         int outWidth,
-        int outChannels,
-        ComputingContext? context = null)
+        int outChannels)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
     {
         if (!MemoryMarshal.TryGetArray(inputMemory, out ArraySegment<T> inputSegment)
@@ -45,7 +44,7 @@ internal static class BatchConv2DMath
         var biasArray = bias.ToArray();
 
         long workPerSample = (long)outHeight * outWidth * outChannels * kernelSize * kernelSize * inChannels;
-        ComputingContextExecution.ForEach(context, 0, batch, n =>
+        NeuralParallel.ForEach(0, batch, n =>
         {
             ForwardSample(
                 input,
@@ -84,8 +83,7 @@ internal static class BatchConv2DMath
         Memory<T> gradInputMemory,
         int outHeight,
         int outWidth,
-        int outChannels,
-        ComputingContext? context = null)
+        int outChannels)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
     {
         if (!MemoryMarshal.TryGetArray(inputMemory, out ArraySegment<T> inputSegment)
@@ -119,7 +117,7 @@ internal static class BatchConv2DMath
         var filtersArray = filters;
 
         long gradInputWork = (long)outHeight * outWidth * outChannels * kernelSize * kernelSize * inChannels;
-        ComputingContextExecution.ForEach(context, 0, batch, n =>
+        NeuralParallel.ForEach(0, batch, n =>
         {
             BackwardGradInputSample(
                 gradOutput,
@@ -143,7 +141,7 @@ internal static class BatchConv2DMath
         }, gradInputWork);
 
         long weightWork = (long)batch * outHeight * outWidth * kernelSize * kernelSize * inChannels;
-        ComputingContextExecution.ForEach(context, 0, outChannels, d =>
+        NeuralParallel.ForEach(0, outChannels, d =>
         {
             BackwardWeightChannel(
                 input,

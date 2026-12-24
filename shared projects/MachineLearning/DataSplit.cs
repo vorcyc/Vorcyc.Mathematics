@@ -16,7 +16,7 @@ public static class DataSplit
             throw new ArgumentOutOfRangeException(nameof(count));
 
         var indices = Enumerable.Range(0, count).ToArray();
-        var random = seed.HasValue ? new Random(seed.Value) : Random.Shared;
+        var random = seed.HasValue ? new System.Random(seed.Value) : System.Random.Shared;
         for (int i = indices.Length - 1; i > 0; i--)
         {
             int j = random.Next(i + 1);

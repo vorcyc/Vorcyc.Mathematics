@@ -1,5 +1,8 @@
 namespace Calculus_example;
 
+/// <summary>
+/// 积分、导数、常微分方程、求根和级数。每条命令保留第一道已知答案，再加一道。
+/// </summary>
 internal static class Program
 {
     public static int Main(string[] args)
@@ -56,7 +59,7 @@ internal static class Program
               derivative   数值导数与梯度
               ode          龙格-库塔解指数衰减 ODE
               root         牛顿法 / Brent 求根
-              series       泰勒级数与傅里叶级数
+              series       泰勒级数与正弦的傅里叶级数
               help         显示本帮助
             """);
         return 0;

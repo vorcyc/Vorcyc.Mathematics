@@ -1,0 +1,32 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Src { float src[]; };
+layout(set = 0, binding = 1) buffer Dst { float dst[]; };
+layout(push_constant) uniform Push { uint n; uint mode; } pc;
+shared float sh[128];
+void main() {
+    uint groups = gl_NumWorkGroups.x;
+    uint chunk = (pc.n + groups - 1u) / groups;
+    uint begin = gl_WorkGroupID.x * chunk;
+    uint end = begin + chunk;
+    if (end > pc.n)
+        end = pc.n;
+    float v = pc.mode == 0u ? 0.0 : uintBitsToFloat(0xFF800000u);
+    for (uint i = begin + gl_LocalInvocationID.x; i < end; i += 128u) {
+        float x = src[i];
+        v = pc.mode == 0u ? v + x : max(v, x);
+    }
+    sh[gl_LocalInvocationID.x] = v;
+    barrier();
+    for (uint s = 64u; s > 0u; s >>= 1u) {
+        if (gl_LocalInvocationID.x < s) {
+            float other = sh[gl_LocalInvocationID.x + s];
+            sh[gl_LocalInvocationID.x] = pc.mode == 0u
+                ? sh[gl_LocalInvocationID.x] + other
+                : max(sh[gl_LocalInvocationID.x], other);
+        }
+        barrier();
+    }
+    if (gl_LocalInvocationID.x == 0u)
+        dst[gl_WorkGroupID.x] = sh[0];
+}

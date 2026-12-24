@@ -1,0 +1,61 @@
+#version 450
+layout(local_size_x = 1) in;
+layout(set = 0, binding = 0) buffer Samples { float samples[]; };
+layout(set = 0, binding = 1) buffer Forward { float forward[]; };
+layout(set = 0, binding = 2) buffer Backward { float backward[]; };
+layout(set = 0, binding = 3) buffer Coeff { float coeff[]; };
+layout(set = 0, binding = 4) buffer Scratch { float scratch[]; };
+layout(set = 0, binding = 5) buffer Sigma { float sigma[]; };
+layout(push_constant) uniform Push { uint n; uint order; } pc;
+void main() {
+    float power = 0.0;
+    for (uint i = 0u; i < pc.n; i++) {
+        float value = samples[i];
+        forward[i] = value;
+        backward[i] = value;
+        power += value * value;
+    }
+    power /= float(pc.n);
+    coeff[0] = 1.0;
+    for (uint j = 1u; j <= pc.order; j++)
+        coeff[j] = 0.0;
+    for (uint stage = 1u; stage <= pc.order; stage++) {
+        float num = 0.0;
+        float den = 0.0;
+        float denb = 0.0;
+        uint count = pc.n - stage;
+        for (uint j = 0u; j < count; j++) {
+            float f = forward[stage + j];
+            float b = backward[stage + j - 1u];
+            num += f * b;
+            den += f * f;
+            denb += b * b;
+        }
+        den += denb;
+        float reflection = 0.0;
+        if (den != 0.0)
+            reflection = -2.0 * num / den;
+        if (reflection > 0.999)
+            reflection = 0.999;
+        if (reflection < -0.999)
+            reflection = -0.999;
+        scratch[0] = 1.0;
+        for (uint j = 1u; j < stage; j++)
+            scratch[j] = coeff[j] + reflection * coeff[stage - j];
+        scratch[stage] = reflection;
+        uint span = pc.n - stage;
+        for (uint k = 0u; k < span; k++) {
+            uint t = pc.n - 1u - k;
+            float f = forward[t];
+            float b = backward[t - 1u];
+            forward[t] = f + reflection * b;
+            backward[t] = b + reflection * f;
+        }
+        power *= 1.0 - reflection * reflection;
+        for (uint j = 0u; j <= stage; j++)
+            coeff[j] = scratch[j];
+    }
+    if (power <= 0.0)
+        power = 0.0;
+    sigma[0] = power;
+}

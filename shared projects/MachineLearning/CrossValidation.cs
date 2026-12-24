@@ -9,11 +9,22 @@ namespace Vorcyc.Mathematics.MachineLearning;
 /// </summary>
 public sealed class RegressionCrossValidationResult
 {
+    /// <summary>Gets the mean root-mean-square error across folds.</summary>
     public required double MeanRMSE { get; init; }
+
+    /// <summary>Gets the standard deviation of the fold root-mean-square errors.</summary>
     public required double StdRMSE { get; init; }
+
+    /// <summary>Gets the mean coefficient of determination across folds.</summary>
     public required double MeanR2 { get; init; }
+
+    /// <summary>Gets the standard deviation of the fold coefficients of determination.</summary>
     public required double StdR2 { get; init; }
+
+    /// <summary>Gets the root-mean-square error of each fold.</summary>
     public required double[] FoldRmse { get; init; }
+
+    /// <summary>Gets the coefficient of determination of each fold.</summary>
     public required double[] FoldR2 { get; init; }
 }
 
@@ -22,11 +33,22 @@ public sealed class RegressionCrossValidationResult
 /// </summary>
 public sealed class CrossValidationResult
 {
+    /// <summary>Gets the mean accuracy across folds.</summary>
     public required double MeanAccuracy { get; init; }
+
+    /// <summary>Gets the standard deviation of the fold accuracies.</summary>
     public required double StdAccuracy { get; init; }
+
+    /// <summary>Gets the mean macro-averaged F1 score across folds.</summary>
     public required double MeanMacroF1 { get; init; }
+
+    /// <summary>Gets the standard deviation of the fold macro-averaged F1 scores.</summary>
     public required double StdMacroF1 { get; init; }
+
+    /// <summary>Gets the accuracy of each fold.</summary>
     public required double[] FoldAccuracies { get; init; }
+
+    /// <summary>Gets the macro-averaged F1 score of each fold.</summary>
     public required double[] FoldMacroF1 { get; init; }
 }
 

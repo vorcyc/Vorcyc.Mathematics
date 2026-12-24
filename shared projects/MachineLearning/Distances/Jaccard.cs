@@ -157,6 +157,24 @@ public class Jaccard
         return (union == 0) ? 0f : 1.0f - (inter / (float)union);
     }
 
+    /// <summary>Jaccard distance of two double vectors.</summary>
+    public static double Distance(double[] x, double[] y)
+    {
+        int inter = 0;
+        int union = 0;
+        for (int i = 0; i < x.Length; i++)
+        {
+            if (x[i] != 0 || y[i] != 0)
+            {
+                if (x[i] == y[i])
+                    inter++;
+                union++;
+            }
+        }
+
+        return union == 0 ? 0 : 1.0 - inter / (double)union;
+    }
+
 
     /// <summary>
     ///   Gets a similarity measure between two points.

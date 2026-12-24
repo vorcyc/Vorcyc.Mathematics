@@ -10,7 +10,7 @@ namespace Vorcyc.Mathematics.SignalProcessing.Signals;
 /// methods to convert signals to different sampling rates for processing or analysis.</remarks>
 internal static class SignalResamplingExtension
 {
-    extension(Signal signal)
+    extension(SignalFp32 signal)
     {
         /// <summary>
         /// Resamples the signal to the specified destination sampling rate using sinc interpolation and optional
@@ -24,16 +24,16 @@ internal static class SignalResamplingExtension
         /// null and downsampling, a default low-pass filter is applied.</param>
         /// <param name="order">The interpolation order, which determines the number of samples used in the sinc interpolation. Higher
         /// values may improve accuracy but increase computation time.</param>
-        /// <returns>A new Signal instance containing the resampled data at the specified sampling rate.</returns>
+        /// <returns>A new SignalFp32 instance containing the resampled data at the specified sampling rate.</returns>
         [MethodImpl(methodImplOptions: MethodImplOptions.AggressiveInlining)]
-        public Signal Resample(
+        public SignalFp32 Resample(
             float destnationSamplingRate,
-            FirFilter? filter = null,
+            FirFilterFp32? filter = null,
             int order = 15)
         {
             if (signal.SamplingRate == destnationSamplingRate)
             {
-                //var sameResult = new Signal(signal.Length, signal.SamplingRate);
+                //var sameResult = new SignalFp32(signal.Length, signal.SamplingRate);
                 //signal.Samples.CopyTo(sameResult.Samples);
                 //return sameResult;
                 return signal.Clone();
@@ -43,7 +43,7 @@ internal static class SignalResamplingExtension
             var output = new float[(int)(input.Length * g)];
             if (g < 1 && filter is null)
             {
-                filter = new FirFilter(DesignFilter.FirWinLp(101, g / 2));
+                filter = new FirFilterFp32(DesignFilter.FirWinLp(101, g / 2));
                 input = filter.ProcessAllSamples(signal.Samples);  // filter.ApplyTo(signal).Samples;
             }
             var step = 1 / g;
@@ -58,17 +58,17 @@ internal static class SignalResamplingExtension
                         continue;
                     }
                     var t = x - j;
-                    float w = 0.5f * (1.0f + MathF.Cos(t / order * ConstantsFp32.PI));    // Hann window
-                    float sinc = TrigonometryHelper.Sinc(t);                             // Sinc function
+                    float w = 0.5f * (1.0f + MathF.Cos(t / order * ConstantsFp32.Pi));    // Hann window
+                    float sinc = VMath.Sinc(t);                             // Sinc function
                     output[n] += w * sinc * input[j];
                 }
             }
-            var result = new Signal(output.Length, destnationSamplingRate);
+            var result = new SignalFp32(output.Length, destnationSamplingRate);
             output.CopyTo(result.Samples);
             return result;
         }
     }
-    extension(ModifiableTimeDomainSignal signal)
+    extension(ModifiableTimeDomainSignalFp32 signal)
     {
         /// <summary>
         /// Resamples the current signal to a specified sampling rate using sinc interpolation and an optional FIR filter.
@@ -82,16 +82,16 @@ internal static class SignalResamplingExtension
         /// is used.</param>
         /// <param name="order">The interpolation order, which determines the number of samples used in the sinc interpolation. Higher values may
         /// improve accuracy but increase computation.</param>
-        /// <returns>A new ModifiableTimeDomainSignal instance containing the resampled signal at the specified sampling rate.</returns>
+        /// <returns>A new ModifiableTimeDomainSignalFp32 instance containing the resampled signal at the specified sampling rate.</returns>
         [MethodImpl(methodImplOptions: MethodImplOptions.AggressiveInlining)]
-        public ModifiableTimeDomainSignal Resample(
+        public ModifiableTimeDomainSignalFp32 Resample(
             float destnationSamplingRate,
-            FirFilter? filter = null,
+            FirFilterFp32? filter = null,
             int order = 15)
         {
             if (signal.SamplingRate == destnationSamplingRate)
             {
-                //var sameResult = new ModifiableTimeDomainSignal(signal.Length, signal.SamplingRate);
+                //var sameResult = new ModifiableTimeDomainSignalFp32(signal.Length, signal.SamplingRate);
                 //signal.Samples.CopyTo(sameResult.Samples);
                 //return sameResult;
                 return signal.Clone();
@@ -101,7 +101,7 @@ internal static class SignalResamplingExtension
             var output = new float[(int)(signal.Length * g)];
             if (g < 1 && filter is null)
             {
-                filter = new FirFilter(DesignFilter.FirWinLp(101, g / 2));
+                filter = new FirFilterFp32(DesignFilter.FirWinLp(101, g / 2));
                 var temp = filter.ProcessAllSamples(input.Span);  // filter.ApplyTo(signal).Samples;
                 temp.CopyTo(input.Span);
             }
@@ -117,18 +117,18 @@ internal static class SignalResamplingExtension
                         continue;
                     }
                     var t = x - j;
-                    float w = 0.5f * (1.0f + MathF.Cos(t / order * ConstantsFp32.PI));    // Hann window
-                    float sinc = TrigonometryHelper.Sinc(t);                             // Sinc function
+                    float w = 0.5f * (1.0f + MathF.Cos(t / order * ConstantsFp32.Pi));    // Hann window
+                    float sinc = VMath.Sinc(t);                             // Sinc function
                     output[n] += w * sinc * input.Span[j];
                 }
             }
-            var result = new ModifiableTimeDomainSignal(output.Length, destnationSamplingRate);
+            var result = new ModifiableTimeDomainSignalFp32(output.Length, destnationSamplingRate);
             output.CopyTo(result.Samples.Span);
             return result;
         }
     }
 
-    extension(SignalSegment segment)
+    extension(SignalSegmentFp32 segment)
     {
         /// <summary>
         /// Resamples the signal to the specified destination sampling rate using sinc interpolation and optional
@@ -142,23 +142,23 @@ internal static class SignalResamplingExtension
         /// used to prevent aliasing.</param>
         /// <param name="order">The interpolation order, which determines the number of samples considered for each output value. Higher
         /// values may improve accuracy but increase computation time.</param>
-        /// <returns>A new Signal instance containing the resampled data at the specified sampling rate.</returns>
+        /// <returns>A new SignalFp32 instance containing the resampled data at the specified sampling rate.</returns>
         [MethodImpl(methodImplOptions: MethodImplOptions.AggressiveInlining)]
-        public Signal Resample(
+        public SignalFp32 Resample(
             float destnationSamplingRate,
-            FirFilter? filter = null,
+            FirFilterFp32? filter = null,
             int order = 15)
         {
-            if (segment.Signal.SamplingRate == destnationSamplingRate)
+            if (segment.SignalFp32.SamplingRate == destnationSamplingRate)
             {
                 return segment.Decouple();
             }
-            var g = destnationSamplingRate / segment.Signal.SamplingRate;
+            var g = destnationSamplingRate / segment.SignalFp32.SamplingRate;
             var input = segment.Samples;
             var output = new float[(int)(input.Length * g)];
             if (g < 1 && filter is null)
             {
-                filter = new FirFilter(DesignFilter.FirWinLp(101, g / 2));
+                filter = new FirFilterFp32(DesignFilter.FirWinLp(101, g / 2));
                 input = filter.ProcessAllSamples(segment.Samples);  // filter.ApplyTo(signal).Samples;
             }
             var step = 1 / g;
@@ -173,12 +173,12 @@ internal static class SignalResamplingExtension
                         continue;
                     }
                     var t = x - j;
-                    float w = 0.5f * (1.0f + MathF.Cos(t / order * ConstantsFp32.PI));    // Hann window
-                    float sinc = TrigonometryHelper.Sinc(t);                             // Sinc function
+                    float w = 0.5f * (1.0f + MathF.Cos(t / order * ConstantsFp32.Pi));    // Hann window
+                    float sinc = VMath.Sinc(t);                             // Sinc function
                     output[n] += w * sinc * input[j];
                 }
             }
-            var result = new Signal(output.Length, destnationSamplingRate);
+            var result = new SignalFp32(output.Length, destnationSamplingRate);
             output.CopyTo(result.Samples);
             return result;
         }

@@ -32,6 +32,12 @@ TestLBfgs();
 TestHyperDualAndPade();
 TestChebyshevAndDoubleIntegral();
 TestImplicitEulerAndBvp();
+OptimizationAlgorithms_test.Go();
+OdeInterpolation_test.Go();
+PdeAlgorithms_test.Go();
+InterpolationCalculus_test.Go();
+OptimizationOde_test.Go();
+RemainingCalculus_test.Go();
 
 Console.WriteLine("\nAll tests completed.");
 

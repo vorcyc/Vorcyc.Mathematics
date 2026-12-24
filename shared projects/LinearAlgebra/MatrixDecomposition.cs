@@ -2,6 +2,7 @@ namespace Vorcyc.Mathematics.LinearAlgebra;
 
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Vorcyc.Mathematics;
 
 /// <summary>
 /// Matrix decomposition utilities.
@@ -10,13 +11,15 @@ public static class MatrixDecomposition
 {
     /// <summary>
     /// Computes the eigendecomposition of a real symmetric matrix using the Jacobi method.
+    /// Each iteration is one cyclic sweep. The sweep stops early once every off-diagonal entry is within tolerance.
     /// Eigenvectors are stored as <em>columns</em> of <see cref="SymmetricEigendecompositionResult{T}.Eigenvectors"/>.
     /// Eigenpairs are sorted by descending eigenvalue.
     /// </summary>
     public static SymmetricEigendecompositionResult<T> SymmetricEigendecomposition<T>(
         Matrix<T> matrix,
         T? tolerance = null,
-        int maxIterations = 100)
+        int maxIterations = 100,
+        ComputingContext? context = null)
         where T : struct, IFloatingPointIeee754<T>
     {
         if (matrix.Rows != matrix.Columns)
@@ -28,19 +31,29 @@ public static class MatrixDecomposition
         T tol = tolerance ?? T.CreateChecked(1e-12);
         T two = T.CreateChecked(2);
 
-        for (int iter = 0; iter < maxIterations; iter++)
+        for (int sweep = 0; sweep < maxIterations; sweep++)
         {
-            if (!TryFindPivot(working, n, tol, out int p, out int q))
+            bool rotated = false;
+            for (int p = 0; p < n - 1; p++)
+            {
+                for (int q = p + 1; q < n; q++)
+                {
+                    T apq = working[p, q];
+                    if (T.Abs(apq) <= tol)
+                        continue;
+
+                    T app = working[p, p];
+                    T aqq = working[q, q];
+                    T phi = T.Atan2(two * apq, aqq - app) * T.CreateChecked(0.5);
+                    T c = T.Cos(phi);
+                    T s = T.Sin(phi);
+                    ApplyJacobiRotation(working, eigenvectors, p, q, c, s, context);
+                    rotated = true;
+                }
+            }
+
+            if (!rotated)
                 break;
-
-            T app = working[p, p];
-            T aqq = working[q, q];
-            T apq = working[p, q];
-            T phi = T.Atan2(two * apq, aqq - app) * T.CreateChecked(0.5);
-            T c = T.Cos(phi);
-            T s = T.Sin(phi);
-
-            ApplyJacobiRotation(working, eigenvectors, p, q, c, s);
         }
 
         var eigenvalues = new T[n];
@@ -51,56 +64,40 @@ public static class MatrixDecomposition
         return new SymmetricEigendecompositionResult<T>(eigenvalues, eigenvectors);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool TryFindPivot<T>(Matrix<T> matrix, int n, T tolerance, out int pivotP, out int pivotQ)
-        where T : struct, IFloatingPointIeee754<T>
-    {
-        pivotP = 0;
-        pivotQ = 0;
-        if (n < 2) return false; // 1x1 矩阵无非对角元素可消去，避免下面越界访问 matrix[0,1]
-
-        pivotQ = 1;
-        T max = T.Abs(matrix[0, 1]);
-
-        for (int i = 0; i < n; i++)
-        {
-            for (int j = i + 1; j < n; j++)
-            {
-                T value = T.Abs(matrix[i, j]);
-                if (value > max)
-                {
-                    max = value;
-                    pivotP = i;
-                    pivotQ = j;
-                }
-            }
-        }
-
-        return max > tolerance;
-    }
-
     private static void ApplyJacobiRotation<T>(
         Matrix<T> matrix,
         Matrix<T> eigenvectors,
         int p,
         int q,
         T c,
-        T s)
+        T s,
+        ComputingContext? context)
         where T : struct, IFloatingPointIeee754<T>
     {
         int n = matrix.Rows;
         T two = T.CreateChecked(2);
 
-        for (int k = 0; k < n; k++)
-        {
-            if (k == p || k == q)
-                continue;
+        // One Jacobi sweep stays in order. Independent columns of that rotation run in parallel only past the matrix threshold.
+        ComputingContextExecution.ForEach(
+            context,
+            0,
+            n,
+            k =>
+            {
+                if (k == p || k == q)
+                    return;
 
-            T apk = matrix[p, k];
-            T aqk = matrix[q, k];
-            matrix[p, k] = matrix[k, p] = c * apk - s * aqk;
-            matrix[q, k] = matrix[k, q] = s * apk + c * aqk;
-        }
+                T apk = matrix[p, k];
+                T aqk = matrix[q, k];
+                T nextP = c * apk - s * aqk;
+                T nextQ = s * apk + c * aqk;
+                matrix[p, k] = nextP;
+                matrix[k, p] = nextP;
+                matrix[q, k] = nextQ;
+                matrix[k, q] = nextQ;
+            },
+            workPerItem: n,
+            parallelThreshold: ComputingContextExecution.ParallelMatrixMultiplyThreshold);
 
         T app = matrix[p, p];
         T aqq = matrix[q, q];
@@ -202,17 +199,17 @@ public static class MatrixDecomposition
     /// <summary>
     /// Computes the Moore–Penrose pseudoinverse A⁺ (n×m).
     /// </summary>
-    public static Matrix<T> Pseudoinverse<T>(Matrix<T> matrix, T? tolerance = null)
+    public static Matrix<T> Pseudoinverse<T>(Matrix<T> matrix, T? tolerance = null, ComputingContext? context = null)
         where T : struct, IFloatingPointIeee754<T>
     {
-        var svd = SingularValueDecomposition(matrix, tolerance);
+        var svd = SingularValueDecomposition(matrix, tolerance, context);
         int k = svd.SingularValues.Length;
         int m = matrix.Rows;
         int n = matrix.Columns;
         T tol = tolerance ?? T.CreateChecked(1e-12);
         var pinv = new Matrix<T>(n, m);
 
-        for (int i = 0; i < n; i++)
+        ComputingContextExecution.ForEach(context, 0, n, i =>
         {
             for (int j = 0; j < m; j++)
             {
@@ -228,7 +225,7 @@ public static class MatrixDecomposition
 
                 pinv[i, j] = sum;
             }
-        }
+        }, workPerItem: (long)m * Math.Max(k, 1));
 
         return pinv;
     }

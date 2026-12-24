@@ -1,5 +1,8 @@
 namespace Audio_example;
 
+/// <summary>
+/// 训练和推理共用的采样率、MFCC 维数和类别目录名。改这里时两条路径要一起改。
+/// </summary>
 internal static class PitchClassifierConfig
 {
     public const int TargetSampleRate = 8000;

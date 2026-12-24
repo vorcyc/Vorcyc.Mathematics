@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
@@ -9,6 +9,7 @@
     <Import_RootNamespace>Vorcyc.Mathematics.Numerics</Import_RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)BaseConverter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)BigFloat.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ComplexFp32.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Complex_g.cs" />
@@ -18,11 +19,16 @@
     <Compile Include="$(MSBuildThisFileDirectory)Point_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)PointFp32.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Range_g.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Rational.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)RectangleFP32.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Rational_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RectangleFp32.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)SizeFp32.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Size_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)UInt24.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DenseLinearAlgebra.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DenseLinearAlgebra_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)IsoSurface.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)BinaryArea.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Geometry.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)GeometryRemaining.cs" />
   </ItemGroup>
 </Project>

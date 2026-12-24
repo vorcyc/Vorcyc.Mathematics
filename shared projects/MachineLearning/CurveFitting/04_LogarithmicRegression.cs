@@ -53,7 +53,7 @@ internal static class LogarithmicRegression
         return new FitResult<T>(predict, new T[] { a, b }, mse);
     }
     [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FitResult<T> Fit_SIMD<T>(
+    internal static FitResult<T> Fit_Simd<T>(
         Span<T> xData, Span<T> yData, CancellationToken cancellationToken = default)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
@@ -61,18 +61,50 @@ internal static class LogarithmicRegression
         {
             var xDataFloat = MemoryMarshal.Cast<T, float>(xData);
             var yDataFloat = MemoryMarshal.Cast<T, float>(yData);
-            return Fit_SIMD_Single(xDataFloat, yDataFloat, cancellationToken).ToGeneric<T>();
+            return Fit_Simd_Single(xDataFloat, yDataFloat, cancellationToken).ToGeneric<T>();
         }
         else if (typeof(T) == typeof(double))
         {
             var xDataDouble = MemoryMarshal.Cast<T, double>(xData);
             var yDataDouble = MemoryMarshal.Cast<T, double>(yData);
-            return Fit_SIMD_Double(xDataDouble, yDataDouble, cancellationToken).ToGeneric<T>();
+            return Fit_Simd_Double(xDataDouble, yDataDouble, cancellationToken).ToGeneric<T>();
         }
         else
         {
             throw new NotSupportedException("Only float and double types are supported.");
         }
+    }
+
+    /// <summary>
+    /// 对数回归的并行路径：分段调用 SIMD 累加，再合并充分统计量。
+    /// 低于共享并行阈值时走 <see cref="Fit_Simd{T}"/>。非 float/double 没有 SIMD 内核，退回 <see cref="Fit_Normal{T}"/>。
+    /// </summary>
+    internal static FitResult<T> Fit_Parallel<T>(
+        Span<T> xData, Span<T> yData, ComputingContext? context = null,
+        CancellationToken cancellationToken = default)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        if (!ComputingContextExecution.UseParallel(context, xData.Length, 0))
+        {
+            if (typeof(T) == typeof(float) || typeof(T) == typeof(double))
+                return Fit_Simd(xData, yData, cancellationToken);
+            return Fit_Normal(xData, yData, cancellationToken);
+        }
+        if (typeof(T) == typeof(float))
+        {
+            return Fit_Parallel_Single(
+                MemoryMarshal.Cast<T, float>(xData).ToArray(),
+                MemoryMarshal.Cast<T, float>(yData).ToArray(),
+                context, cancellationToken).ToGeneric<T>();
+        }
+        if (typeof(T) == typeof(double))
+        {
+            return Fit_Parallel_Double(
+                MemoryMarshal.Cast<T, double>(xData).ToArray(),
+                MemoryMarshal.Cast<T, double>(yData).ToArray(),
+                context, cancellationToken).ToGeneric<T>();
+        }
+        return Fit_Normal(xData, yData, cancellationToken);
     }
 
     /// <summary>
@@ -84,17 +116,146 @@ internal static class LogarithmicRegression
     /// <returns>返回拟合结果，包括预测函数、拟合参数和均方误差。</returns>
     /// <exception cref="ArgumentException">当 xData 和 yData 的长度不同时抛出。</exception>
     [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FitResultOfSingle Fit_SIMD_Single(
+    internal static FitResultFp32 Fit_Simd_Single(
         Span<float> xData, Span<float> yData, CancellationToken cancellationToken = default)
     {
         int n = xData.Length;
-        int vectorSize = Vector<float>.Count;
         float tn = n;
-        var sumX = 0f;
-        var sumY = 0f;
-        var sumLnX = 0f;
-        var sumLnX2 = 0f;
-        var sumYLnX = 0f;
+        AccumulateLogSingle(xData, yData, out float sumX, out float sumY, out float sumLnX, out float sumLnX2, out float sumYLnX, cancellationToken);
+        // 计算系数 a 和 b
+        var b = (tn * sumYLnX - sumY * sumLnX) / (tn * sumLnX2 - sumLnX * sumLnX);
+        var a = (sumY - b * sumLnX) / tn;
+        // 定义预测函数
+        Func<float, float> predict = x => a + b * float.Log(x);
+        float mse = CurveFittingExecution.SumSquaredErrorSimd(xData, yData, predict, cancellationToken) / tn;
+        // 返回拟合结果
+        return new FitResultFp32(predict, [a, b], mse);
+    }
+    /// <summary>
+    /// 对数回归：拟合 y = a + b * ln(x)，使用 SIMD 优化。
+    /// </summary>
+    /// <typeparam name="T">数据类型，必须实现 IFloatingPointIeee754 接口。</typeparam>
+    /// <param name="xData">自变量数据数组。</param>
+    /// <param name="yData">因变量数据数组。</param>
+    /// <returns>返回拟合结果，包括预测函数、拟合参数和均方误差。</returns>
+    /// <exception cref="ArgumentException">当 xData 和 yData 的长度不同时抛出。</exception>
+    [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static FitResultFp64 Fit_Simd_Double(
+        Span<double> xData, Span<double> yData, CancellationToken cancellationToken = default)
+    {
+        int n = xData.Length;
+        double tn = n;
+        AccumulateLogDouble(xData, yData, out double sumX, out double sumY, out double sumLnX, out double sumLnX2, out double sumYLnX, cancellationToken);
+        // 计算系数 a 和 b
+        var b = (tn * sumYLnX - sumY * sumLnX) / (tn * sumLnX2 - sumLnX * sumLnX);
+        var a = (sumY - b * sumLnX) / tn;
+        // 定义预测函数
+        Func<double, double> predict = x => a + b * double.Log(x);
+        double mse = CurveFittingExecution.SumSquaredErrorSimd(xData, yData, predict, cancellationToken) / tn;
+        // 返回拟合结果
+        return new FitResultFp64(predict, [a, b], mse);
+    }
+
+    private static FitResultFp32 Fit_Parallel_Single(
+        float[] xData, float[] yData, ComputingContext? context, CancellationToken cancellationToken)
+    {
+        int n = xData.Length;
+        int workers = ComputingContextExecution.ParallelWorkerCount(context);
+        var sumX = new float[workers];
+        var sumY = new float[workers];
+        var sumLnX = new float[workers];
+        var sumLnX2 = new float[workers];
+        var sumYLnX = new float[workers];
+        CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+        {
+            int len = end - start;
+            AccumulateLogSingle(
+                xData.AsSpan(start, len), yData.AsSpan(start, len),
+                out sumX[worker], out sumY[worker], out sumLnX[worker], out sumLnX2[worker], out sumYLnX[worker],
+                cancellationToken);
+        });
+        float sx = 0f, sy = 0f, sl = 0f, sl2 = 0f, syl = 0f;
+        for (int w = 0; w < workers; w++)
+        {
+            sx += sumX[w];
+            sy += sumY[w];
+            sl += sumLnX[w];
+            sl2 += sumLnX2[w];
+            syl += sumYLnX[w];
+        }
+        float tn = n;
+        float b = (tn * syl - sy * sl) / (tn * sl2 - sl * sl);
+        float a = (sy - b * sl) / tn;
+        Func<float, float> predict = x => a + b * float.Log(x);
+        var sseParts = new float[workers];
+        CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+        {
+            int len = end - start;
+            sseParts[worker] = CurveFittingExecution.SumSquaredErrorSimd(
+                xData.AsSpan(start, len), yData.AsSpan(start, len), predict, cancellationToken);
+        });
+        float sse = 0f;
+        for (int w = 0; w < workers; w++)
+            sse += sseParts[w];
+        return new FitResultFp32(predict, [a, b], sse / tn);
+    }
+
+    private static FitResultFp64 Fit_Parallel_Double(
+        double[] xData, double[] yData, ComputingContext? context, CancellationToken cancellationToken)
+    {
+        int n = xData.Length;
+        int workers = ComputingContextExecution.ParallelWorkerCount(context);
+        var sumX = new double[workers];
+        var sumY = new double[workers];
+        var sumLnX = new double[workers];
+        var sumLnX2 = new double[workers];
+        var sumYLnX = new double[workers];
+        CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+        {
+            int len = end - start;
+            AccumulateLogDouble(
+                xData.AsSpan(start, len), yData.AsSpan(start, len),
+                out sumX[worker], out sumY[worker], out sumLnX[worker], out sumLnX2[worker], out sumYLnX[worker],
+                cancellationToken);
+        });
+        double sx = 0, sy = 0, sl = 0, sl2 = 0, syl = 0;
+        for (int w = 0; w < workers; w++)
+        {
+            sx += sumX[w];
+            sy += sumY[w];
+            sl += sumLnX[w];
+            sl2 += sumLnX2[w];
+            syl += sumYLnX[w];
+        }
+        double tn = n;
+        double b = (tn * syl - sy * sl) / (tn * sl2 - sl * sl);
+        double a = (sy - b * sl) / tn;
+        Func<double, double> predict = x => a + b * double.Log(x);
+        var sseParts = new double[workers];
+        CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+        {
+            int len = end - start;
+            sseParts[worker] = CurveFittingExecution.SumSquaredErrorSimd(
+                xData.AsSpan(start, len), yData.AsSpan(start, len), predict, cancellationToken);
+        });
+        double sse = 0;
+        for (int w = 0; w < workers; w++)
+            sse += sseParts[w];
+        return new FitResultFp64(predict, [a, b], sse / tn);
+    }
+
+    private static void AccumulateLogSingle(
+        ReadOnlySpan<float> xData, ReadOnlySpan<float> yData,
+        out float sumX, out float sumY, out float sumLnX, out float sumLnX2, out float sumYLnX,
+        CancellationToken cancellationToken)
+    {
+        int n = xData.Length;
+        int vectorSize = Vector<float>.Count;
+        sumX = 0f;
+        sumY = 0f;
+        sumLnX = 0f;
+        sumLnX2 = 0f;
+        sumYLnX = 0f;
         int i = 0;
         for (; i <= n - vectorSize; i += vectorSize)
         {
@@ -108,7 +269,6 @@ internal static class LogarithmicRegression
             sumLnX2 += Vector.Sum(lnXVec * lnXVec);
             sumYLnX += Vector.Sum(yVec * lnXVec);
         }
-        // 处理剩余元素
         for (; i < n; i++)
         {
             if (xData[i] <= 0f)
@@ -120,57 +280,20 @@ internal static class LogarithmicRegression
             sumLnX2 += lnX * lnX;
             sumYLnX += yData[i] * lnX;
         }
-        // 计算系数 a 和 b
-        var b = (tn * sumYLnX - sumY * sumLnX) / (tn * sumLnX2 - sumLnX * sumLnX);
-        var a = (sumY - b * sumLnX) / tn;
-        // 定义预测函数
-        Func<float, float> predict = x => a + b * float.Log(x);
-        // 计算均方误差（stackalloc 在循环外复用，避免大 N StackOverflow）
-        var mse = 0f;
-        i = 0;
-        Span<float> predSpan = stackalloc float[vectorSize];
-        for (; i <= n - vectorSize; i += vectorSize)
-        {
-            CurveFittingExecution.ThrowIfCancelled(cancellationToken, i);
-            for (int j = 0; j < vectorSize; j++)
-            {
-                predSpan[j] = predict(xData[i + j]);
-            }
-            var predVec = new Vector<float>(predSpan);
-            var yVec = new Vector<float>(yData.Slice(i, vectorSize));
-            var errorVec = yVec - predVec;
-            mse += Vector.Sum(Vector.Multiply(errorVec, errorVec));
-        }
-        // 处理剩余元素
-        for (; i < n; i++)
-        {
-            var error = yData[i] - predict(xData[i]);
-            mse += error * error;
-        }
-        mse /= tn;
-        // 返回拟合结果
-        return new FitResultOfSingle(predict, [a, b], mse);
     }
-    /// <summary>
-    /// 对数回归：拟合 y = a + b * ln(x)，使用 SIMD 优化。
-    /// </summary>
-    /// <typeparam name="T">数据类型，必须实现 IFloatingPointIeee754 接口。</typeparam>
-    /// <param name="xData">自变量数据数组。</param>
-    /// <param name="yData">因变量数据数组。</param>
-    /// <returns>返回拟合结果，包括预测函数、拟合参数和均方误差。</returns>
-    /// <exception cref="ArgumentException">当 xData 和 yData 的长度不同时抛出。</exception>
-    [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FitResultOfDouble Fit_SIMD_Double(
-        Span<double> xData, Span<double> yData, CancellationToken cancellationToken = default)
+
+    private static void AccumulateLogDouble(
+        ReadOnlySpan<double> xData, ReadOnlySpan<double> yData,
+        out double sumX, out double sumY, out double sumLnX, out double sumLnX2, out double sumYLnX,
+        CancellationToken cancellationToken)
     {
         int n = xData.Length;
         int vectorSize = Vector<double>.Count;
-        double tn = n;
-        var sumX = 0.0;
-        var sumY = 0.0;
-        var sumLnX = 0.0;
-        var sumLnX2 = 0.0;
-        var sumYLnX = 0.0;
+        sumX = 0.0;
+        sumY = 0.0;
+        sumLnX = 0.0;
+        sumLnX2 = 0.0;
+        sumYLnX = 0.0;
         int i = 0;
         for (; i <= n - vectorSize; i += vectorSize)
         {
@@ -184,7 +307,6 @@ internal static class LogarithmicRegression
             sumLnX2 += Vector.Sum(lnXVec * lnXVec);
             sumYLnX += Vector.Sum(yVec * lnXVec);
         }
-        // 处理剩余元素
         for (; i < n; i++)
         {
             if (xData[i] <= 0.0)
@@ -196,34 +318,6 @@ internal static class LogarithmicRegression
             sumLnX2 += lnX * lnX;
             sumYLnX += yData[i] * lnX;
         }
-        // 计算系数 a 和 b
-        var b = (tn * sumYLnX - sumY * sumLnX) / (tn * sumLnX2 - sumLnX * sumLnX);
-        var a = (sumY - b * sumLnX) / tn;
-        // 定义预测函数
-        Func<double, double> predict = x => a + b * double.Log(x);
-        // 计算均方误差（stackalloc 在循环外复用，避免大 N StackOverflow）
-        var mse = 0.0;
-        i = 0;
-        Span<double> predSpan = stackalloc double[vectorSize];
-        for (; i <= n - vectorSize; i += vectorSize)
-        {
-            CurveFittingExecution.ThrowIfCancelled(cancellationToken, i);
-            for (int j = 0; j < vectorSize; j++)
-                predSpan[j] = predict(xData[i + j]);
-            var predVec = new Vector<double>(predSpan);
-            var yVec = new Vector<double>(yData.Slice(i, vectorSize));
-            var errorVec = yVec - predVec;
-            mse += Vector.Sum(Vector.Multiply(errorVec, errorVec));
-        }
-        // 处理剩余元素
-        for (; i < n; i++)
-        {
-            var error = yData[i] - predict(xData[i]);
-            mse += error * error;
-        }
-        mse /= tn;
-        // 返回拟合结果
-        return new FitResultOfDouble(predict, [a, b], mse);
     }
 
     internal static void TEST()
@@ -277,9 +371,9 @@ internal static class LogarithmicRegression
         var resultNormal = Fit_Normal<double>(xData, yData);
         stopwatch.Stop();
         var normalTime = stopwatch.ElapsedMilliseconds;
-        // 测量 Fit_SIMD 的执行时间
+        // 测量 Fit_Simd 的执行时间
         stopwatch.Restart();
-        var resultSIMD = Fit_SIMD<double>(xData, yData);
+        var resultSIMD = Fit_Simd<double>(xData, yData);
         stopwatch.Stop();
         var simdTime = stopwatch.ElapsedMilliseconds;
         // 输出结果
@@ -290,13 +384,13 @@ internal static class LogarithmicRegression
         }
         Console.WriteLine($"Fit_Normal 均方误差 (MSE): {resultNormal.MeanSquaredError:F4}");
         Console.WriteLine($"Fit_Normal 执行时间: {normalTime} ms");
-        Console.WriteLine("\nFit_SIMD 拟合参数 (Coefficients):");
+        Console.WriteLine("\nFit_Simd 拟合参数 (Coefficients):");
         for (int i = 0; i < resultSIMD.Parameters.Length; i++)
         {
             Console.WriteLine($"a{i}: {resultSIMD.Parameters[i]:F4}");
         }
-        Console.WriteLine($"Fit_SIMD 均方误差 (MSE): {resultSIMD.MeanSquaredError:F4}");
-        Console.WriteLine($"Fit_SIMD 执行时间: {simdTime} ms");
+        Console.WriteLine($"Fit_Simd 均方误差 (MSE): {resultSIMD.MeanSquaredError:F4}");
+        Console.WriteLine($"Fit_Simd 执行时间: {simdTime} ms");
         // 输出前 5 个和后 5 个实际值和拟合值
         Console.WriteLine("\nFit_Normal 预测值（前 5 个和后 5 个）：");
         for (int i = 0; i < 5; i++)
@@ -309,7 +403,7 @@ internal static class LogarithmicRegression
             var predicted = resultNormal.Predict(xData[i]);
             Console.WriteLine($"x: {xData[i]:F1}, y实际: {yData[i]:F1}, y预测: {predicted:F4}");
         }
-        Console.WriteLine("\nFit_SIMD 预测值（前 5 个和后 5 个）：");
+        Console.WriteLine("\nFit_Simd 预测值（前 5 个和后 5 个）：");
         for (int i = 0; i < 5; i++)
         {
             var predicted = resultSIMD.Predict(xData[i]);

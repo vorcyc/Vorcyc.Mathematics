@@ -135,8 +135,23 @@ public static partial class ArrayExtension
             throw new ArgumentOutOfRangeException(nameof(span));
         for (int i = 0; i < span.Length; i++)
         {
-            span[i] = Random.Shared.NextSingle();
+            span[i] = System.Random.Shared.NextSingle();
         }
+    }
+    /// <summary>
+    /// Fills the span with random numbers drawn from <see cref="System.Random.NextDouble"/> and converted to <typeparamref name="T"/>.
+    /// </summary>
+    /// <typeparam name="T">IEEE-754 floating-point type.</typeparam>
+    /// <param name="span">The span to fill.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="span"/> is empty.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void FillWithRandomNumber<T>(this Span<T> span)
+        where T : IFloatingPointIeee754<T>
+    {
+        if (span.Length < 1)
+            throw new ArgumentOutOfRangeException(nameof(span));
+        for (int i = 0; i < span.Length; i++)
+            span[i] = T.CreateTruncating(System.Random.Shared.NextDouble());
     }
     /// <summary>
     /// Fills the array with random numbers.
@@ -150,7 +165,7 @@ public static partial class ArrayExtension
     {
         ArgumentNullException.ThrowIfNullOrEmpty(nameof(array));
         for (int i = 0; i < array.Length; i++)
-            array[i] = T.CreateTruncating(Random.Shared.NextDouble());
+            array[i] = T.CreateTruncating(System.Random.Shared.NextDouble());
     }
     /// <summary>
     /// Fills the specified range of the array with random numbers.
@@ -167,7 +182,7 @@ public static partial class ArrayExtension
         ArgumentNullException.ThrowIfNullOrEmpty(nameof(array));
         var (offset, length) = range.GetOffsetAndLength(array.Length);
         for (int i = offset; i < offset + length; i++)
-            array[i] = T.CreateTruncating(Random.Shared.NextDouble());
+            array[i] = T.CreateTruncating(System.Random.Shared.NextDouble());
     }
     /// <summary>
     /// Fills the array with random numbers.
@@ -181,10 +196,10 @@ public static partial class ArrayExtension
         ArgumentNullException.ThrowIfNullOrEmpty(nameof(array));
         if (limit is null)
             for (int i = 0; i < array.Length; i++)
-                array[i] = Random.Shared.Next();
+                array[i] = System.Random.Shared.Next();
         else
             for (int i = 0; i < array.Length; i++)
-                array[i] = Random.Shared.Next(limit.Value.min, limit.Value.max);
+                array[i] = System.Random.Shared.Next(limit.Value.min, limit.Value.max);
     }
     /// <summary>
     /// Fills the specified range of the array with random numbers.
@@ -198,7 +213,7 @@ public static partial class ArrayExtension
         ArgumentNullException.ThrowIfNullOrEmpty(nameof(array));
         var (offset, length) = range.GetOffsetAndLength(array.Length);
         for (int i = offset; i < offset + length; i++)
-            array[i] = Random.Shared.Next();
+            array[i] = System.Random.Shared.Next();
     }
     /// <summary>
     /// Fills the array with random numbers.
@@ -210,7 +225,7 @@ public static partial class ArrayExtension
     {
         ArgumentNullException.ThrowIfNullOrEmpty(nameof(array));
         for (int i = 0; i < array.Length; i++)
-            array[i] = Random.Shared.NextInt64();
+            array[i] = System.Random.Shared.NextInt64();
     }
     /// <summary>
     /// Fills the specified range of the array with random numbers.
@@ -224,7 +239,7 @@ public static partial class ArrayExtension
         ArgumentNullException.ThrowIfNullOrEmpty(nameof(array));
         var (offset, length) = range.GetOffsetAndLength(array.Length);
         for (int i = offset; i < offset + length; i++)
-            array[i] = Random.Shared.NextInt64();
+            array[i] = System.Random.Shared.NextInt64();
     }
     /// <summary>
     /// Fills the array with the specified starting value and step.
@@ -331,13 +346,13 @@ public static partial class ArrayExtension
         Array.Copy(array, start + length, result, start, array.Length - start - length);
         return result;
     }
-    ///// <summary>
-    ///// 联接两个数组。
-    ///// </summary>
-    ///// <typeparam name="T">数组元素的类型。</typeparam>
-    ///// <param name="leading">前置数组。</param>
-    ///// <param name="following">后置数组。</param>
-    ///// <returns>返回联接后的新数组。</returns>
+    // <summary>
+    // 联接两个数组。
+    // </summary>
+    // <typeparam name="T">数组元素的类型。</typeparam>
+    // <param name="leading">前置数组。</param>
+    // <param name="following">后置数组。</param>
+    // <returns>返回联接后的新数组。</returns>
     //[MethodImpl(MethodImplOptions.AggressiveInlining)]
     //public static T[] Merge<T>(this T[] leading, T[] following)
     //{
@@ -456,11 +471,7 @@ public static partial class ArrayExtension
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float[] FastCopy(this float[] source)
-    {
-        var destination = new float[source.Length];
-        Buffer.BlockCopy(source, 0, destination, 0, source.Length * _32Bits);
-        return destination;
-    }
+        => FastCopy<float>(source);
     /// <summary>
     /// Makes fast copy of array (or its part) to existing <paramref name="destination"/> array (or its part).
     /// </summary>
@@ -533,7 +544,7 @@ public static partial class ArrayExtension
     public static T[] PadZeros<T>(this T[] source, int size)
     {
         var zeroPadded = new T[size];
-        Array.Copy(source, zeroPadded, size);
+        Array.Copy(source, 0, zeroPadded, 0, source.Length);
         return zeroPadded;
     }
     #endregion
@@ -545,9 +556,19 @@ public static partial class ArrayExtension
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double[] FastCopy(this double[] source)
+        => FastCopy<double>(source);
+    /// <summary>
+    /// Creates a fast copy of an unmanaged array.
+    /// </summary>
+    /// <typeparam name="T">The unmanaged element type.</typeparam>
+    /// <param name="source">The source array.</param>
+    /// <returns>A new array with the same elements. The input array is left unchanged.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T[] FastCopy<T>(this T[] source)
+        where T : unmanaged
     {
-        var destination = new double[source.Length];
-        Buffer.BlockCopy(source, 0, destination, 0, source.Length * _64Bits);
+        var destination = new T[source.Length];
+        Buffer.BlockCopy(source, 0, destination, 0, source.Length * Unsafe.SizeOf<T>());
         return destination;
     }
     /// <summary>

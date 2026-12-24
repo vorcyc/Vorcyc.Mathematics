@@ -29,7 +29,7 @@ public static class EnvelopeComputer
     //{
     //    var fs = 100f; // 采样率 100Hz
     //    // 1. 创建信号：2秒，采样率100Hz，共200个样本
-    //    Signal signal = new(TimeSpan.FromSeconds(2), fs);
+    //    SignalFp32 signal = new(TimeSpan.FromSeconds(2), fs);
 
     //    // 2. 生成多个波形叠加
     //    signal.GenerateWave(WaveShape.Sine, 20, Behaviour.ElementWiseAdd);
@@ -155,7 +155,7 @@ public static class EnvelopeComputer
         int n = realSignal.Length;
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(n, 0);
 
-        float[] hilbert = HilbertTransform.ComputeHilbertTransform(realSignal);
+        float[] hilbert = HilbertTransformFp32.ComputeHilbertTransform(realSignal);
         float[] upper = ComputeEnvelopeFromHilbert(realSignal, hilbert);
 
         if (upperOnly)
@@ -171,7 +171,7 @@ public static class EnvelopeComputer
         {
             // Independent calculation: negate signal, compute Hilbert envelope, then negate result
             float[] negatedSignal = Negate(realSignal);
-            float[] negatedHilbert = HilbertTransform.ComputeHilbertTransform(negatedSignal);
+            float[] negatedHilbert = HilbertTransformFp32.ComputeHilbertTransform(negatedSignal);
             float[] negatedEnvelope = ComputeEnvelopeFromHilbert(negatedSignal, negatedHilbert);
 
             lower = Negate(negatedEnvelope.AsSpan());
@@ -213,7 +213,7 @@ public static class EnvelopeComputer
         int n = realSignal.Length;
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(n, 0);
 
-        double[] hilbert = HilbertTransform.ComputeHilbertTransform(realSignal);
+        double[] hilbert = HilbertTransformFp32.ComputeHilbertTransform(realSignal);
         double[] upper = ComputeEnvelopeFromHilbert(realSignal, hilbert);
 
         if (upperOnly)
@@ -229,7 +229,7 @@ public static class EnvelopeComputer
         {
             // Independent calculation: negate signal, compute Hilbert envelope, then negate result
             double[] negatedSignal = Negate(realSignal);
-            double[] negatedHilbert = HilbertTransform.ComputeHilbertTransform(negatedSignal);
+            double[] negatedHilbert = HilbertTransformFp32.ComputeHilbertTransform(negatedSignal);
             double[] negatedEnvelope = ComputeEnvelopeFromHilbert(negatedSignal, negatedHilbert);
 
             lower = Negate(negatedEnvelope.AsSpan());

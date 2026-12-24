@@ -1,0 +1,519 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>b6e1c4a8-2f47-4d19-8a55-0c3d7e9b1a24</SharedGUID>
+  </PropertyGroup>
+  <PropertyGroup Label="Configuration">
+    <Import_RootNamespace>Vorcyc.Mathematics.Extensions.Vulkan</Import_RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanBuffer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanDct.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanDevice.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanDeviceInfo.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanException.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanFft.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanFir.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanOps.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanSpectral.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanSpectral.Estimators.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanFeatures.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VulkanResampler.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\Dpss.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\Element.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\FftPlan.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Internal\Session.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interop\VulkanNative.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\add_range.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.add_range.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\add_range_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.add_range_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\apply_window.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.apply_window.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\apply_window_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.apply_window_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\atan2.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.atan2.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\atan2_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.atan2_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\broadcast_mul.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.broadcast_mul.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\broadcast_mul_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.broadcast_mul_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\coherence.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.coherence.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\coherence_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.coherence_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\complex_mul.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.complex_mul.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\complex_mul_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.complex_mul_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\cos.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.cos.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\cos_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.cos_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\cross_bins.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.cross_bins.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\cross_bins_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.cross_bins_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct2_inv_pre.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct2_inv_pre.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct2_inv_pre_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct2_inv_pre_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct2_inv_unpack.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct2_inv_unpack.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct2_inv_unpack_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct2_inv_unpack_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct2_norm.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct2_norm.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct2_norm_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct2_norm_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct2_pack.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct2_pack.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct2_pack_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct2_pack_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct2_twiddle.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct2_twiddle.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct2_twiddle_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct2_twiddle_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct4_post.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct4_post.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct4_post_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct4_post_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct4_pre.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct4_pre.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct4_pre_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct4_pre_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct_inv_norm.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct_inv_norm.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct_inv_norm_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct_inv_norm_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct_rows.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct_rows.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\dct_rows_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.dct_rows_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\direct_fir.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.direct_fir.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\direct_fir_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.direct_fir_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\filterbank.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.filterbank.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\filterbank_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.filterbank_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\four_twiddle.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.four_twiddle.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\four_twiddle_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.four_twiddle_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\frame_window.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.frame_window.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\frame_window_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.frame_window_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\hilbert_mask.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.hilbert_mask.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\hilbert_mask_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.hilbert_mask_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\istft_normalize.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.istft_normalize.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\istft_normalize_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.istft_normalize_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\log.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.log.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\log_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.log_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\mdct_post.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.mdct_post.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\mdct_post_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.mdct_post_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\mdct_pre.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.mdct_pre.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\mdct_pre_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.mdct_pre_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\magnitude.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.magnitude.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\magnitude_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.magnitude_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\mul.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.mul.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\mul_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.mul_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\mul_real.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.mul_real.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\mul_real_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.mul_real_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\overlap_add.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.overlap_add.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\overlap_add_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.overlap_add_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\pack_ola.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.pack_ola.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\pack_ola_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.pack_ola_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\pack_ols.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.pack_ols.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\pack_ols_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.pack_ols_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\pack_pairs.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.pack_pairs.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\pack_pairs_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.pack_pairs_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\polar.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.polar.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\polar_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.polar_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\power.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.power.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\power_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.power_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\random_phase.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.random_phase.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\random_phase_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.random_phase_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\real_post.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.real_post.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\real_post_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.real_post_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\real_pre.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.real_pre.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\real_pre_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.real_pre_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\reduce.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.reduce.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\reduce_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.reduce_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\reverse.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.reverse.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\reverse_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.reverse_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\scale.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.scale.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\scale_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.scale_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\sin.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.sin.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\sin_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.sin_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\sqrt.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.sqrt.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\sqrt_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.sqrt_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\stockham1024.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.stockham1024.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\stockham1024_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.stockham1024_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\stockham2048.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.stockham2048.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\stockham2048_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.stockham2048_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\stockham256_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.stockham256_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\stockham4096.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.stockham4096.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\stockham512.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.stockham512.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\stockham512_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.stockham512_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\sum_columns.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.sum_columns.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\sum_columns_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.sum_columns_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\take_prefix.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.take_prefix.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\take_prefix_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.take_prefix_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\transfer.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.transfer.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\transfer_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.transfer_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\transpose.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.transpose.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\transpose_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.transpose_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\unfold.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.unfold.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\unfold_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.unfold_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\unpack_pairs.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.unpack_pairs.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\unpack_pairs_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.unpack_pairs_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\welch_scale.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.welch_scale.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\welch_scale_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.welch_scale_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\add_epsilon.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.add_epsilon.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\add_epsilon_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.add_epsilon_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\ar_spectrum.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.ar_spectrum.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\ar_spectrum_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.ar_spectrum_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\burg.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.burg.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\burg_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.burg_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\complex_exp.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.complex_exp.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\complex_exp_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.complex_exp_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\count_above.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.count_above.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\count_above_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.count_above_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\covariance_solve.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.covariance_solve.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\covariance_solve_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.covariance_solve_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\decimate.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.decimate.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\decimate_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.decimate_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\demean.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.demean.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\demean_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.demean_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\finish_spectrum.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.finish_spectrum.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\finish_spectrum_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.finish_spectrum_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\frame_autocorr.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.frame_autocorr.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\frame_autocorr_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.frame_autocorr_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\frame_variance.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.frame_variance.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\frame_variance_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.frame_variance_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\goertzel.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.goertzel.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\goertzel_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.goertzel_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\hartley_diff.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.hartley_diff.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\hartley_diff_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.hartley_diff_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\lag_correlation.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.lag_correlation.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\lag_correlation_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.lag_correlation_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\lifter.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.lifter.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\lifter_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.lifter_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\lomb_scargle.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.lomb_scargle.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\lomb_scargle_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.lomb_scargle_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\lpc_levinson.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.lpc_levinson.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\lpc_levinson_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.lpc_levinson_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\lpcc.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.lpcc.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\lpcc_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.lpcc_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\multitaper_combine.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.multitaper_combine.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\multitaper_combine_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.multitaper_combine_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\nonlinearity.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.nonlinearity.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\nonlinearity_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.nonlinearity_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\phase_diff.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.phase_diff.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\phase_diff_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.phase_diff_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\phase_unwrap.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.phase_unwrap.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\phase_unwrap_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.phase_unwrap_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\pre_emphasis.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.pre_emphasis.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\pre_emphasis_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.pre_emphasis_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\sinc_resample.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.sinc_resample.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\sinc_resample_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.sinc_resample_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\square_scale.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.square_scale.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\square_scale_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.square_scale_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\upsample.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.upsample.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\upsample_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.upsample_f64.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\yule_levinson.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.yule_levinson.spv</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Kernels\yule_levinson_f64.spv">
+      <LogicalName>Vorcyc.Mathematics.Extensions.Vulkan.Kernels.yule_levinson_f64.spv</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>
+

@@ -24,7 +24,7 @@ public static class CurveFitting_Sinusoidal_test
         AssertCase("half-period", 1.0, Math.PI, 0.0, 0.0, 50, 0.0, 0.02);
         AssertCase("noisy", 1.5, 2.0, 0.5, 2.0, 120, 0.0, 0.1, noise: 0.1, seed: 42);
         AssertCase("parallel-ctx", 1.0, 2 * Math.PI * 5, 0.0, 0.0, 256, 0.0, 1.0 / 256,
-            context: ComputingContext.Parallel);
+            context: ComputingContext.PreferParallel);
 
         AssertFloatVssLike();
         AssertNormalEqualsParallel();
@@ -73,8 +73,8 @@ public static class CurveFitting_Sinusoidal_test
             y[i] = 1.1 * Math.Sin(1.3 * x[i] + 0.4) + 0.2;
         }
 
-        var a = CurveFitter<double>.Sinusoidal(x, y, 300, ComputingContext.Normal);
-        var b = CurveFitter<double>.Sinusoidal(x, y, 300, ComputingContext.Parallel);
+        var a = CurveFitter<double>.Sinusoidal(x, y, 300, ComputingContext.PreferSimd);
+        var b = CurveFitter<double>.Sinusoidal(x, y, 300, ComputingContext.PreferParallel);
         double dmax = 0;
         for (int i = 0; i < 4; i++)
             dmax = Math.Max(dmax, Math.Abs(a.Parameters[i] - b.Parameters[i]));

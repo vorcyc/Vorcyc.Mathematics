@@ -6,16 +6,11 @@ using Vorcyc.Mathematics.LinearAlgebra;
 namespace Vorcyc.Mathematics.MachineLearning.CurveFitting;
 
 /// <summary>
-/// Curve-fitting dispatch aligned with <see cref="LinearAlgebra.VectorSpan"/> /
-/// Statistics:
-/// <list type="number">
-/// <item><see cref="ComputingContextExecution.UseParallelIndexed"/> → Parallel (workers stay scalar)</item>
-/// <item>else <see cref="CpuExecutionMode.Normal"/> (or non float/double) → scalar</item>
-/// <item>else → SIMD (also: explicit Parallel below the shared threshold)</item>
-/// </list>
-/// Parallel policy is owned solely by <see cref="ComputingContextExecution"/>;
-/// call <see cref="ComputingContextExecution.ForEach"/> with the real caller context
-/// (same as Matrix / KMeans / PCA / Standardization).
+/// Curve-fitting dispatch. <see cref="ComputingContext.PreferSimd"/> stays serial.
+/// <see cref="ComputingContext.PreferParallel"/> ignores the size line when a parallel kernel exists.
+/// <see cref="ComputingContext.Auto"/> compares <c>count * workPerItem</c> with that entry's cut.
+/// Below the SIMD line, or without hardware SIMD, the scalar kernel runs.
+/// Call <see cref="ComputingContextExecution.ForEach"/> with the caller context.
 /// </summary>
 internal enum CurveFitDispatchKind
 {
@@ -42,14 +37,19 @@ internal static class CurveFittingExecution
     /// Resolves Normal / Simd / Parallel (VectorSpan order: Parallel gate first).
     /// </summary>
     public static CurveFitDispatchKind ResolveDispatch<T>(
-        ComputingContext? context, int count, long workPerItem = 1)
+        ComputingContext? context, int count, long workPerItem = 1, string? key = null)
         where T : unmanaged
     {
-        if (ComputingContextExecution.UseParallelIndexed(context, count, workPerItem))
-            return CurveFitDispatchKind.Parallel;
-
         int problemSize = TotalWorkSize(count, workPerItem);
-        var mode = ComputingContext.Resolve(context).ResolveCpuMode(problemSize);
+        var mode = ComputingContextExecution.Select(
+            context,
+            problemSize,
+            CanUseSimdHardware<T>(),
+            hasParallel: count >= 2,
+            key ?? DispatchKeys.Reduction,
+            new DispatchCut(DispatchCut.Reduction.SimdMin, ComputingContextExecution.ParallelReductionThreshold));
+        if (mode == CpuExecutionMode.Parallel)
+            return CurveFitDispatchKind.Parallel;
         if (mode == CpuExecutionMode.Normal || !CanUseSimdHardware<T>())
             return CurveFitDispatchKind.Normal;
 
@@ -59,6 +59,26 @@ internal static class CurveFittingExecution
     public static bool CanUseSimdHardware<T>()
         where T : unmanaged
         => typeof(T) == typeof(float) || typeof(T) == typeof(double);
+
+    /// <summary>
+    /// Splits <paramref name="length"/> across workers. The body runs the SIMD kernel on
+    /// <c>[start, end)</c>. Already-nested parallel work runs those slices one after another.
+    /// </summary>
+    public static void ForSlices(int length, ComputingContext? context, Action<int, int, int> body)
+    {
+        int workers = ComputingContextExecution.ParallelWorkerCount(context);
+        if (workers < 1)
+            workers = 1;
+        int chunk = length == 0 ? 0 : (length + workers - 1) / workers;
+        ComputingContextExecution.RunWorkers(workers, worker =>
+        {
+            int start = worker * chunk;
+            if (start >= length)
+                return;
+            int end = Math.Min(start + chunk, length);
+            body(worker, start, end);
+        });
+    }
 
     /// <summary>热循环取消步长（与 VSS 重构扫点相同：每 1024 项）。</summary>
     public const int CancelCheckStride = 1024;
@@ -80,13 +100,11 @@ internal static class CurveFittingExecution
         if (count <= 0)
             return T.Zero;
 
+        ReadOnlySpan<T> slice = values.Slice(start, count);
         if (useSimd && CanUseSimdHardware<T>())
-            return VectorSpan.Sum(values.Slice(start, count));
+            return VectorSpan.Sum_Simd(slice);
 
-        T sum = T.Zero;
-        for (int j = start; j <= end; j++)
-            sum += values[j];
-        return sum;
+        return VectorSpan.Sum_Normal(slice);
     }
 
     public static T MeanSquaredError<T>(ReadOnlySpan<T> a, ReadOnlySpan<T> b, bool useSimd)
@@ -98,20 +116,15 @@ internal static class CurveFittingExecution
         if (n == 0)
             return T.Zero;
 
+        Span<T> diff = n <= 256 ? stackalloc T[n] : new T[n];
         if (useSimd && CanUseSimdHardware<T>())
         {
-            Span<T> diff = n <= 256 ? stackalloc T[n] : new T[n];
-            VectorSpan.Subtract(a, b, diff);
-            return VectorSpan.Dot(diff, diff) / T.CreateChecked(n);
+            VectorSpan.Subtract_Simd(a, b, diff);
+            return VectorSpan.Dot_Simd(diff, diff) / T.CreateChecked(n);
         }
 
-        T mse = T.Zero;
-        for (int i = 0; i < n; i++)
-        {
-            T d = a[i] - b[i];
-            mse += d * d;
-        }
-        return mse / T.CreateChecked(n);
+        VectorSpan.Subtract_Normal(a, b, diff);
+        return VectorSpan.Dot_Normal(diff, diff) / T.CreateChecked(n);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -119,12 +132,40 @@ internal static class CurveFittingExecution
         where T : unmanaged, IFloatingPointIeee754<T>
     {
         if (useSimd && CanUseSimdHardware<T>())
-            return Internal.NumericKernels.Dot(a, b);
+            return VectorSpan.Dot_Simd(a, b);
 
-        T sum = T.Zero;
-        for (int i = 0; i < a.Length; i++)
-            sum += a[i] * b[i];
-        return sum;
+        return VectorSpan.Dot_Normal(a, b);
+    }
+
+    /// <summary>
+    /// Sum of squared residuals. The SIMD path evaluates <paramref name="predict"/> per point,
+    /// then reduces the error vector with SIMD.
+    /// </summary>
+    public static T SumSquaredErrorSimd<T>(
+        ReadOnlySpan<T> x, ReadOnlySpan<T> y, Func<T, T> predict, CancellationToken cancellationToken = default)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        int n = x.Length;
+        int vectorSize = Vector<T>.Count;
+        T sse = T.Zero;
+        int i = 0;
+        Span<T> predSpan = vectorSize <= 64 ? stackalloc T[vectorSize] : new T[vectorSize];
+        for (; i <= n - vectorSize; i += vectorSize)
+        {
+            ThrowIfCancelled(cancellationToken, i);
+            for (int j = 0; j < vectorSize; j++)
+                predSpan[j] = predict(x[i + j]);
+            var predVec = new Vector<T>(predSpan);
+            var yVec = new Vector<T>(y.Slice(i, vectorSize));
+            var errorVec = yVec - predVec;
+            sse += Vector.Sum(Vector.Multiply(errorVec, errorVec));
+        }
+        for (; i < n; i++)
+        {
+            T error = y[i] - predict(x[i]);
+            sse += error * error;
+        }
+        return sse;
     }
 
     public static void FillRbfKernelRow<T>(
@@ -183,9 +224,9 @@ internal static class CurveFittingExecution
             float d = x[j] - xRef;
             destination[j] = d * d * inv;
         }
-        VectorSpan.Scale<float>(destination, -1f, destination);
-        VectorSpan.Exp<float>(destination, destination);
-        VectorSpan.Scale<float>(destination, signalVariance, destination);
+        VectorSpan.Scale_Simd<float>(destination, -1f, destination);
+        VectorSpan.Exp_Simd<float>(destination, destination);
+        VectorSpan.Scale_Simd<float>(destination, signalVariance, destination);
     }
 
     private static void FillRbfKernelRowDouble(
@@ -207,9 +248,9 @@ internal static class CurveFittingExecution
             double d = x[j] - xRef;
             destination[j] = d * d * inv;
         }
-        VectorSpan.Scale<double>(destination, -1.0, destination);
-        VectorSpan.Exp<double>(destination, destination);
-        VectorSpan.Scale<double>(destination, signalVariance, destination);
+        VectorSpan.Scale_Simd<double>(destination, -1.0, destination);
+        VectorSpan.Exp_Simd<double>(destination, destination);
+        VectorSpan.Scale_Simd<double>(destination, signalVariance, destination);
     }
 
     public static void AccumWeightedLinearSums<T>(

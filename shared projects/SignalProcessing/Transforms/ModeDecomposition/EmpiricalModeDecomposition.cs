@@ -187,8 +187,9 @@ public static class EmpiricalModeDecomposition
             return true;
         }
 
-        for (int i = 0; i < n; i++)
-            envelope[i] = spline.Evaluate(i);
+        var values = new T[n];
+        ComputingContextExecution.ForEach(null, 0, n, i => values[i] = spline.Evaluate(i));
+        values.AsSpan().CopyTo(envelope);
         return true;
     }
 

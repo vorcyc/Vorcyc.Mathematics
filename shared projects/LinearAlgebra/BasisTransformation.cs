@@ -5,29 +5,24 @@ using Vorcyc.Mathematics.LinearAlgebra;
 namespace Vorcyc.Mathematics.LinearAlgebra;
 
 /// <summary>
-/// 提供基变换的方法。
+/// Changes the basis of a vector.
 /// </summary>
 /// <remarks>
-/// 该类支持将向量从一个基变换到另一个基，通过矩阵运算实现变换。
-/// 变换过程为：从原基到标准基（通过原基的逆矩阵），然后从标准基到目标基。
-/// 
-/// 优化版本包括：
-/// - 移除对 <c>Vector{T}</c> 的依赖，使用 <c>T[]</c> 表示向量。
-/// - 添加数值稳定性检查，防止矩阵不可逆。
-/// - 使用 LU 分解优化矩阵运算（可选）。
+/// Each basis matrix stores one basis vector per column.
+/// The change of basis maps through the standard basis: apply the inverse of the source basis, then the target basis.
 /// </remarks>
 public static class BasisTransformation
 {
     /// <summary>
-    /// 将向量从一个基变换到另一个基。
+    /// Expresses <paramref name="vector"/> in <paramref name="toBasis"/> coordinates, starting from <paramref name="fromBasis"/> coordinates.
     /// </summary>
-    /// <typeparam name="T">数值类型，必须实现 <see cref="IFloatingPointIeee754{T}"/> 接口。</typeparam>
-    /// <param name="vector">要变换的向量。</param>
-    /// <param name="fromBasis">原基矩阵，每列表示一个基向量。</param>
-    /// <param name="toBasis">目标基矩阵，每列表示一个基向量。</param>
-    /// <returns>变换后的向量。</returns>
-    /// <exception cref="ArgumentException">当基矩阵不是方阵或维度与向量不匹配时抛出。</exception>
-    /// <exception cref="InvalidOperationException">当原基矩阵不可逆时抛出。</exception>
+    /// <typeparam name="T">Floating-point type of the vector and the bases.</typeparam>
+    /// <param name="vector">Coordinates in the source basis.</param>
+    /// <param name="fromBasis">Source basis. Each column is one basis vector.</param>
+    /// <param name="toBasis">Target basis. Each column is one basis vector.</param>
+    /// <returns>Coordinates in the target basis.</returns>
+    /// <exception cref="ArgumentException">A basis is not square, or a dimension does not match the vector.</exception>
+    /// <exception cref="InvalidOperationException">The source basis is not invertible.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T[] Transform<T>(T[] vector, Matrix<T> fromBasis, Matrix<T> toBasis) where T : struct, IFloatingPointIeee754<T>
     {
@@ -65,15 +60,15 @@ public static class BasisTransformation
     }
 
     /// <summary>
-    /// 使用 LU 分解优化将向量从一个基变换到另一个基。
+    /// Expresses <paramref name="vector"/> in <paramref name="toBasis"/> coordinates by an LU solve against <paramref name="fromBasis"/>.
     /// </summary>
-    /// <typeparam name="T">数值类型，必须实现 <see cref="IFloatingPointIeee754{T}"/> 接口。</typeparam>
-    /// <param name="vector">要变换的向量。</param>
-    /// <param name="fromBasis">原基矩阵，每列表示一个基向量。</param>
-    /// <param name="toBasis">目标基矩阵，每列表示一个基向量。</param>
-    /// <returns>变换后的向量。</returns>
-    /// <exception cref="ArgumentException">当基矩阵不是方阵或维度与向量不匹配时抛出。</exception>
-    /// <exception cref="InvalidOperationException">当原基矩阵不可逆时抛出。</exception>
+    /// <typeparam name="T">Floating-point type of the vector and the bases.</typeparam>
+    /// <param name="vector">Coordinates in the source basis.</param>
+    /// <param name="fromBasis">Source basis. Each column is one basis vector.</param>
+    /// <param name="toBasis">Target basis. Each column is one basis vector.</param>
+    /// <returns>Coordinates in the target basis.</returns>
+    /// <exception cref="ArgumentException">A basis is not square, or a dimension does not match the vector.</exception>
+    /// <exception cref="InvalidOperationException">The source basis is not invertible.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T[] TransformWithLU<T>(T[] vector, Matrix<T> fromBasis, Matrix<T> toBasis) where T : struct, IFloatingPointIeee754<T>
     {

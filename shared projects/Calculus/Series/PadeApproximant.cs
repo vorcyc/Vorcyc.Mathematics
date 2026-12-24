@@ -4,8 +4,9 @@ using Vorcyc.Mathematics.LinearAlgebra;
 namespace Vorcyc.Mathematics.Calculus.Series;
 
 /// <summary>
-/// Padé 构造工作区，复用线性求解缓冲。
+/// Reusable linear-algebra buffers for constructing a <see cref="PadeApproximant{T}"/>.
 /// </summary>
+/// <typeparam name="T">The floating-point type. Must implement <see cref="IFloatingPointIeee754{T}"/>.</typeparam>
 public sealed class PadeWorkspace<T> where T : struct, IFloatingPointIeee754<T>
 {
     private Matrix<T>? _matrix;
@@ -44,24 +45,34 @@ public sealed class PadeWorkspace<T> where T : struct, IFloatingPointIeee754<T>
 }
 
 /// <summary>
-/// [m/n] Padé 有理逼近，由泰勒系数构造。
+/// A rational [m/n] Padé approximant built from Taylor coefficients, with the denominator constant term fixed at 1.
 /// </summary>
+/// <typeparam name="T">The floating-point type. Must implement <see cref="IFloatingPointIeee754{T}"/>.</typeparam>
 public sealed class PadeApproximant<T> where T : struct, IFloatingPointIeee754<T>
 {
     private readonly T[] _pCoeffs;
     private readonly T[] _qCoeffs;
 
     /// <summary>
-    /// 由泰勒系数 c₀,c₁,…,c_{m+n} 构造 [m/n] Padé 逼近（Q(0)=1）。
+    /// Builds the [m/n] approximant from Taylor coefficients c0 through c(m + n).
     /// </summary>
+    /// <param name="taylorCoefficients">The Taylor coefficients, starting at degree 0. At least m + n + 1 entries are required.</param>
+    /// <param name="m">The numerator degree. It must be non-negative.</param>
+    /// <param name="n">The denominator degree. It must be non-negative.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="m"/> or <paramref name="n"/> is negative, or when fewer than m + n + 1 coefficients are supplied.</exception>
     public PadeApproximant(ReadOnlySpan<T> taylorCoefficients, int m, int n) :
         this(taylorCoefficients, m, n, null)
     {
     }
 
     /// <summary>
-    /// 由泰勒系数构造；可选 <paramref name="workspace"/> 复用求解缓冲。
+    /// Builds the [m/n] approximant from Taylor coefficients c0 through c(m + n).
     /// </summary>
+    /// <param name="taylorCoefficients">The Taylor coefficients, starting at degree 0. At least m + n + 1 entries are required.</param>
+    /// <param name="m">The numerator degree. It must be non-negative.</param>
+    /// <param name="n">The denominator degree. It must be non-negative.</param>
+    /// <param name="workspace">Buffers reused for the Taylor copy and the denominator solve. Null allocates new buffers.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="m"/> or <paramref name="n"/> is negative, or when fewer than m + n + 1 coefficients are supplied.</exception>
     public PadeApproximant(ReadOnlySpan<T> taylorCoefficients, int m, int n, PadeWorkspace<T>? workspace)
     {
         if (m < 0 || n < 0) throw new ArgumentException("m and n must be non-negative.");
@@ -128,7 +139,11 @@ public sealed class PadeApproximant<T> where T : struct, IFloatingPointIeee754<T
         return c;
     }
 
-    /// <summary>在 x 处求逼近值 P(x)/Q(x)。</summary>
+    /// <summary>
+    /// Evaluates the rational approximant P(x) / Q(x).
+    /// </summary>
+    /// <param name="x">The evaluation point.</param>
+    /// <returns>The value of the approximant at <paramref name="x"/>.</returns>
     public T Evaluate(T x) => Horner(_pCoeffs, x) / Horner(_qCoeffs, x);
 
     private static T Horner(ReadOnlySpan<T> coeffs, T x)

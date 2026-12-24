@@ -15,30 +15,85 @@ internal static class CartThresholdSearch
         out int bestFeature,
         out T bestThreshold,
         out int[] bestLeft,
-        out int[] bestRight)
+        out int[] bestRight,
+        ComputingContext? context = null,
+        bool honorContext = false)
         where T : struct, IFloatingPointIeee754<T>
     {
         bestFeature = -1;
         bestThreshold = T.Zero;
         bestLeft = [];
         bestRight = [];
-        T bestScore = T.CreateChecked(double.MaxValue);
         int cols = x.GetLength(1);
         int n = indices.Length;
 
-        var leftScratch = new int[n];
-        var rightScratch = new int[n];
-        var values = new T[n];
+        if (!honorContext)
+        {
+            T bestScore = T.CreateChecked(double.MaxValue);
+            var leftScratch = new int[n];
+            var rightScratch = new int[n];
+            var values = new T[n];
 
-        for (int feature = 0; feature < cols; feature++)
+            for (int feature = 0; feature < cols; feature++)
+            {
+                if (allowedFeatures != null && !allowedFeatures.Contains(feature))
+                    continue;
+
+                for (int i = 0; i < n; i++)
+                    values[i] = x[indices[i], feature];
+                Array.Sort(values);
+
+                for (int t = 0; t < n - 1; t++)
+                {
+                    if (values[t] == values[t + 1])
+                        continue;
+
+                    T threshold = (values[t] + values[t + 1]) / T.CreateChecked(2.0);
+                    SplitIndices(x, indices, feature, threshold, leftScratch, rightScratch, out int leftLen, out int rightLen);
+                    if (leftLen == 0 || rightLen == 0)
+                        continue;
+
+                    T score = evaluateSplit(
+                        feature,
+                        threshold,
+                        leftScratch.AsSpan(0, leftLen),
+                        rightScratch.AsSpan(0, rightLen));
+                    if (score < bestScore)
+                    {
+                        bestScore = score;
+                        bestFeature = feature;
+                        bestThreshold = threshold;
+                        bestLeft = leftScratch.AsSpan(0, leftLen).ToArray();
+                        bestRight = rightScratch.AsSpan(0, rightLen).ToArray();
+                    }
+                }
+            }
+
+            return bestFeature >= 0;
+        }
+
+        var featureScores = new T[cols];
+        var featureThresholds = new T[cols];
+        var featureLeft = new int[cols][];
+        var featureRight = new int[cols][];
+        var featureFound = new bool[cols];
+        ComputingContextExecution.ForEach(context, 0, cols, feature =>
         {
             if (allowedFeatures != null && !allowedFeatures.Contains(feature))
-                continue;
+                return;
 
+            var values = new T[n];
+            var leftScratch = new int[n];
+            var rightScratch = new int[n];
             for (int i = 0; i < n; i++)
                 values[i] = x[indices[i], feature];
             Array.Sort(values);
 
+            T bestScore = T.CreateChecked(double.MaxValue);
+            bool found = false;
+            T thresholdBest = T.Zero;
+            int[] leftBest = [];
+            int[] rightBest = [];
             for (int t = 0; t < n - 1; t++)
             {
                 if (values[t] == values[t + 1])
@@ -57,12 +112,32 @@ internal static class CartThresholdSearch
                 if (score < bestScore)
                 {
                     bestScore = score;
-                    bestFeature = feature;
-                    bestThreshold = threshold;
-                    bestLeft = leftScratch.AsSpan(0, leftLen).ToArray();
-                    bestRight = rightScratch.AsSpan(0, rightLen).ToArray();
+                    found = true;
+                    thresholdBest = threshold;
+                    leftBest = leftScratch.AsSpan(0, leftLen).ToArray();
+                    rightBest = rightScratch.AsSpan(0, rightLen).ToArray();
                 }
             }
+
+            if (!found)
+                return;
+            featureFound[feature] = true;
+            featureScores[feature] = bestScore;
+            featureThresholds[feature] = thresholdBest;
+            featureLeft[feature] = leftBest;
+            featureRight[feature] = rightBest;
+        }, workPerItem: n);
+
+        T chosen = T.CreateChecked(double.MaxValue);
+        for (int feature = 0; feature < cols; feature++)
+        {
+            if (!featureFound[feature] || featureScores[feature] >= chosen)
+                continue;
+            chosen = featureScores[feature];
+            bestFeature = feature;
+            bestThreshold = featureThresholds[feature];
+            bestLeft = featureLeft[feature];
+            bestRight = featureRight[feature];
         }
 
         return bestFeature >= 0;

@@ -15,24 +15,25 @@ internal static class ComputingContext_test
 
         const float rate = 8000f;
         const int length = 4096;
-        var tone = new Signal(length, rate);
+        var tone = new SignalFp32(length, rate);
         tone.GenerateWave(WaveShape.Sine, 440f, Behaviour.Replace);
 
         var defaultFreq = tone.TransformToFrequencyDomain().Frequency;
 
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
         {
-            var scoped = new Signal(length, rate);
+            var scoped = new SignalFp32(length, rate);
             scoped.GenerateWave(WaveShape.Sine, 440f, Behaviour.Replace);
             var scopedFreq = scoped.TransformToFrequencyDomain().Frequency;
             Console.WriteLine($"Scope Normal FFT peak: {scopedFreq:F1} Hz");
         }
 
-        var explicitFreq = tone.TransformToFrequencyDomain(ComputingContext.Simd).Frequency;
+        var explicitFreq = tone.TransformToFrequencyDomain(ComputingContext.PreferSimd).Frequency;
         Console.WriteLine($"Default peak: {defaultFreq:F1} Hz, explicit SIMD: {explicitFreq:F1} Hz");
-        Console.WriteLine($"Resolve order: explicit={ComputingContext.Resolve(ComputingContext.Parallel) == ComputingContext.Parallel}");
+        Console.WriteLine($"Resolve order: explicit={ComputingContext.Resolve(ComputingContext.PreferParallel) == ComputingContext.PreferParallel}");
 
         TestStatisticsContext();
+        TestOmittedContextFollowsNormalScope();
         TestMatrixContext();
         TestVectorSpanContext();
         TestSignalContext();
@@ -57,9 +58,9 @@ internal static class ComputingContext_test
 
         var span = values.AsSpan();
         float baseline = span.Sum();
-        float normal = span.Sum(ComputingContext.Normal);
-        float simd = span.Sum(ComputingContext.Simd);
-        float parallel = span.Sum(ComputingContext.Parallel);
+        float normal = span.Sum(ComputingContext.PreferSimd);
+        float simd = span.Sum(ComputingContext.PreferSimd);
+        float parallel = span.Sum(ComputingContext.PreferParallel);
 
         if (!AllClose(baseline, normal, 0.2f)
             || !AllClose(baseline, simd, 0.2f)
@@ -81,7 +82,7 @@ internal static class ComputingContext_test
         }
 
         var baseMul = a * b;
-        var parMul = MatrixFp32.Multiply(a, b, ComputingContext.Parallel);
+        var parMul = MatrixFp32.Multiply(a, b, ComputingContext.PreferParallel);
         for (var i = 0; i < 64; i++)
         {
             for (var j = 0; j < 64; j++)
@@ -105,11 +106,11 @@ internal static class ComputingContext_test
         }
 
         float expected = values.Sum();
-        float normal = values.Sum(ComputingContext.Normal);
-        float parallel = values.Sum(ComputingContext.Parallel);
+        float normal = values.Sum(ComputingContext.PreferSimd);
+        float parallel = values.Sum(ComputingContext.PreferParallel);
         float scoped;
 
-        using (ComputingScope.Enter(ComputingContext.Simd))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
         {
             scoped = values.Sum();
         }
@@ -119,14 +120,14 @@ internal static class ComputingContext_test
             throw new InvalidOperationException("Statistics Sum context dispatch mismatch.");
         }
 
-        float max = values.CompareMax(ComputingContext.Parallel);
+        float max = values.CompareMax(ComputingContext.PreferParallel);
         if (max != 128f)
         {
             throw new InvalidOperationException("Statistics CompareMax context dispatch mismatch.");
         }
 
         var (_, baselineVar) = values.Variance();
-        var (_, contextVar) = values.Variance(ComputingContext.Normal);
+        var (_, contextVar) = values.Variance(ComputingContext.PreferSimd);
         if (MathF.Abs(baselineVar - contextVar) > 1e-3f)
         {
             throw new InvalidOperationException("Statistics Variance context dispatch mismatch.");
@@ -135,12 +136,49 @@ internal static class ComputingContext_test
         Console.WriteLine($"Statistics context Sum/Variance OK (sum={expected:F0}, max={max}, var={baselineVar:F2})");
     }
 
+    private static void TestOmittedContextFollowsNormalScope()
+    {
+        Span<float> values = stackalloc float[32];
+        for (var i = 0; i < values.Length; i++)
+            values[i] = i + 1f;
+
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
+        {
+            if (values.Sum() != values.Sum(ComputingContext.PreferSimd))
+                throw new InvalidOperationException("Parameterless Sum did not follow the Normal scope.");
+            if (values.Average() != values.Average(ComputingContext.PreferSimd))
+                throw new InvalidOperationException("Parameterless Average did not follow the Normal scope.");
+            var (_, omittedVariance) = values.Variance();
+            var (_, normalVariance) = values.Variance(ComputingContext.PreferSimd);
+            if (omittedVariance != normalVariance)
+                throw new InvalidOperationException("Parameterless Variance did not follow the Normal scope.");
+
+            Span<float> left = stackalloc float[] { 1f, 2f, 3f, 4f };
+            Span<float> right = stackalloc float[] { 4f, 3f, 2f, 1f };
+            if (VectorSpan.Dot(left, right) != VectorSpan.Dot(left, right, ComputingContext.PreferSimd))
+                throw new InvalidOperationException("VectorSpan.Dot did not follow the Normal scope.");
+        }
+
+        var a = new MatrixFp32(2, 2);
+        var b = new MatrixFp32(2, 2);
+        a[0, 0] = 1; a[0, 1] = 2; a[1, 0] = 3; a[1, 1] = 4;
+        b[0, 0] = 5; b[0, 1] = 6; b[1, 0] = 7; b[1, 1] = 8;
+        MatrixFp32 scopedProduct;
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
+            scopedProduct = a * b;
+        var explicitProduct = MatrixFp32.Multiply(a, b, ComputingContext.PreferSimd);
+        if (scopedProduct[0, 0] != explicitProduct[0, 0] || scopedProduct[1, 1] != explicitProduct[1, 1])
+            throw new InvalidOperationException("MatrixFp32 operator * did not follow the Normal scope.");
+
+        Console.WriteLine("Omitted-context Normal scope OK");
+    }
+
     private static void TestVectorSpanContext()
     {
         Span<float> a = stackalloc float[] { 1f, 2f, 3f, 4f };
         Span<float> b = stackalloc float[] { 2f, 3f, 4f, 5f };
         float baseline = VectorSpan.Dot(a, b);
-        float explicitDot = VectorSpan.Dot(a, b, ComputingContext.Simd);
+        float explicitDot = VectorSpan.Dot(a, b, ComputingContext.PreferSimd);
         if (MathF.Abs(baseline - explicitDot) > 1e-5f)
         {
             throw new InvalidOperationException("VectorSpan Dot context dispatch mismatch.");
@@ -163,7 +201,7 @@ internal static class ComputingContext_test
         }
 
         var baseline = a * b;
-        var explicitResult = MatrixFp32.Multiply(a, b, ComputingContext.Simd);
+        var explicitResult = MatrixFp32.Multiply(a, b, ComputingContext.PreferSimd);
 
         for (var i = 0; i < 4; i++)
         {
@@ -182,17 +220,17 @@ internal static class ComputingContext_test
     private static void TestSignalContext()
     {
         const float rate = 8000f;
-        var tone = new Signal(512, rate);
+        var tone = new SignalFp32(512, rate);
         tone.GenerateWave(WaveShape.Sine, 440f, Behaviour.Replace);
 
         float baseline = tone.Rms;
-        float explicitRms = tone.GetRms(ComputingContext.Normal);
+        float explicitRms = tone.GetRms(ComputingContext.PreferSimd);
         if (MathF.Abs(baseline - explicitRms) > 1e-4f)
         {
-            throw new InvalidOperationException("Signal GetRms context mismatch.");
+            throw new InvalidOperationException("SignalFp32 GetRms context mismatch.");
         }
 
-        Console.WriteLine($"Signal GetRms context OK (rms={baseline:F4})");
+        Console.WriteLine($"SignalFp32 GetRms context OK (rms={baseline:F4})");
     }
 
     private static void TestTensorStatisticsContext()
@@ -204,7 +242,7 @@ internal static class ComputingContext_test
         }
 
         var baseline = TensorStatistics.MeanAlongAxis(tensor, TensorStatistics.Tensor4DAxis.Dim3);
-        var withContext = TensorStatistics.MeanAlongAxis(tensor, TensorStatistics.Tensor4DAxis.Dim3, ComputingContext.Normal);
+        var withContext = TensorStatistics.MeanAlongAxis(tensor, TensorStatistics.Tensor4DAxis.Dim3, ComputingContext.PreferSimd);
         if (baseline.Length != withContext.Length)
         {
             throw new InvalidOperationException("TensorStatistics context length mismatch.");
@@ -230,7 +268,7 @@ internal static class ComputingContext_test
         }
 
         float baseline = values.Sum(context: null);
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
         {
             float scoped = values.Sum(context: null);
             if (MathF.Abs(baseline - scoped) > 1e-4f)
@@ -251,7 +289,7 @@ internal static class ComputingContext_test
         }
 
         var time = new ComplexFp32[spectrum.Length];
-        if (!FastFourierTransform.Inverse(spectrum, time, scale: true, ComputingContext.Simd))
+        if (!FastFourierTransform.Inverse(spectrum, time, scale: true, ComputingContext.PreferSimd))
         {
             throw new InvalidOperationException("Inverse FFT with context failed.");
         }
@@ -271,7 +309,7 @@ internal static class ComputingContext_test
             time[i] = MathF.Sin(2f * MathF.PI * 50f * i / 8000f);
         }
 
-        foreach (var ctx in new[] { ComputingContext.Normal, ComputingContext.Simd, ComputingContext.Parallel })
+        foreach (var ctx in new[] { ComputingContext.PreferSimd, ComputingContext.PreferSimd, ComputingContext.PreferParallel })
         {
             var spectrum = new ComplexFp32[n];
             var restored = new ComplexFp32[n];
@@ -316,28 +354,28 @@ internal static class ComputingContext_test
         var scratchSpan = scratch.AsSpan();
 
         float baseSum = VectorSpan.Sum(aSpan);
-        float ctxSum = VectorSpan.Sum(aSpan, ComputingContext.Parallel);
+        float ctxSum = VectorSpan.Sum(aSpan, ComputingContext.PreferParallel);
         if (!AllClose(baseSum, ctxSum, 0.5f))
         {
             throw new InvalidOperationException("VectorSpan Sum parallel mismatch.");
         }
 
         float baseDot = VectorSpan.Dot(aSpan, bSpan);
-        float ctxDot = VectorSpan.Dot(aSpan, bSpan, ComputingContext.Parallel);
+        float ctxDot = VectorSpan.Dot(aSpan, bSpan, ComputingContext.PreferParallel);
         if (!AllClose(baseDot, ctxDot, 1f))
         {
             throw new InvalidOperationException("VectorSpan Dot parallel mismatch.");
         }
 
         float baseNorm = VectorSpan.Norm(aSpan);
-        float ctxNorm = VectorSpan.Norm(aSpan, ComputingContext.Parallel);
+        float ctxNorm = VectorSpan.Norm(aSpan, ComputingContext.PreferParallel);
         if (!AllClose(baseNorm, ctxNorm, 1e-3f))
         {
             throw new InvalidOperationException("VectorSpan Norm parallel mismatch.");
         }
 
         a.CopyTo(scratch);
-        VectorSpan.Add(scratchSpan, bSpan, scratchSpan, ComputingContext.Parallel);
+        VectorSpan.Add(scratchSpan, bSpan, scratchSpan, ComputingContext.PreferParallel);
         for (var i = 0; i < a.Length; i++)
         {
             if (MathF.Abs(scratch[i] - (a[i] + b[i])) > 1e-4f)
@@ -347,7 +385,7 @@ internal static class ComputingContext_test
         }
 
         a.CopyTo(scratch);
-        VectorSpan.Scale(scratchSpan, 1.5f, scratchSpan, ComputingContext.Parallel);
+        VectorSpan.Scale(scratchSpan, 1.5f, scratchSpan, ComputingContext.PreferParallel);
         for (var i = 0; i < a.Length; i++)
         {
             if (MathF.Abs(scratch[i] - a[i] * 1.5f) > 1e-4f)
@@ -374,7 +412,7 @@ internal static class ComputingContext_test
 
         var baseline = matrix.Multiply(vector);
         var result = new float[32];
-        matrix.Multiply(vector, result, ComputingContext.Parallel);
+        matrix.Multiply(vector, result, ComputingContext.PreferParallel);
 
         for (var i = 0; i < 32; i++)
         {
@@ -391,23 +429,23 @@ internal static class ComputingContext_test
     {
         const float rate = 8000f;
         const float targetHz = 440f;
-        var tone = new Signal(4096, rate);
+        var tone = new SignalFp32(4096, rate);
         tone.GenerateWave(WaveShape.Sine, targetHz, Behaviour.Replace);
 
         float defaultPeak = tone.TransformToFrequencyDomain().Frequency;
-        float normalPeak = tone.TransformToFrequencyDomain(ComputingContext.Normal).Frequency;
-        float simdPeak = tone.TransformToFrequencyDomain(ComputingContext.Simd).Frequency;
-        float parallelPeak = tone.TransformToFrequencyDomain(ComputingContext.Parallel).Frequency;
+        float normalPeak = tone.TransformToFrequencyDomain(ComputingContext.PreferSimd).Frequency;
+        float simdPeak = tone.TransformToFrequencyDomain(ComputingContext.PreferSimd).Frequency;
+        float parallelPeak = tone.TransformToFrequencyDomain(ComputingContext.PreferParallel).Frequency;
 
         if (MathF.Abs(defaultPeak - normalPeak) > 2f
             || MathF.Abs(defaultPeak - simdPeak) > 2f
             || MathF.Abs(defaultPeak - parallelPeak) > 2f)
         {
             throw new InvalidOperationException(
-                $"Signal FFT peak mismatch: default={defaultPeak}, normal={normalPeak}, simd={simdPeak}, parallel={parallelPeak}");
+                $"SignalFp32 FFT peak mismatch: default={defaultPeak}, normal={normalPeak}, simd={simdPeak}, parallel={parallelPeak}");
         }
 
-        Console.WriteLine($"Signal FFT peak modes OK (~{defaultPeak:F0} Hz)");
+        Console.WriteLine($"SignalFp32 FFT peak modes OK (~{defaultPeak:F0} Hz)");
     }
 
     private static void TestStatisticsExtended()
@@ -420,9 +458,9 @@ internal static class ComputingContext_test
 
         var span = values.AsSpan();
         float baseMin = span.CompareMin();
-        float ctxMin = span.CompareMin(ComputingContext.Parallel);
+        float ctxMin = span.CompareMin(ComputingContext.PreferParallel);
         float baseMax = span.CompareMax();
-        float ctxMax = span.CompareMax(ComputingContext.Parallel);
+        float ctxMax = span.CompareMax(ComputingContext.PreferParallel);
 
         if (!AllClose(baseMin, ctxMin, 1e-3f) || !AllClose(baseMax, ctxMax, 1e-3f))
         {
@@ -430,7 +468,7 @@ internal static class ComputingContext_test
         }
 
         var (_, baseVar) = span.Variance();
-        var (_, ctxVar) = span.Variance(ComputingContext.Parallel);
+        var (_, ctxVar) = span.Variance(ComputingContext.PreferParallel);
         if (!AllClose(baseVar, ctxVar, 0.5f))
         {
             throw new InvalidOperationException("Variance parallel mismatch.");
@@ -443,7 +481,7 @@ internal static class ComputingContext_test
         }
 
         float baseWavg = Basic.WeightedAverage(values, weights);
-        float ctxWavg = Basic.WeightedAverage(values, weights, ComputingContext.Parallel);
+        float ctxWavg = Basic.WeightedAverage(values, weights, ComputingContext.PreferParallel);
         if (!AllClose(baseWavg, ctxWavg, 0.5f))
         {
             throw new InvalidOperationException("WeightedAverage parallel mismatch.");

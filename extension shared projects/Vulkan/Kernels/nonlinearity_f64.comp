@@ -1,0 +1,34 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float64 : require
+#extension GL_ARB_gpu_shader_fp64 : require
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Data { double data[]; };
+layout(push_constant) uniform Push { uint n; uint mode; uint floorLo; uint floorHi; uint epsLo; uint epsHi; } pc;
+double lg(double v) { return double(log(float(v))); }
+double ex(double v) { return double(exp(float(v))); }
+void main() {
+    if (pc.mode == 0u)
+        return;
+    double floorValue = packDouble2x32(uvec2(pc.floorLo, pc.floorHi));
+    double eps = packDouble2x32(uvec2(pc.epsLo, pc.epsHi));
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.n; i += step) {
+        double v = data[i];
+        if (pc.mode == 4u) {
+            if (v < 0.0LF)
+                data[i] = double(uintBitsToFloat(0x7FC00000u));
+            else if (v > 0.0LF)
+                data[i] = ex(0.33LF * lg(v));
+            continue;
+        }
+        v = max(v, floorValue);
+        if (pc.mode == 3u)
+            v += eps;
+        double logged = lg(v);
+        if (pc.mode == 2u || pc.mode == 3u)
+            logged /= 2.302585092994046LF;
+        if (pc.mode == 3u)
+            logged *= 10.0LF;
+        data[i] = logged;
+    }
+}

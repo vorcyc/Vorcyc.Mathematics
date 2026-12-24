@@ -1,61 +1,63 @@
+using Vorcyc.Mathematics;
+
 namespace Vorcyc.Mathematics.SignalProcessing.Signals;
 /// <summary>
-/// 瀹氫箟淇″彿鐢熸垚鏃剁殑琛屼负閫夐」銆?
+/// How a generated waveform is combined with the samples already in the signal.
 /// </summary>
 public enum Behaviour
 {
     /// <summary>
-    /// 鏇挎崲鐜版湁淇″彿銆?
+    /// Replaces each existing sample with the generated value.
     /// </summary>
     Replace,
     /// <summary>
-    /// 涓庣幇鏈変俊鍙烽€愬厓绱犵浉鍔犮€?
+    /// Adds the generated value to each sample.
     /// </summary>
     ElementWiseAdd,
     /// <summary>
-    /// 涓庣幇鏈変俊鍙烽€愬厓绱犵浉鍑忋€?
+    /// Subtracts the generated value from each sample.
     /// </summary>
     ElementWiseSubtract,
     /// <summary>
-    /// 涓庣幇鏈変俊鍙烽€愬厓绱犵浉涔樸€?
+    /// Multiplies each sample by the generated value.
     /// </summary>
     ElementWiseMultiply,
     /// <summary>
-    /// 涓庣幇鏈変俊鍙烽€愬厓绱犵浉闄ゃ€?
+    /// Divides each sample by the generated value.
     /// </summary>
     ElementWiseDivide,
 }
 /// <summary>
-/// 瀹氫箟涓嶅悓鐨勬尝褰㈢被鍨嬨€?
+/// Waveform produced by the signal generators.
 /// </summary>
 public enum WaveShape
 {
     /// <summary>
-    /// 姝ｅ鸡娉€?
+    /// Sine wave.
     /// </summary>
     Sine,
     /// <summary>
-    /// 浣欏鸡娉€?
+    /// Cosine wave.
     /// </summary>
     Cosine,
     /// <summary>
-    /// 鏂规尝銆?
+    /// Square wave.
     /// </summary>
     Square,
     /// <summary>
-    /// 閿娇娉€?
+    /// Sawtooth wave.
     /// </summary>
     Sawtooth,
     /// <summary>
-    /// 涓夎娉€?
+    /// Triangle wave.
     /// </summary>
     Triangle,
     /// <summary>
-    /// 鐧藉櫔澹般€?
+    /// White noise.
     /// </summary>
     WhiteNoise,
     /// <summary>
-    /// 绮夌孩鍣０銆?
+    /// Pink noise.
     /// </summary>
     PinkNoise,
     /// <summary>
@@ -73,7 +75,7 @@ public enum WaveShape
     /// </summary>
     Ramp,
     /// <summary>
-    /// Scaled sinc. <c>frequency</c> controls the sinc width (same as <see cref="Generators.SincGenerator.Frequency"/>).
+    /// Scaled sinc. <c>frequency</c> controls the sinc width (same as <see cref="Generators.SincGeneratorFp32.Frequency"/>).
     /// </summary>
     Sinc,
     /// <summary>
@@ -100,7 +102,13 @@ public static class SignalGeneratingExtension
     /// behavior.
     /// </summary>
     /// <remarks>The method modifies the samples of the provided signal in place according to the specified behavior.
-    /// When using noise shapes, the frequency parameter may be ignored.</remarks>
+    /// <remarks>
+    /// When using noise shapes, the frequency parameter may be ignored.
+    /// Precision is the type argument written by the caller.
+    /// A wider computation writes <c>&lt;double&gt;</c>.
+    /// The library does not widen a <c>float</c> path.
+    /// FFT for a type other than <see cref="float"/> or <see cref="double"/> needs <c>FftBackend&lt;T&gt;.Register</c>.
+    /// </remarks>
     /// <param name="signal">The signal to which the generated waveform will be applied.</param>
     /// <param name="shape">The shape of the waveform to generate (sine, cosine, square, sawtooth, triangle,
     /// white/pink/red noise, AWGN, chirp, pulse, ramp, sinc).</param>
@@ -108,76 +116,29 @@ public static class SignalGeneratingExtension
     /// <param name="behaviour">The behavior that determines how the generated waveform is combined with the existing signal. Defaults to <see
     /// cref="Behaviour.Replace"/>.</param>
     /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="shape"/> is not a valid <see cref="WaveShape"/> value.</exception>
-    public static void GenerateWave(this ISingleThreadTimeDomainSignal signal, WaveShape shape, float frequency, Behaviour behaviour = Behaviour.Replace)
+    /// <remarks>
+    /// <para>Calls <see cref="Waveform.Fill{T}"/> with <c>T = float</c>.</para>
+    /// <para><c>float</c> phase loses its fraction after about 2^24 samples. <c>float</c> power sums, least squares, inverse correlation matrices, and Kalman covariances stay in <c>float</c>. That differs from a double phase cast back to <c>float</c>. Under weak excitation a <c>float</c> inverse correlation matrix hits its growth limit sooner.</para>
+    /// </remarks>
+    public static void GenerateWave(this ISingleThreadTimeDomainSignalFp32 signal, WaveShape shape, float frequency, Behaviour behaviour = Behaviour.Replace, ComputingContext? context = null)
     {
-        Action<int, float> action = null;
-        switch (behaviour)
+        if (signal is SignalFp32 signal32)
         {
-            case Behaviour.Replace:
-                action = (index, sample) => signal.Samples[index] = sample;
-                break;
-            case Behaviour.ElementWiseAdd:
-                action = (index, sample) => signal.Samples[index] += sample;
-                break;
-            case Behaviour.ElementWiseSubtract:
-                action = (index, sample) => signal.Samples[index] -= sample;
-                break;
-            case Behaviour.ElementWiseMultiply:
-                action = (index, sample) => signal.Samples[index] *= sample;
-                break;
-            case Behaviour.ElementWiseDivide:
-                action = (index, sample) => signal.Samples[index] /= sample;
-                break;
-            default:
-                break;
+            float[] live = signal32.UnderlyingBuffer;
+            if (live.Length == signal32.Length)
+            {
+                Waveform.Fill(live, signal.SamplingRate, shape, frequency, behaviour, context);
+                signal.NotifySamplesModified();
+                return;
+            }
         }
-        switch (shape)
-        {
-            case WaveShape.Sine:
-                GenerateSineWave(signal, frequency, action);
-                break;
-            case WaveShape.Cosine:
-                GenerateCosineWave(signal, frequency, action);
-                break;
-            case WaveShape.Square:
-                GenerateSquareWave(signal, frequency, action);
-                break;
-            case WaveShape.Sawtooth:
-                GenerateSawtoothWave(signal, frequency, action);
-                break;
-            case WaveShape.Triangle:
-                GenerateTriangleWave(signal, frequency, action);
-                break;
-            case WaveShape.WhiteNoise:
-                GenerateWhiteNoise(signal, action);
-                break;
-            case WaveShape.PinkNoise:
-                GeneratePinkNoise(signal, action);
-                break;
-            case WaveShape.Chirp:
-                GenerateChirp(signal, frequency, action);
-                break;
-            case WaveShape.Pulse:
-                GeneratePulse(signal, frequency, action);
-                break;
-            case WaveShape.Ramp:
-                GenerateRamp(signal, action);
-                break;
-            case WaveShape.Sinc:
-                GenerateSinc(signal, frequency, action);
-                break;
-            case WaveShape.RedNoise:
-                GenerateRedNoise(signal, action);
-                break;
-            case WaveShape.Awgn:
-                GenerateAwgn(signal, action);
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(shape), shape, null);
-        }
+
+        float[] data = signal.Samples.ToArray();
+        Waveform.Fill(data, signal.SamplingRate, shape, frequency, behaviour, context);
+        data.AsSpan().CopyTo(signal.Samples);
         signal.NotifySamplesModified();
     }
-    //public static void GenerateWave(this IModifiableTimeDomainSignal signal, WaveShape shape, float frequency, Behaviour behaviour = Behaviour.Replace)
+    //public static void GenerateWave(this IModifiableTimeDomainSignalFp32 signal, WaveShape shape, float frequency, Behaviour behaviour = Behaviour.Replace)
     //{
     //    Action<int, float> action = null;
     //    switch (behaviour)
@@ -237,7 +198,7 @@ public static class SignalGeneratingExtension
     ///// <param name="shape">娉㈠舰绫诲瀷銆?/param>
     ///// <param name="frequency">娉㈠舰鐨勯鐜囥€?/param>
     ///// <param name="behaviour">澶勭悊琛屼负銆?/param>
-    //public static void GenerateWave(this ITimeDomainSignal signal, WaveShape shape, float frequency, Behaviour behaviour = Behaviour.Replace)
+    //public static void GenerateWave(this ITimeDomainSignalFp32 signal, WaveShape shape, float frequency, Behaviour behaviour = Behaviour.Replace)
     //{
     //    switch (shape)
     //    {
@@ -511,9 +472,9 @@ public static class SignalGeneratingExtension
     /// <param name="signal">琛ㄧず淇″彿鐨勫璞°€?/param>
     /// <param name="frequency">姝ｅ鸡娉㈢殑棰戠巼銆?/param>
     /// <param name="action">瀵规瘡涓敓鎴愮殑鍊兼墽琛岀殑鎿嶄綔銆?/param>
-    internal static void GenerateSineWave(ITimeDomainSignal signal, float frequency, Action<int, float> action)
+    internal static void GenerateSineWave(ITimeDomainSignalFp32 signal, float frequency, Action<int, float> action)
     {
-        float increment = ConstantsFp32.TWO_PI * frequency / signal.SamplingRate;
+        float increment = ConstantsFp32.Two_Pi * frequency / signal.SamplingRate;
         float phase = 0f;
         for (int i = 0; i < signal.Length; i++)
         {
@@ -521,9 +482,9 @@ public static class SignalGeneratingExtension
             action(i, value);
             phase += increment;
             // 纭繚鐩镐綅鍦?鍒?蟺涔嬮棿
-            if (phase >= ConstantsFp32.TWO_PI)
+            if (phase >= ConstantsFp32.Two_Pi)
             {
-                phase -= ConstantsFp32.TWO_PI;
+                phase -= ConstantsFp32.Two_Pi;
             }
         }
     }
@@ -533,7 +494,7 @@ public static class SignalGeneratingExtension
     /// <param name="signal">琛ㄧず淇″彿鐨勫璞°€?/param>
     /// <param name="frequency">浣欏鸡娉㈢殑棰戠巼銆?/param>
     /// <param name="action">瀵规瘡涓敓鎴愮殑鍊兼墽琛岀殑鎿嶄綔銆?/param>
-    internal static void GenerateCosineWave(ITimeDomainSignal signal, float frequency, Action<int, float> action)
+    internal static void GenerateCosineWave(ITimeDomainSignalFp32 signal, float frequency, Action<int, float> action)
     {
         // omega * i 用 float 时，下标超过约 2^24 后小数相位被吃掉。
         double omega = 2 * Math.PI * frequency / signal.SamplingRate;
@@ -549,9 +510,9 @@ public static class SignalGeneratingExtension
     /// <param name="signal">琛ㄧず淇″彿鐨勫璞°€?/param>
     /// <param name="frequency">鏂规尝鐨勯鐜囥€?/param>
     /// <param name="action">瀵规瘡涓敓鎴愮殑鍊兼墽琛岀殑鎿嶄綔銆?/param>
-    internal static void GenerateSquareWave(ITimeDomainSignal signal, float frequency, Action<int, float> action)
+    internal static void GenerateSquareWave(ITimeDomainSignalFp32 signal, float frequency, Action<int, float> action)
     {
-        //float increment = ConstantsFp32.TWO_PI * frequency / signal.SamplingRate;
+        //float increment = ConstantsFp32.Two_Pi * frequency / signal.SamplingRate;
         //for (int i = 0; i < signal.Length; i++)
         //{
         //    var value = MathF.Sign(MathF.Sin(increment * i));
@@ -581,7 +542,7 @@ public static class SignalGeneratingExtension
     /// <param name="signal">琛ㄧず淇″彿鐨勫璞°€?/param>
     /// <param name="frequency">閿娇娉㈢殑棰戠巼銆?/param>
     /// <param name="action">瀵规瘡涓敓鎴愮殑鍊兼墽琛岀殑鎿嶄綔銆?/param>
-    internal static void GenerateSawtoothWave(ITimeDomainSignal signal, float frequency, Action<int, float> action)
+    internal static void GenerateSawtoothWave(ITimeDomainSignalFp32 signal, float frequency, Action<int, float> action)
     {
         // 样点下标乘 float 频率比，过了约 2^24 个点相位小数就没了。
         // 一万秒、440 Hz 时每一列的最大和最小塌成同一个数，图上只剩一条台阶。
@@ -599,7 +560,7 @@ public static class SignalGeneratingExtension
     /// <param name="signal">琛ㄧず淇″彿鐨勫璞°€?/param>
     /// <param name="frequency">涓夎娉㈢殑棰戠巼銆?/param>
     /// <param name="action">瀵规瘡涓敓鎴愮殑鍊兼墽琛岀殑鎿嶄綔銆?/param>
-    internal static void GenerateTriangleWave(ITimeDomainSignal signal, float frequency, Action<int, float> action)
+    internal static void GenerateTriangleWave(ITimeDomainSignalFp32 signal, float frequency, Action<int, float> action)
     {
         double increment = (double)frequency / signal.SamplingRate;
         for (int i = 0; i < signal.Length; i++)
@@ -614,27 +575,27 @@ public static class SignalGeneratingExtension
     /// </summary>
     /// <param name="signal">琛ㄧず淇″彿鐨勫璞°€?/param>
     /// <param name="action">瀵规瘡涓敓鎴愮殑鍊兼墽琛岀殑鎿嶄綔銆?/param>
-    internal static void GenerateWhiteNoise(ITimeDomainSignal signal, Action<int, float> action)
+    internal static void GenerateWhiteNoise(ITimeDomainSignalFp32 signal, Action<int, float> action)
     {
         for (int i = 0; i < signal.Length; i++)
         {
-            var value = 2f * Random.Shared.NextSingle() - 1f; // 鐢熸垚鑼冨洿鍦?-1 鍒?1 涔嬮棿鐨勯殢鏈烘暟
+            var value = 2f * System.Random.Shared.NextSingle() - 1f; // 鐢熸垚鑼冨洿鍦?-1 鍒?1 涔嬮棿鐨勯殢鏈烘暟
             action(i, value);
         }
     }
     /// <summary>
     /// Pink (1/f) noise via Paul Kellet's refined filter, approximately in [-1, 1].
     /// </summary>
-    internal static void GeneratePinkNoise(ITimeDomainSignal signal, Action<int, float> action)
+    internal static void GeneratePinkNoise(ITimeDomainSignalFp32 signal, Action<int, float> action)
     {
-        var gen = new Generators.PinkNoiseGenerator { Min = -1f, Max = 1f };
+        var gen = new Generators.PinkNoiseGeneratorFp32 { Min = -1f, Max = 1f };
         ApplyGenerator(signal, gen, action);
     }
 
     /// <summary>
     /// Applies samples from <paramref name="generator"/> via <paramref name="action"/>.
     /// </summary>
-    private static void ApplyGenerator(ITimeDomainSignal signal, Generators.ISampleGenerator generator, Action<int, float> action)
+    private static void ApplyGenerator(ITimeDomainSignalFp32 signal, Generators.ISampleGeneratorFp32 generator, Action<int, float> action)
     {
         generator.Reset();
         for (int i = 0; i < signal.Length; i++)
@@ -644,12 +605,12 @@ public static class SignalGeneratingExtension
     /// <summary>
     /// Linear chirp: start = <paramref name="frequency"/>, end = min(frequency×10, 0.45×Nyquist).
     /// </summary>
-    internal static void GenerateChirp(ITimeDomainSignal signal, float frequency, Action<int, float> action)
+    internal static void GenerateChirp(ITimeDomainSignalFp32 signal, float frequency, Action<int, float> action)
     {
         float start = MathF.Max(frequency, 0f);
         float nyquist = signal.SamplingRate * 0.5f;
         float end = MathF.Min(MathF.Max(start * 10f, start + 1f), nyquist * 0.45f);
-        var gen = new Generators.ChirpOscillator
+        var gen = new Generators.ChirpOscillatorFp32
         {
             SamplingRate = signal.SamplingRate,
             Length = signal.Length,
@@ -664,11 +625,11 @@ public static class SignalGeneratingExtension
     /// <summary>
     /// Pulse train at <paramref name="frequency"/> Hz with 50% duty cycle.
     /// </summary>
-    internal static void GeneratePulse(ITimeDomainSignal signal, float frequency, Action<int, float> action)
+    internal static void GeneratePulse(ITimeDomainSignalFp32 signal, float frequency, Action<int, float> action)
     {
         float freq = MathF.Max(frequency, 1e-6f);
         float period = 1f / freq;
-        var gen = new Generators.PulseWaveGenerator
+        var gen = new Generators.PulseWaveGeneratorFp32
         {
             SamplingRate = signal.SamplingRate,
             Period = period,
@@ -682,10 +643,10 @@ public static class SignalGeneratingExtension
     /// <summary>
     /// Linear ramp from -1 to +1 over the signal length.
     /// </summary>
-    internal static void GenerateRamp(ITimeDomainSignal signal, Action<int, float> action)
+    internal static void GenerateRamp(ITimeDomainSignalFp32 signal, Action<int, float> action)
     {
         int n = Math.Max(signal.Length - 1, 1);
-        var gen = new Generators.RampGenerator
+        var gen = new Generators.RampGeneratorFp32
         {
             Slope = 2f / n,
             Intercept = -1f,
@@ -696,9 +657,9 @@ public static class SignalGeneratingExtension
     /// <summary>
     /// Scaled sinc with the given frequency parameter.
     /// </summary>
-    internal static void GenerateSinc(ITimeDomainSignal signal, float frequency, Action<int, float> action)
+    internal static void GenerateSinc(ITimeDomainSignalFp32 signal, float frequency, Action<int, float> action)
     {
-        var gen = new Generators.SincGenerator
+        var gen = new Generators.SincGeneratorFp32
         {
             SamplingRate = signal.SamplingRate,
             Frequency = MathF.Max(frequency, 0f),
@@ -711,18 +672,18 @@ public static class SignalGeneratingExtension
     /// <summary>
     /// Red (Brownian) noise in approximately [-1, 1].
     /// </summary>
-    internal static void GenerateRedNoise(ITimeDomainSignal signal, Action<int, float> action)
+    internal static void GenerateRedNoise(ITimeDomainSignalFp32 signal, Action<int, float> action)
     {
-        var gen = new Generators.RedNoiseGenerator { Min = -1f, Max = 1f };
+        var gen = new Generators.RedNoiseGeneratorFp32 { Min = -1f, Max = 1f };
         ApplyGenerator(signal, gen, action);
     }
 
     /// <summary>
     /// Additive white Gaussian noise (mean 0, σ ≈ 0.25).
     /// </summary>
-    internal static void GenerateAwgn(ITimeDomainSignal signal, Action<int, float> action)
+    internal static void GenerateAwgn(ITimeDomainSignalFp32 signal, Action<int, float> action)
     {
-        var gen = new Generators.AwgnGenerator { Mean = 0f, Sigma = 0.25f };
+        var gen = new Generators.AwgnGeneratorFp32 { Mean = 0f, Sigma = 0.25f };
         ApplyGenerator(signal, gen, action);
     }
 }

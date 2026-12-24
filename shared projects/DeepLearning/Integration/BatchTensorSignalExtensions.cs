@@ -3,7 +3,7 @@ using Vorcyc.Mathematics.SignalProcessing.Signals;
 namespace Vorcyc.Mathematics.DeepLearning.Integration;
 
 /// <summary>
-/// Converts between DSP <see cref="Signal"/> values and <see cref="BatchTensor{float}"/> batches.
+/// Converts between DSP <see cref="SignalFp32"/> values and <see cref="BatchTensor{float}"/> batches.
 /// Layout conventions:
 /// <list type="bullet">
 ///   <item>Vector batch: N×1×1×L (one waveform per batch item, length L in channels).</item>
@@ -15,7 +15,7 @@ public static class BatchTensorSignalExtensions
     /// <summary>
     /// Packs equal-length signals into an N×1×1×L batch tensor.
     /// </summary>
-    public static BatchTensor<float> FromSignalVectors(IReadOnlyList<Signal> signals)
+    public static BatchTensor<float> FromSignalVectors(IReadOnlyList<SignalFp32> signals)
     {
         ArgumentNullException.ThrowIfNull(signals);
         if (signals.Count == 0)
@@ -41,13 +41,13 @@ public static class BatchTensorSignalExtensions
     /// <summary>
     /// Packs a single signal as a 1×1×1×L batch tensor.
     /// </summary>
-    public static BatchTensor<float> FromSignal(Signal signal)
+    public static BatchTensor<float> FromSignal(SignalFp32 signal)
         => FromSignalVectors([signal]);
 
     /// <summary>
     /// Extracts one waveform from an N×1×1×L batch tensor.
     /// </summary>
-    public static Signal ToSignal(this BatchTensor<float> batch, int batchIndex, float samplingRate)
+    public static SignalFp32 ToSignal(this BatchTensor<float> batch, int batchIndex, float samplingRate)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (batch.Height != 1 || batch.Width != 1)
@@ -66,13 +66,13 @@ public static class BatchTensorSignalExtensions
             output[c] = batch[batchIndex, 0, 0, c];
         }
 
-        return Signal.FromCopy(output, samplingRate);
+        return SignalFp32.FromCopy(output, samplingRate);
     }
 
     /// <summary>
     /// Slices a signal into frames and packs them as 1×F×L×1 (frames along height).
     /// </summary>
-    public static BatchTensor<float> FromSignalFrames(Signal signal, int frameSize, int hopSize)
+    public static BatchTensor<float> FromSignalFrames(SignalFp32 signal, int frameSize, int hopSize)
     {
         ArgumentNullException.ThrowIfNull(signal);
         if (frameSize <= 0)
@@ -87,7 +87,7 @@ public static class BatchTensorSignalExtensions
 
         if (signal.Length < frameSize)
         {
-            throw new ArgumentException("Signal is shorter than frame size.", nameof(signal));
+            throw new ArgumentException("SignalFp32 is shorter than frame size.", nameof(signal));
         }
 
         var frameCount = 1 + (signal.Length - frameSize) / hopSize;
@@ -106,7 +106,7 @@ public static class BatchTensorSignalExtensions
         return batch;
     }
 
-    private static void ValidateUniformSignals(IReadOnlyList<Signal> signals, out int length, out float samplingRate)
+    private static void ValidateUniformSignals(IReadOnlyList<SignalFp32> signals, out int length, out float samplingRate)
     {
         length = signals[0].Length;
         samplingRate = signals[0].SamplingRate;

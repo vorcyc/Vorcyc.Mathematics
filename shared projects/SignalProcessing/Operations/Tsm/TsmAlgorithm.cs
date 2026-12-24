@@ -8,7 +8,7 @@
         /// <summary>
         /// Phase vocoder.
         /// </summary>
-        PhaseVocoder = 0,
+        PhaseVocoderFp32 = 0,
 
         /// <summary>
         /// Phase vocoder with phase-locking.
@@ -18,11 +18,11 @@
         /// <summary>
         /// Waveform similarity-based Synchrnoized Overlap-Add.
         /// </summary>
-        Wsola = 2,
+        WsolaFp32 = 2,
 
         /// <summary>
         /// Paul stretch.
         /// </summary>
-        PaulStretch = 3
+        PaulStretchFp32 = 3
     }
 }

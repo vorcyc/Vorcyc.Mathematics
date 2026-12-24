@@ -4,7 +4,7 @@ using System.Runtime.Serialization;
 namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
 {
     /// <summary>
-    /// Defines properties for configuring <see cref="LpccExtractor"/>. 
+    /// Defines properties for configuring <see cref="LpccExtractorFp32"/>. 
     /// General contracts are:
     /// <list type="bullet">
     ///     <item>Sampling rate must be positive number</item>
@@ -35,6 +35,9 @@ namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
         [DataMember]
         public int LifterSize { get; set; } = 22;
 
+        /// <summary>
+        /// Gets the base errors plus a message when FeatureCount is not positive.
+        /// </summary>
         public override List<string> Errors
         {
             get

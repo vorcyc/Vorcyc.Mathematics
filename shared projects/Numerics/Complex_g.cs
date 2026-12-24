@@ -40,10 +40,15 @@ public /*readonly*/ struct Complex<T>
                                                      | NumberStyles.AllowCurrencySymbol | NumberStyles.AllowHexSpecifier);
 
 
+    /// <summary>Gets the complex value 0 + 0i.</summary>
     public static readonly Complex<T> Zero = new(T.Zero, T.Zero);
+    /// <summary>Gets the complex value 1 + 0i.</summary>
     public static readonly Complex<T> One = new(T.One, T.Zero);
+    /// <summary>Gets the complex value 0 + 1i.</summary>
     public static readonly Complex<T> ImaginaryOne = new(T.Zero, T.One);
+    /// <summary>Gets a complex value whose real and imaginary parts are both not a number.</summary>
     public static readonly Complex<T> NaN = new(T.NaN, T.NaN);
+    /// <summary>Gets a complex value whose real and imaginary parts are both positive infinity.</summary>
     public static readonly Complex<T> Infinity = new(T.PositiveInfinity, T.PositiveInfinity);
 
     private static T InverseOfLog10 = T.CreateChecked(0.43429448190325); // 1 / Log(10)
@@ -61,10 +66,15 @@ public /*readonly*/ struct Complex<T>
     //private readonly T Real; // Do not rename (binary serialization)
     //private readonly T Imaginary; // Do not rename (binary serialization)
 
+    /// <summary>Gets or sets the real part.</summary>
     public T Real;
 
+    /// <summary>Gets or sets the imaginary part.</summary>
     public T Imaginary;
 
+    /// <summary>
+    /// Creates a complex value whose real and imaginary parts are zero.
+    /// </summary>
     public Complex()
     {
         Real = T.Zero;
@@ -72,6 +82,11 @@ public /*readonly*/ struct Complex<T>
     }
 
 
+    /// <summary>
+    /// Creates a complex value from a real part and an imaginary part.
+    /// </summary>
+    /// <param name="real">The real part.</param>
+    /// <param name="imaginary">The imaginary part.</param>
     public Complex(T real, T imaginary)
     {
         Real = real;
@@ -1290,6 +1305,12 @@ public /*readonly*/ struct Complex<T>
     // Explicit Conversions To Complex
     //
 
+    /// <summary>
+    /// Explicitly converts a <see cref="decimal"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     public static explicit operator Complex<T>(decimal value)
     {
         return new Complex<T>(T.CreateChecked(value), T.Zero);
@@ -1303,6 +1324,12 @@ public /*readonly*/ struct Complex<T>
         return new Complex<T>(T.CreateChecked(value), T.Zero);
     }
 
+    /// <summary>
+    /// Explicitly converts a <see cref="BigInteger"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     public static explicit operator Complex<T>(BigInteger value)
     {
         return new Complex<T>(T.CreateChecked(value), T.Zero);
@@ -1321,11 +1348,22 @@ public /*readonly*/ struct Complex<T>
     // Implicit Conversions To Complex
     //
 
+    /// <summary>
+    /// Implicitly converts a <see cref="T"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     public static implicit operator Complex<T>(T value)
     {
         return new Complex<T>(value, T.Zero);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="byte"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     public static implicit operator Complex<T>(byte value)
     {
         return new Complex<T>(T.CreateChecked(value), T.Zero);
@@ -1339,6 +1377,12 @@ public /*readonly*/ struct Complex<T>
         return new Complex<T>(T.CreateChecked(value), T.Zero);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="double"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     public static implicit operator Complex<T>(double value)
     {
         return new Complex<T>(T.CreateChecked(value), T.Zero);
@@ -1352,16 +1396,34 @@ public /*readonly*/ struct Complex<T>
         return new Complex<T>(T.CreateChecked(value), T.Zero);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="short"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     public static implicit operator Complex<T>(short value)
     {
         return new Complex<T>(T.CreateChecked(value), T.Zero);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="int"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     public static implicit operator Complex<T>(int value)
     {
         return new Complex<T>(T.CreateChecked(value), T.Zero);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="long"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     public static implicit operator Complex<T>(long value)
     {
         return new Complex<T>(T.CreateChecked(value), T.Zero);
@@ -1375,29 +1437,59 @@ public /*readonly*/ struct Complex<T>
         return new Complex<T>(T.CreateChecked(value), T.Zero);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="sbyte"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     [CLSCompliant(false)]
     public static implicit operator Complex<T>(sbyte value)
     {
         return new Complex<T>(T.CreateChecked(value), T.Zero);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="float"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     public static implicit operator Complex<T>(float value)
     {
         return new Complex<T>(T.CreateChecked(value), T.Zero);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="ushort"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     [CLSCompliant(false)]
     public static implicit operator Complex<T>(ushort value)
     {
         return new Complex<T>(T.CreateChecked(value), T.Zero);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="uint"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     [CLSCompliant(false)]
     public static implicit operator Complex<T>(uint value)
     {
         return new Complex<T>(T.CreateChecked(value), T.Zero);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="ulong"/> value to a <see cref="Complex{T}"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     [CLSCompliant(false)]
     public static implicit operator Complex<T>(ulong value)
     {

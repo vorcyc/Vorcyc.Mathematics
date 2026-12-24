@@ -42,13 +42,13 @@ internal static class Conv_019_test
         for (int i = 0; i < k.Length; i++)
             k[i] = (float)(rng.NextDouble() * 2 - 1);
 
-        var classic = new Convolver().Convolve(Signal.FromCopy(x, 1), Signal.FromCopy(k, 1)).Samples.ToArray();
+        var classic = new ConvolverFp32().Convolve(SignalFp32.FromCopy(x, 1), SignalFp32.FromCopy(k, 1)).Samples.ToArray();
         var generic = new Convolver<float>().Convolve(x, k);
-        ExpectClose("Convolver<float> ≡ Convolver", classic, generic, 0);
+        ExpectClose("Convolver<float> ≡ ConvolverFp32", classic, generic, 0);
 
-        var xc1 = new Convolver().CrossCorrelate(Signal.FromCopy(x, 1), Signal.FromCopy(k, 1)).Samples.ToArray();
+        var xc1 = new ConvolverFp32().CrossCorrelate(SignalFp32.FromCopy(x, 1), SignalFp32.FromCopy(k, 1)).Samples.ToArray();
         var xc2 = new Convolver<float>().CrossCorrelate(x, k);
-        ExpectClose("Convolver<float> xcorr ≡ Convolver", xc1, xc2, 0);
+        ExpectClose("Convolver<float> xcorr ≡ ConvolverFp32", xc1, xc2, 0);
     }
 
     static void AssertKnownImpulse()
@@ -84,9 +84,9 @@ internal static class Conv_019_test
         for (int i = 0; i < k.Length; i++)
             k[i] = rng.NextDouble() * 2 - 1;
 
-        var fft = new Convolver64().Convolve(x, k);
+        var fft = new ConvolverFp64().Convolve(x, k);
         var direct = DirectConv(x, k);
-        ExpectClose("Convolver64 vs direct", direct, fft, 1e-12);
+        ExpectClose("ConvolverFp64 vs direct", direct, fft, 1e-12);
 
         var xc = new Convolver<double>().CrossCorrelate(x, k);
         Expect("double xcorr finite", xc.All(double.IsFinite));
@@ -122,12 +122,12 @@ internal static class Conv_019_test
 
         var a = new ComplexDiscreteSignalFp32(1, aRe, aIm, allocateNew: true);
         var b = new ComplexDiscreteSignalFp32(1, bRe, bIm, allocateNew: true);
-        var y = new ComplexConvolver().Convolve(a, b);
+        var y = new ComplexConvolverFp32().Convolve(a, b);
         DirectComplexConv(aRe, aIm, bRe, bIm, out var dRe, out var dIm);
-        ExpectClose("ComplexConvolver conv Re vs direct", dRe, y.Real, 2e-5f);
-        ExpectClose("ComplexConvolver conv Im vs direct", dIm, y.Imag, 2e-5f);
+        ExpectClose("ComplexConvolverFp32 conv Re vs direct", dRe, y.Real, 2e-5f);
+        ExpectClose("ComplexConvolverFp32 conv Im vs direct", dIm, y.Imag, 2e-5f);
 
-        var xc = new ComplexConvolver().CrossCorrelate(a, b);
+        var xc = new ComplexConvolverFp32().CrossCorrelate(a, b);
         var revRe = new float[bRe.Length];
         var revIm = new float[bIm.Length];
         for (int i = 0; i < bRe.Length; i++)
@@ -136,8 +136,8 @@ internal static class Conv_019_test
             revIm[i] = bIm[bIm.Length - 1 - i];
         }
         DirectComplexConv(aRe, aIm, revRe, revIm, out var xRe, out var xIm);
-        ExpectClose("ComplexConvolver xcorr Re vs reverse-conv", xRe, xc.Real, 2e-5f);
-        ExpectClose("ComplexConvolver xcorr Im vs reverse-conv", xIm, xc.Imag, 2e-5f);
+        ExpectClose("ComplexConvolverFp32 xcorr Re vs reverse-conv", xRe, xc.Real, 2e-5f);
+        ExpectClose("ComplexConvolverFp32 xcorr Im vs reverse-conv", xIm, xc.Imag, 2e-5f);
     }
 
     static void AssertOlaOlsVsConvolver()
@@ -149,18 +149,18 @@ internal static class Conv_019_test
         Fill(rng, k);
 
         var fft = new Convolver<float>().Convolve(x, k);
-        var sig = Signal.FromCopy(x, 1);
+        var sig = SignalFp32.FromCopy(x, 1);
         const int blockFft = 64;
 
-        var ola = new OlaBlockConvolver(k, blockFft).ApplyTo(sig).Samples.ToArray();
-        var ols = new OlsBlockConvolver(k, blockFft).ApplyTo(sig).Samples.ToArray();
+        var ola = new OlaBlockConvolverFp32(k, blockFft).ApplyTo(sig).Samples.ToArray();
+        var ols = new OlsBlockConvolverFp32(k, blockFft).ApplyTo(sig).Samples.ToArray();
         ExpectClose("OLA vs Convolver<float>", fft, ola, 2e-5f);
         ExpectClose("OLS vs Convolver<float>", fft, ols, 2e-5f);
 
         var k64 = new double[k.Length];
         for (int i = 0; i < k.Length; i++)
             k64[i] = k[i];
-        var olaD = new OlaBlockConvolver(k64, blockFft).ApplyTo(sig).Samples.ToArray();
+        var olaD = new OlaBlockConvolverFp32(k64, blockFft).ApplyTo(sig).Samples.ToArray();
         ExpectClose("OLA(double ctor) ≡ OLA(float)", ola, olaD, 0);
     }
 
@@ -172,15 +172,15 @@ internal static class Conv_019_test
         Fill(rng, x);
         Fill(rng, k);
         const int blockFft = 64;
-        var sig = Signal.FromCopy(x, 1);
+        var sig = SignalFp32.FromCopy(x, 1);
 
-        var ola32 = new OlaBlockConvolver(k, blockFft).ApplyTo(sig).Samples.ToArray();
+        var ola32 = new OlaBlockConvolverFp32(k, blockFft).ApplyTo(sig).Samples.ToArray();
         var olaG = new OlaBlockConvolver<float>(k, blockFft).ApplyTo(x);
-        ExpectClose("Ola<float> ≡ OlaBlockConvolver", ola32, olaG, 0);
+        ExpectClose("Ola<float> ≡ OlaBlockConvolverFp32", ola32, olaG, 0);
 
-        var ols32 = new OlsBlockConvolver(k, blockFft).ApplyTo(sig).Samples.ToArray();
+        var ols32 = new OlsBlockConvolverFp32(k, blockFft).ApplyTo(sig).Samples.ToArray();
         var olsG = new OlsBlockConvolver<float>(k, blockFft).ApplyTo(x);
-        ExpectClose("Ols<float> ≡ OlsBlockConvolver", ols32, olsG, 0);
+        ExpectClose("Ols<float> ≡ OlsBlockConvolverFp32", ols32, olsG, 0);
 
         var xd = new double[x.Length];
         var kd = new double[k.Length];
@@ -189,11 +189,11 @@ internal static class Conv_019_test
         for (int i = 0; i < k.Length; i++)
             kd[i] = k[i];
 
-        var fft64 = new Convolver64().Convolve(xd, kd);
-        var ola64 = new OlaBlockConvolver64(kd, blockFft).ApplyTo(xd);
+        var fft64 = new ConvolverFp64().Convolve(xd, kd);
+        var ola64 = new OlaBlockConvolverFp64(kd, blockFft).ApplyTo(xd);
         var ols64 = Operation.BlockConvolve(xd, kd, blockFft, FilteringMethod.OverlapSave);
-        ExpectClose("Ola64 vs Convolver64", fft64, ola64, 1e-12);
-        ExpectClose("Ols64 vs Convolver64", fft64, ols64, 1e-12);
+        ExpectClose("Ola64 vs ConvolverFp64", fft64, ola64, 1e-12);
+        ExpectClose("Ols64 vs ConvolverFp64", fft64, ols64, 1e-12);
 
         var fir = new FirFilter<float>(k);
         var fromFir = OlaBlockConvolver<float>.FromFilter(fir, blockFft).ApplyTo(x);
@@ -217,12 +217,12 @@ internal static class Conv_019_test
         var aT = new ComplexDiscreteSignal<float>(1, (float[])aRe.Clone(), (float[])aIm.Clone());
         var bT = new ComplexDiscreteSignal<float>(1, (float[])bRe.Clone(), (float[])bIm.Clone());
 
-        var y32 = new ComplexConvolver().Convolve(a32, b32);
+        var y32 = new ComplexConvolverFp32().Convolve(a32, b32);
         var yT = new ComplexConvolver<float>().Convolve(aT, bT);
         ExpectClose("ComplexConvolver<float> conv Re ≡ classic", y32.Real, yT.Real, 0);
         ExpectClose("ComplexConvolver<float> conv Im ≡ classic", y32.Imag, yT.Imag, 0);
 
-        var xc32 = new ComplexConvolver().CrossCorrelate(a32, b32);
+        var xc32 = new ComplexConvolverFp32().CrossCorrelate(a32, b32);
         var xcT = Operation.CrossCorrelate(aT, bT);
         ExpectClose("ComplexConvolver<float> xcorr Re ≡ classic", xc32.Real, xcT.Real, 0);
         ExpectClose("ComplexConvolver<float> xcorr Im ≡ classic", xc32.Imag, xcT.Imag, 0);
@@ -243,10 +243,10 @@ internal static class Conv_019_test
         }
         var ad = new ComplexDiscreteSignal<double>(1, adRe, adIm);
         var bd = new ComplexDiscreteSignal<double>(1, bdRe, bdIm);
-        var yd = new ComplexConvolver64().Convolve(ad, bd);
+        var yd = new ComplexConvolverFp64().Convolve(ad, bd);
         DirectComplexConv(adRe, adIm, bdRe, bdIm, out var dRe, out var dIm);
-        ExpectClose("ComplexConvolver64 conv Re vs direct", dRe, yd.Real, 2e-12);
-        ExpectClose("ComplexConvolver64 conv Im vs direct", dIm, yd.Imag, 2e-12);
+        ExpectClose("ComplexConvolverFp64 conv Re vs direct", dRe, yd.Real, 2e-12);
+        ExpectClose("ComplexConvolverFp64 conv Im vs direct", dIm, yd.Imag, 2e-12);
 
         double[] qRe = [1, 2, 1];
         double[] kRe = [1, 1];
@@ -265,9 +265,9 @@ internal static class Conv_019_test
         Fill(rng, xf);
         Fill(rng, kf);
 
-        var classic = new Convolver().Convolve(Signal.FromCopy(xf, 1), Signal.FromCopy(kf, 1)).Samples.ToArray();
+        var classic = new ConvolverFp32().Convolve(SignalFp32.FromCopy(xf, 1), SignalFp32.FromCopy(kf, 1)).Samples.ToArray();
         var generic = new Convolver<float>().Convolve(xf, kf);
-        ExpectClose("long Convolver<float> ≡ Convolver", classic, generic, 0);
+        ExpectClose("long Convolver<float> ≡ ConvolverFp32", classic, generic, 0);
 
         var xd = new double[4096];
         var kd = new double[65];
@@ -276,9 +276,9 @@ internal static class Conv_019_test
         for (int i = 0; i < kd.Length; i++)
             kd[i] = rng.NextDouble() * 2 - 1;
 
-        var fft = new Convolver64().Convolve(xd, kd);
+        var fft = new ConvolverFp64().Convolve(xd, kd);
         var direct = DirectConv(xd, kd);
-        ExpectClose("long Convolver64 vs direct", direct, fft, 1e-10);
+        ExpectClose("long ConvolverFp64 vs direct", direct, fft, 1e-10);
 
         var xc = new Convolver<double>().CrossCorrelate(xd, kd);
         Expect("long double xcorr length", xc.Length == xd.Length + kd.Length - 1);

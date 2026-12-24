@@ -29,7 +29,7 @@ public static class VariationalModeDecomposition
         options ??= new VmdOptions();
         int n0 = signal.Length;
         if (n0 < MinLength)
-            throw new ArgumentException($"Signal length must be ≥ {MinLength}.", nameof(signal));
+            throw new ArgumentException($"SignalFp32 length must be ≥ {MinLength}.", nameof(signal));
 
         int K = Math.Clamp(options.ModeCount, 1, 64);
         T alpha = T.CreateChecked(options.Alpha > 0 ? options.Alpha : 2000);
@@ -356,7 +356,7 @@ public static class VariationalModeDecomposition
         }
         if (init == 2)
         {
-            var rng = seed is int s ? new Random(s) : new Random();
+            var rng = seed is int s ? new System.Random(s) : new System.Random();
             for (int k = 0; k < K; k++)
                 omega[k] = T.CreateChecked(rng.NextDouble() * 0.5);
             if (dc) omega[0] = T.Zero;

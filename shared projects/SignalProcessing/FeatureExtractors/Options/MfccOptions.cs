@@ -4,7 +4,7 @@ using Vorcyc.Mathematics.SignalProcessing.Windowing;
 namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
 {
     /// <summary>
-    /// Defines properties for configuring <see cref="MfccExtractor"/>. 
+    /// Defines properties for configuring <see cref="MfccExtractorFp32"/>. 
     /// General contracts are:
     /// <list type="bullet">
     ///     <item>Sampling rate must be positive number</item>
@@ -51,12 +51,21 @@ namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
         [DataMember]
         public string DctType { get; set; } = "2N";
 
+        /// <summary>
+        /// Gets or sets whether the cepstrum replaces the first coefficient with log energy. The default is false.
+        /// </summary>
         [DataMember]
         public bool IncludeEnergy { get; set; }
 
+        /// <summary>
+        /// Gets or sets the floor used for log energy. The default is float.Epsilon.
+        /// </summary>
         [DataMember]
         public float LogEnergyFloor { get; set; } = float.Epsilon;
 
+        /// <summary>
+        /// Sets FilterBankSize to 24, the nonlinearity to base-10 log, and the window to Hamming.
+        /// </summary>
         public MfccOptions()
         {
             FilterBankSize = 24;
@@ -64,6 +73,9 @@ namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
             Window = WindowType.Hamming;
         }
 
+        /// <summary>
+        /// Gets the base errors plus messages when FeatureCount is not positive, the coefficient count exceeds the filter count, or DctType is not 1, 2, 3, 4, or one of those with a trailing N.
+        /// </summary>
         public override List<string> Errors
         {
             get

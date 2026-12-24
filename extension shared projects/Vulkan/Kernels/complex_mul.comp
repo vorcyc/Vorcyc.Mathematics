@@ -1,0 +1,20 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Ar { float ar[]; };
+layout(set = 0, binding = 1) buffer Ai { float ai[]; };
+layout(set = 0, binding = 2) buffer Br { float br[]; };
+layout(set = 0, binding = 3) buffer Bi { float bi[]; };
+layout(set = 0, binding = 4) buffer Dr { float dr[]; };
+layout(set = 0, binding = 5) buffer Di { float di[]; };
+layout(push_constant) uniform Push { uint n; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.n; i += step) {
+        float a = ar[i];
+        float b = ai[i];
+        float c = br[i];
+        float d = bi[i];
+        dr[i] = a * c - b * d;
+        di[i] = a * d + b * c;
+    }
+}

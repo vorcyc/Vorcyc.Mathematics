@@ -176,9 +176,16 @@ public static partial class TimeSeriesAnalysis
 }
 
 /// <summary>Terminal Holt level and trend after the last in-sample update.</summary>
+/// <typeparam name="T">Numeric type of the level and trend.</typeparam>
+/// <param name="LastLevel">Level after the last in-sample update.</param>
+/// <param name="LastTrend">Trend after the last in-sample update.</param>
 public readonly record struct HoltState<T>(T LastLevel, T LastTrend)
     where T : IFloatingPointIeee754<T>;
 
 /// <summary>Terminal Holt-Winters level, trend, and last-season seasonal vector.</summary>
+/// <typeparam name="T">Numeric type of the level, trend, and seasonal factors.</typeparam>
+/// <param name="LastLevel">Level after the last in-sample update.</param>
+/// <param name="LastTrend">Trend after the last in-sample update.</param>
+/// <param name="LastSeasonal">Seasonal factors from the last season.</param>
 public readonly record struct HoltWintersState<T>(T LastLevel, T LastTrend, T[] LastSeasonal)
     where T : IFloatingPointIeee754<T>;

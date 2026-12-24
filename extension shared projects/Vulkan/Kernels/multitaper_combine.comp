@@ -1,0 +1,36 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Power { float power[]; };
+layout(set = 0, binding = 1) buffer Eigen { float eigen[]; };
+layout(set = 0, binding = 2) buffer Variance { float variance[]; };
+layout(set = 0, binding = 3) buffer Dst { float dst[]; };
+layout(push_constant) uniform Push { uint bins; uint tapers; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    float spread = variance[0];
+    for (uint bin = gl_GlobalInvocationID.x; bin < pc.bins; bin += step) {
+        float spec = 0.0;
+        for (uint t = 0u; t < pc.tapers; t++)
+            spec += power[t * pc.bins + bin];
+        spec /= float(pc.tapers);
+        for (uint pass = 0u; pass < 6u; pass++) {
+            float num = 0.0;
+            float den = 0.0;
+            for (uint t = 0u; t < pc.tapers; t++) {
+                float cur = spec;
+                if (cur <= 0.000000000000000001)
+                    cur = 0.000000000000000001;
+                float lam = eigen[t];
+                float weight = lam * cur;
+                weight /= weight + (1.0 - lam) * spread;
+                weight *= weight;
+                float reading = power[t * pc.bins + bin];
+                num += weight * reading;
+                den += weight;
+            }
+            if (den > 0.0)
+                spec = num / den;
+        }
+        dst[bin] = spec;
+    }
+}

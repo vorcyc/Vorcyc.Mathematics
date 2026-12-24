@@ -6,6 +6,9 @@ using Vorcyc.Mathematics.SignalProcessing.Signals;
 
 namespace Audio_example.Pipeline;
 
+/// <summary>
+/// 读一个 WAV，按与训练相同的帧长抽 MFCC。可选把每帧写成 CSV。
+/// </summary>
 internal static class MfccFileAnalyzer
 {
     public static int Run(string wavPath, string? csvPath)
@@ -20,7 +23,7 @@ internal static class MfccFileAnalyzer
         var frames = mfcc.ComputeFrom(signal);
         var spectrum = signal.TransformToFrequencyDomain();
 
-        Console.WriteLine($"--- WAV 分析 (NAudio → Signal) ---");
+        Console.WriteLine($"--- WAV 分析 (NAudio → SignalFp32) ---");
         Console.WriteLine($"文件: {Path.GetFullPath(wavPath)}");
         Console.WriteLine($"格式: {info.SampleRate} Hz, {info.Channels} ch, {info.BitsPerSample}-bit, {info.Duration.TotalSeconds:F2} s");
         Console.WriteLine($"重采样后: {signal.Length} 样本 @ {signal.SamplingRate:F0} Hz");

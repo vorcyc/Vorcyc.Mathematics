@@ -1,0 +1,39 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Data { float data[]; };
+layout(set = 0, binding = 1) buffer WindowSum { float windowSum[]; };
+layout(push_constant) uniform Push { uint count; uint windowSize; uint hop; uint gainBits; uint perfect; } pc;
+void main() {
+    float gain = uintBitsToFloat(pc.gainBits);
+    float eps = uintBitsToFloat(0x0DA24260u);
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.count; i += step) {
+        float v = data[i] * gain;
+        if (pc.perfect != 0u) {
+            uint offset = pc.windowSize - pc.hop;
+            if (i < offset) {
+                float w = windowSum[i];
+                if (abs(w) > eps)
+                    v /= w;
+            }
+            if (pc.count >= pc.windowSize) {
+                uint end = pc.count - pc.windowSize;
+                uint rightLimit = pc.count - pc.hop;
+                if (i >= end && i < rightLimit) {
+                    uint j = rightLimit - 1u - i;
+                    float w = windowSum[j];
+                    if (abs(w) > eps)
+                        v /= w;
+                }
+            }
+            if (pc.count > pc.windowSize) {
+                uint end = pc.count - pc.windowSize;
+                if (i >= offset && i < end) {
+                    uint rem = (i - offset) % pc.hop;
+                    v /= windowSum[offset + rem];
+                }
+            }
+        }
+        data[i] = v;
+    }
+}

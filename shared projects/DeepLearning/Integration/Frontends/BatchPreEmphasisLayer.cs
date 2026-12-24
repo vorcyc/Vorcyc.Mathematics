@@ -40,7 +40,7 @@ public sealed class BatchPreEmphasisLayer : BatchLayerBase<float>
         FrontendTensorOps.RequireWaveformLayout(input);
         var output = new BatchTensor<float>(input.Batch, 1, 1, input.Channels);
 
-        ComputingContextExecution.ForEach(null, 0, input.Batch, n =>
+        NeuralParallel.ForEach(0, input.Batch, n =>
         {
             var length = input.Channels;
             output[n, 0, 0, 0] = _b0 * input[n, 0, 0, 0];

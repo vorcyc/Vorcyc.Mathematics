@@ -11,6 +11,11 @@ public class Hamming
 where TSelf : INumber<TSelf>
 #endif
 {
+    /// <summary>
+    /// Returns whether <paramref name="x"/> is not zero.
+    /// </summary>
+    /// <param name="x">Value to test.</param>
+    /// <returns><see langword="true"/> when <paramref name="x"/> is not zero; otherwise, <see langword="false"/>.</returns>
     public static bool ToBool(int x) => x != 0;
 #if NET7_0_OR_GREATER
     /// <summary>
@@ -143,6 +148,13 @@ where TSelf : INumber<TSelf>
         return dist;
     }
 
+    /// <summary>
+    /// Counts the positions at which <paramref name="a"/> and <paramref name="b"/> differ.
+    /// </summary>
+    /// <param name="a">First sequence. Its length selects how many positions are compared.</param>
+    /// <param name="b">Second sequence.</param>
+    /// <returns>The number of differing positions.</returns>
+    /// <exception cref="IndexOutOfRangeException"><paramref name="b"/> is shorter than <paramref name="a"/>.</exception>
     public static int Distance(byte[] a, byte[] b)
     {
         int distance = 0;
@@ -156,11 +168,26 @@ where TSelf : INumber<TSelf>
         return distance;
     }
 
+    /// <summary>
+    /// Counts the positions at which <paramref name="a"/> and <paramref name="b"/> are equal, using the length of <paramref name="a"/>.
+    /// </summary>
+    /// <param name="a">First sequence.</param>
+    /// <param name="b">Second sequence.</param>
+    /// <returns>The length of <paramref name="a"/> minus the number of differing positions.</returns>
+    /// <exception cref="IndexOutOfRangeException"><paramref name="b"/> is shorter than <paramref name="a"/>.</exception>
     public static int Similarity(byte[] a, byte[] b)
     {
         return a.Length - Distance(a, b);
     }
 
+    /// <summary>
+    /// Counts matching bytes in the low <paramref name="setBytesPerLong"/> bytes of each pair.
+    /// </summary>
+    /// <param name="expected">Expected packed values.</param>
+    /// <param name="actual">Actual packed values.</param>
+    /// <param name="setBytesPerLong">Number of low bytes compared in each pair.</param>
+    /// <returns>The number of equal bytes.</returns>
+    /// <exception cref="IndexOutOfRangeException"><paramref name="actual"/> is shorter than <paramref name="expected"/>.</exception>
     public static int Similarity(int[] expected, int[] actual, int setBytesPerLong)
     {
         int mask = 0xFF;

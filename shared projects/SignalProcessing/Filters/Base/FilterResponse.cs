@@ -4,7 +4,7 @@ using Vorcyc.Mathematics.Numerics;
 namespace Vorcyc.Mathematics.SignalProcessing.Filters.Base;
 
 /// <summary>
-/// Frequency response evaluation in double precision, shared by <see cref="TransferFunction"/> and <see cref="TransferFunction{T}"/>.
+/// Frequency response evaluation in double precision, shared by <see cref="TransferFunctionFp32"/> and <see cref="TransferFunction{T}"/>.
 /// </summary>
 internal static class FilterResponse
 {

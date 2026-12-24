@@ -4,6 +4,11 @@ using Vorcyc.Mathematics.SignalProcessing.Signals;
 
 namespace SignalProcessing_example;
 
+/// <summary>
+/// 低通先看含噪 200 Hz 的高频能量是否掉下去。
+/// 通带是否留住音调不看峰值频率：瞬态会把峰值拉到很低的 bin。
+/// 第二段用干净的 200 Hz 加 2000 Hz，直接比较这两个 bin 的幅度。
+/// </summary>
 internal static class FilterDemo
 {
     public static int Run()
@@ -14,7 +19,7 @@ internal static class FilterDemo
         const int length = 2048;
         const float toneHz = 200f;
 
-        var clean = new Signal(length, rate);
+        var clean = new SignalFp32(length, rate);
         clean.GenerateWave(WaveShape.Sine, toneHz, Behaviour.Replace);
 
         var noisy = clean.Clone();
@@ -28,7 +33,7 @@ internal static class FilterDemo
         noisy.NotifySamplesModified();
 
         float cutoffNorm = 400f / rate;
-        var lowPass = new LowPassFilter(cutoffNorm, order: 4);
+        var lowPass = new LowPassFilterFp32(cutoffNorm, order: 4);
         var filtered = lowPass.FilterOnline(noisy);
 
         float rmsBefore = Rms(noisy);
@@ -38,10 +43,25 @@ internal static class FilterDemo
 
         Console.WriteLine($"含噪信号 RMS: {rmsBefore:F4} → 滤波后: {rmsAfter:F4}");
         Console.WriteLine($"高频能量比 (>{toneHz * 2:F0} Hz): {highBandBefore:F4} → {highBandAfter:F4}");
+
+        var twoTone = new SignalFp32(length, rate);
+        twoTone.GenerateWave(WaveShape.Sine, toneHz, Behaviour.Replace);
+        twoTone.GenerateWave(WaveShape.Sine, 2000f, Behaviour.ElementWiseAdd);
+        var passed = new BandPassFilterFp32(100f / rate, 400f / rate, order: 2).FilterOnline(twoTone);
+        var blocked = new HighPassFilterFp32(1000f / rate, order: 4).FilterOnline(twoTone);
+        Console.WriteLine($"双音 200 Hz / 2000 Hz 幅度: {Bin(twoTone, toneHz):F1} / {Bin(twoTone, 2000f):F1}");
+        Console.WriteLine($"带通 100–400 Hz 后: {Bin(passed, toneHz):F1} / {Bin(passed, 2000f):F1}  (200 Hz 留在通带)");
+        Console.WriteLine($"高通 1000 Hz 后: {Bin(blocked, toneHz):F1} / {Bin(blocked, 2000f):F1}  (200 Hz 离开通带)");
         return 0;
     }
 
-    static float Rms(Signal signal)
+    static float Bin(SignalFp32 signal, float hertz)
+    {
+        var spectrum = signal.TransformToFrequencyDomain();
+        return spectrum.Magnitudes[spectrum.FrequencyToIndex(hertz)];
+    }
+
+    static float Rms(SignalFp32 signal)
     {
         double sum = 0;
         var span = signal.Samples;
@@ -53,7 +73,7 @@ internal static class FilterDemo
         return MathF.Sqrt((float)(sum / signal.Length));
     }
 
-    static float HighBandEnergy(Signal signal, float rate)
+    static float HighBandEnergy(SignalFp32 signal, float rate)
     {
         var spectrum = signal.TransformToFrequencyDomain();
         var mags = spectrum.Magnitudes;

@@ -12,13 +12,13 @@ internal static class SysId_011_test
         Console.WriteLine("Testing 0.11.0 system identification...");
         var data = ArxData();
         Polynomials(data);
-        StateSpace(data);
+        StateSpaceFp32(data);
         if (_failures != 0)
             throw new InvalidOperationException($"System identification 0.11.0: {_failures} assertion(s) failed.");
         Console.WriteLine("SysId_011_test: PASS");
     }
 
-    static IdData ArxData()
+    static IdDataFp32 ArxData()
     {
         var rng = new Random(4);
         int n = 800;
@@ -28,10 +28,10 @@ internal static class SysId_011_test
             u[t] = (float)(rng.NextDouble() * 2 - 1);
         for (int t = 1; t < n; t++)
             y[t] = 0.5f * y[t - 1] + 0.8f * u[t - 1] + 0.01f * (float)(rng.NextDouble() * 2 - 1);
-        return IdData.FromInputOutput(u, y, sampleTime: 0.1f);
+        return IdDataFp32.FromInputOutput(u, y, sampleTime: 0.1f);
     }
 
-    static void Polynomials(IdData data)
+    static void Polynomials(IdDataFp32 data)
     {
         var arx = SystemIdentification.Arx(data, na: 1, nb: 1, nk: 1);
         Expect(Math.Abs(arx.A[1] + 0.5f) < 0.08f, $"arx a {arx.A[1]}");
@@ -58,7 +58,7 @@ internal static class SysId_011_test
         Expect(Math.Abs(tf.Numerator[1] - 0.8f) < 0.12f, $"tfest b {tf.Numerator[1]}");
     }
 
-    static void StateSpace(IdData data)
+    static void StateSpaceFp32(IdDataFp32 data)
     {
         var subspace = SystemIdentification.N4Sid(data, order: 1);
         double subspaceFit = SystemIdentification.Compare(subspace, data);

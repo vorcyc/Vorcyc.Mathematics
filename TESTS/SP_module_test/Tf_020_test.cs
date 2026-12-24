@@ -3,7 +3,7 @@ using Vorcyc.Mathematics.SignalProcessing.Filters.Base;
 
 namespace SP_module_test;
 
-/// <summary>0.10.20: empty zpk is identity [1]; all-pole TransferFunction ctor does not throw.</summary>
+/// <summary>0.10.20: empty zpk is identity [1]; all-pole TransferFunctionFp32 ctor does not throw.</summary>
 internal static class Tf_020_test
 {
     static int _failures;
@@ -17,7 +17,7 @@ internal static class Tf_020_test
     public static void Go()
     {
         _failures = 0;
-        Console.WriteLine("Testing TransferFunction empty zpk (0.10.20)...");
+        Console.WriteLine("Testing TransferFunctionFp32 empty zpk (0.10.20)...");
 
         AssertZpToTfEmpty();
         AssertConjugatePairUnchanged();
@@ -33,9 +33,9 @@ internal static class Tf_020_test
 
     static void AssertZpToTfEmpty()
     {
-        ExpectClose("ZpToTf([])", [1f], TransferFunction.ZpToTf(Array.Empty<ComplexFp32>()));
-        ExpectClose("ZpToTf(null)", [1f], TransferFunction.ZpToTf((ComplexFp32[])null!));
-        ExpectClose("ZpToTf(re empty)", [1f], TransferFunction.ZpToTf(Array.Empty<float>()));
+        ExpectClose("ZpToTf([])", [1f], TransferFunctionFp32.ZpToTf(Array.Empty<ComplexFp32>()));
+        ExpectClose("ZpToTf(null)", [1f], TransferFunctionFp32.ZpToTf((ComplexFp32[])null!));
+        ExpectClose("ZpToTf(re empty)", [1f], TransferFunctionFp32.ZpToTf(Array.Empty<float>()));
         ExpectClose("generic ZpToTf([])", [1f], TransferFunction<float>.ZpToTf(Array.Empty<Complex<float>>()));
         ExpectClose("generic ZpToTf(null)", [1f], TransferFunction<float>.ZpToTf((Complex<float>[])null!));
         ExpectClose("generic double []", [1.0], TransferFunction<double>.ZpToTf(Array.Empty<Complex<double>>()));
@@ -43,19 +43,19 @@ internal static class Tf_020_test
 
     static void AssertConjugatePairUnchanged()
     {
-        ExpectClose("conj pair", [1f, -1.2f, 0.52f], TransferFunction.ZpToTf(Pair), 1e-5f);
+        ExpectClose("conj pair", [1f, -1.2f, 0.52f], TransferFunctionFp32.ZpToTf(Pair), 1e-5f);
     }
 
     static void AssertAllPoleCtor()
     {
-        var tf = new TransferFunction(Array.Empty<ComplexFp32>(), Pair, 1f);
+        var tf = new TransferFunctionFp32(Array.Empty<ComplexFp32>(), Pair, 1f);
         ExpectClose("all-pole b", [1f], tf.Numerator);
         ExpectClose("all-pole a", [1f, -1.2f, 0.52f], tf.Denominator, 1e-5f);
 
-        var g2 = new TransferFunction(Array.Empty<ComplexFp32>(), Pair, 2f);
+        var g2 = new TransferFunctionFp32(Array.Empty<ComplexFp32>(), Pair, 2f);
         ExpectClose("gain 2 b", [2f], g2.Numerator);
 
-        var withZ = new TransferFunction(
+        var withZ = new TransferFunctionFp32(
             [new ComplexFp32(0.3f, 0.3f), new ComplexFp32(0.3f, -0.3f)], Pair, 1f);
         Expect("with zeros b len", withZ.Numerator.Length == 3);
         Expect("with zeros a len", withZ.Denominator.Length == 3);
@@ -71,7 +71,7 @@ internal static class Tf_020_test
 
     static void AssertResponses()
     {
-        var tf = new TransferFunction(Array.Empty<ComplexFp32>(), Pair, 1f);
+        var tf = new TransferFunctionFp32(Array.Empty<ComplexFp32>(), Pair, 1f);
         var fr = tf.FrequencyResponse(64);
         Expect("FR length", fr.Length == 33);
         Expect("FR finite", fr.Real.All(float.IsFinite) && fr.Imag.All(float.IsFinite));

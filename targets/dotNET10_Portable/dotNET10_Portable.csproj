@@ -13,9 +13,9 @@
 		<Company>Vorcyc</Company>
 		<Description>A pure dotNET and high performance math library.</Description>
 		<Copyright>Vorcyc® Mathematics</Copyright>
-		<Version>0.11.3</Version>
-		<AssemblyVersion>0.11.3</AssemblyVersion>
-		<Title>Vorcyc.Mathematics</Title>
+		<Version>0.12.2</Version>
+		<AssemblyVersion>0.12.2</AssemblyVersion>
+		<Title>Vorcyc® Mathematics</Title>
 		<PackageIcon>logo1.png</PackageIcon>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<PackageTags>.NET Math Statistics DSP LinearAlgebra Numerics ArrayEx Generic-Math misc</PackageTags>
@@ -37,15 +37,15 @@
 		  <Pack>True</Pack>
 		  <PackagePath>\</PackagePath>
 		</None>
-		<None Include="..\..\wiki\wiki_en\HOME.md" Link="README.md">
-			<Pack>True</Pack>
-			<PackagePath>\</PackagePath>
-		</None>
 	</ItemGroup>
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="core_module_test" />
 		<InternalsVisibleTo Include="DL_module_test" />
+		<InternalsVisibleTo Include="ML_module_test" />
+		<InternalsVisibleTo Include="SP_module_test" />
+		<InternalsVisibleTo Include="basic_benchmark" />
+		<InternalsVisibleTo Include="Core_example" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -72,5 +72,7 @@
 	<Import Project="..\..\shared projects\Statistics\Statistics.projitems" Label="Shared" />
 
 	<Import Project="..\..\shared projects\Calculus\Calculus.projitems" Label="Shared" />
+
+	<Import Project="..\..\shared projects\Symbolic\Symbolic.projitems" Label="Shared" />
 
 </Project>

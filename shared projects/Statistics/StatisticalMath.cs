@@ -7,6 +7,31 @@ namespace Vorcyc.Mathematics.Statistics;
 /// </summary>
 internal static class StatisticalMath
 {
+    public static float[] AssignRanks(ReadOnlySpan<float> values, int[] groupIndices, int groupCount)
+    {
+        var widened = new double[values.Length];
+        for (int i = 0; i < values.Length; i++)
+            widened[i] = values[i];
+        double[] ranks = AssignRanks(widened, groupIndices, groupCount);
+        var result = new float[ranks.Length];
+        for (int i = 0; i < ranks.Length; i++)
+            result[i] = (float)ranks[i];
+        return result;
+    }
+
+    public static T[] AssignRanks<T>(ReadOnlySpan<T> values, int[] groupIndices, int groupCount)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        var widened = new double[values.Length];
+        for (int i = 0; i < values.Length; i++)
+            widened[i] = double.CreateTruncating(values[i]);
+        double[] ranks = AssignRanks(widened, groupIndices, groupCount);
+        var result = new T[ranks.Length];
+        for (int i = 0; i < ranks.Length; i++)
+            result[i] = T.CreateTruncating(ranks[i]);
+        return result;
+    }
+
     public static double[] AssignRanks(ReadOnlySpan<double> values, int[] groupIndices, int groupCount)
     {
         int n = values.Length;
@@ -38,6 +63,12 @@ internal static class StatisticalMath
         return ranks;
     }
 
+    public static float NormalInverseCdf(float p) => (float)NormalInverseCdf((double)p);
+
+    public static T NormalInverseCdf<T>(T p)
+        where T : unmanaged, IFloatingPointIeee754<T>
+        => T.CreateTruncating(NormalInverseCdf(double.CreateTruncating(p)));
+
     public static double NormalInverseCdf(double p)
     {
         if (p <= 0 || p >= 1)
@@ -46,13 +77,14 @@ internal static class StatisticalMath
         return InverseByBisection(NormalCdf, p, -10, 10);
     }
 
-    public static double StudentTCdf(double t, double df)
-    {
-        double x = df / (df + t * t);
-        double beta = VMath.RegularizedIncompleteBeta(double.CreateChecked(x), df / 2, 0.5);
-        double cdf = 1 - 0.5 * beta;
-        return t >= 0 ? cdf : 1 - cdf;
-    }
+    public static float StudentTCdf(float t, float df) => (float)StudentTCdf((double)t, df);
+
+    public static T StudentTCdf<T>(T t, T df)
+        where T : unmanaged, IFloatingPointIeee754<T>
+        => T.CreateTruncating(StudentTCdf(double.CreateTruncating(t), double.CreateTruncating(df)));
+
+    public static double StudentTCdf(double t, double df) =>
+        double.CreateChecked(Distribution.StudentTCDF(t, df));
 
     public static double StudentTTwoTailP(double t, double df)
     {
@@ -67,19 +99,14 @@ internal static class StatisticalMath
         return InverseByBisection(x => StudentTCdf(x, df), p, 0, 100);
     }
 
-    public static double ChiSquaredCdf(double x, double df)
-    {
-        if (x <= 0)
-            return 0;
+    public static float ChiSquaredCdf(float x, float df) => (float)ChiSquaredCdf((double)x, df);
 
-        if (Math.Abs(df - 1) < 1e-12)
-            return NormalCdf(Math.Sqrt(x)) - NormalCdf(-Math.Sqrt(x));
+    public static T ChiSquaredCdf<T>(T x, T df)
+        where T : unmanaged, IFloatingPointIeee754<T>
+        => T.CreateTruncating(ChiSquaredCdf(double.CreateTruncating(x), double.CreateTruncating(df)));
 
-        double shape = df / 2;
-        double scale = 0.5;
-        return VMath.LowerIncompleteGamma(double.CreateChecked(shape), double.CreateChecked(x * scale))
-            / VMath.Gamma(double.CreateChecked(shape));
-    }
+    public static double ChiSquaredCdf(double x, double df) =>
+        double.CreateChecked(Distribution.ChiSquaredCDF(x, df));
 
     public static double ChiSquaredSurvival(double x, double df)
     {
@@ -93,19 +120,33 @@ internal static class StatisticalMath
         return Math.Clamp(1 - cdf, 0, 1);
     }
 
-    public static double FCdf(double f, double df1, double df2)
-    {
-        if (f <= 0)
-            return 0;
-        double x = df1 * f / (df1 * f + df2);
-        return VMath.RegularizedIncompleteBeta(double.CreateChecked(x), df1 / 2, df2 / 2);
-    }
+    public static float FCdf(float f, float df1, float df2) => (float)FCdf((double)f, df1, df2);
+
+    public static T FCdf<T>(T f, T df1, T df2)
+        where T : unmanaged, IFloatingPointIeee754<T>
+        => T.CreateTruncating(FCdf(double.CreateTruncating(f), double.CreateTruncating(df1), double.CreateTruncating(df2)));
+
+    public static double FCdf(double f, double df1, double df2) =>
+        double.CreateChecked(Distribution.FCDF(f, df1, df2));
 
     public static double FSurvival(double f, double df1, double df2) =>
         1 - FCdf(f, df1, df2);
 
+    public static float NormalCdf(float z) =>
+        0.5f * (1f + float.CreateChecked(VMath.Erf(z / MathF.Sqrt(2f))));
+
+    public static T NormalCdf<T>(T z)
+        where T : unmanaged, IFloatingPointIeee754<T>
+        => T.CreateTruncating(NormalCdf(double.CreateTruncating(z)));
+
     public static double NormalCdf(double z) =>
         0.5 * (1 + double.CreateChecked(VMath.Erf(z / Math.Sqrt(2))));
+
+    public static float NormalTwoTailP(float z) => 2f * (1f - NormalCdf(MathF.Abs(z)));
+
+    public static T NormalTwoTailP<T>(T z)
+        where T : unmanaged, IFloatingPointIeee754<T>
+        => T.CreateTruncating(NormalTwoTailP(double.CreateTruncating(z)));
 
     public static double NormalTwoTailP(double z) =>
         2 * (1 - NormalCdf(Math.Abs(z)));

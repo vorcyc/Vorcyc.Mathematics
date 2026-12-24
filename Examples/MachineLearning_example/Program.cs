@@ -6,6 +6,9 @@ using Vorcyc.Mathematics.MachineLearning.Regression;
 
 namespace MachineLearning_example;
 
+/// <summary>
+/// 分类、回归和批预测。模型不再保存调度偏好；并行与否由 ComputingContext 或单次调用的参数决定。
+/// </summary>
 internal static class Program
 {
     public static int Main(string[] args)
@@ -151,28 +154,28 @@ internal static class Program
         var (x, y) = BlobDataset.CreateThreeBlob(pointsPerClass: 1500, seed: 42);
         var (xTrain, yTrain, xTest, yTest) = DataSplit.TrainTestSplit(x, y, testRatio: 0.25, seed: 7);
 
-        // 1) 按模型设置 Context：随机森林的训练与批量预测均按所选策略执行
-        Console.WriteLine("--- 按模型 Context（NumericRandomForest）---");
-        foreach (var ctx in new[] { ComputingContext.Normal, ComputingContext.Parallel })
+        // 1) 模型不再保存偏好。一次训练和预测放进作用域，跟随 Auto、PreferSimd 或 PreferParallel。
+        Console.WriteLine("--- 按作用域（NumericRandomForest）---");
+        foreach (var ctx in new[] { ComputingContext.PreferSimd, ComputingContext.PreferParallel })
         {
-            var forest = new NumericRandomForest<double>(numTrees: 60, maxFeatures: 2, maxDepth: 12, seed: 11)
-            {
-                Context = ctx
-            };
+            var forest = new NumericRandomForest<double>(numTrees: 60, maxFeatures: 2, maxDepth: 12, seed: 11);
             (int[] preds, double ms) = Timed(() =>
             {
-                forest.Fit(xTrain, yTrain);
-                return forest.PredictBatch(xTest);
+                using (ComputingScope.Enter(ctx))
+                {
+                    forest.Fit(xTrain, yTrain);
+                    return forest.PredictBatch(xTest);
+                }
             });
             double acc = EvaluationMetrics.Accuracy(yTest, preds);
-            Console.WriteLine($"{ctx.CpuMode,-8} | fit+predict {ms,7:F1} ms | accuracy {acc:P1}");
+            Console.WriteLine($"{ctx.Preference,-18} | fit+predict {ms,7:F1} ms | accuracy {acc:P1}");
         }
 
-        // 2) 按作用域：Context 未设置时，模型与指标都遵循环境作用域
+        // 2) 省略 context 时，模型与指标都遵循环境作用域
         Console.WriteLine("\n--- 按作用域 ComputingScope（KnnClassifier + 指标）---");
         var knn = new KnnClassifier<double>(k: 5);
         knn.Fit(xTrain, yTrain);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
         {
             int[] preds = knn.PredictBatch(xTest);                        // 遵循作用域并行
             var confusion = ClassificationMetrics.ConfusionMatrix(yTest, preds); // 同样遵循作用域
@@ -181,15 +184,15 @@ internal static class Program
             Console.WriteLine($"Scope=Parallel | accuracy {acc:P1}, Macro-F1 {macroF1:F3}");
         }
 
-        // 3) 单次调用覆盖：ModelBatchExtensions.PredictBatch 接受显式 context（用于泛型回退）
-        // AdaBoostClassifier 未实现 IBatchClassifier，因此走遵循 context 参数的泛型批量预测路径。
+        // 3) 单次调用覆盖：ModelBatchExtensions.PredictBatch 的 context 只覆盖这一次调用。
+        // 可以传 PreferSimd 或 PreferParallel，不能点名标量核。AdaBoostClassifier 未实现 IBatchClassifier，走同一参数的泛型回退。
         Console.WriteLine("\n--- 单次调用覆盖（ModelBatchExtensions.PredictBatch context）---");
         var ada = new AdaBoostClassifier<double>(nEstimators: 50);
         ada.Fit(xTrain, yTrain);
-        int[] simdPreds = ModelBatchExtensions.PredictBatch(ada, xTest, ComputingContext.Parallel);
+        int[] simdPreds = ModelBatchExtensions.PredictBatch(ada, xTest, ComputingContext.PreferParallel);
         Console.WriteLine($"context=Parallel | accuracy {EvaluationMetrics.Accuracy(yTest, simdPreds):P1}");
 
-        Console.WriteLine("\n提示: 并行/串行结果在数值上完全一致，差异仅在于执行策略与速度。");
+        Console.WriteLine("\n提示: 并行归约与串行不要求逐位相同。差异在执行策略、速度和舍入。");
         return 0;
     }
 

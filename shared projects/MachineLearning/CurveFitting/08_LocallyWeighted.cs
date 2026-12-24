@@ -21,16 +21,16 @@ internal class LocallyWeightedRegression<T> where T : unmanaged, IFloatingPointI
             throw new ArgumentException("Bandwidth must be greater than 0.");
     }
 
-    public FitResult<T> Fit(ComputingContext? computingContext = null, CancellationToken cancellationToken = default)
+    public FitResult<T> Fit(ComputingContext? context = null, CancellationToken cancellationToken = default)
     {
         int n = _xData.Length;
-        var dispatch = CurveFittingExecution.ResolveDispatch<T>(computingContext, n, n);
+        var dispatch = CurveFittingExecution.ResolveDispatch<T>(context, n, n, DispatchKeys.FitLowess);
         bool useSimd = dispatch == CurveFitDispatchKind.Simd;
 
         T[] fittedValues = new T[n];
         Func<T, T> predict = x => PredictAt(x, useSimd, cancellationToken);
 
-        ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+        ComputingContextExecution.ForEach(context, 0, n, i =>
         {
             fittedValues[i] = PredictAt(_xData[i], useSimd, cancellationToken);
         }, workPerItem: n, cancellationToken: cancellationToken);
@@ -54,7 +54,7 @@ internal class LocallyWeightedRegression<T> where T : unmanaged, IFloatingPointI
     }
 
     internal static FitResult<T> Fit_Normal(
-        Span<T> xData, Span<T> yData, T? bandwidth = null, ComputingContext? computingContext = null,
+        Span<T> xData, Span<T> yData, T? bandwidth = null, ComputingContext? context = null,
         CancellationToken cancellationToken = default)
-        => new LocallyWeightedRegression<T>(xData, yData, bandwidth).Fit(computingContext, cancellationToken);
+        => new LocallyWeightedRegression<T>(xData, yData, bandwidth).Fit(context, cancellationToken);
 }

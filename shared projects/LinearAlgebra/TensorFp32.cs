@@ -120,6 +120,9 @@ public class TensorFp32 : ICloneable<TensorFp32>
 
     #region operators inline
 
+    /// <summary>Adds <paramref name="other"/> into this tensor. The two tensors must have the same shape.</summary>
+    /// <param name="other">Tensor to add.</param>
+    /// <exception cref="ArgumentException">The tensor shapes differ.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Add(TensorFp32 other)
     {
@@ -145,6 +148,9 @@ public class TensorFp32 : ICloneable<TensorFp32>
     }
 
 
+    /// <summary>Subtracts <paramref name="other"/> from this tensor. The two tensors must have the same shape.</summary>
+    /// <param name="other">Tensor to subtract.</param>
+    /// <exception cref="ArgumentException">The tensor shapes differ.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Subtract(TensorFp32 other)
     {
@@ -170,6 +176,8 @@ public class TensorFp32 : ICloneable<TensorFp32>
     }
 
 
+    /// <summary>Multiplies every element by <paramref name="scalar"/>.</summary>
+    /// <param name="scalar">Scale factor.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Multiply(float scalar)
     {

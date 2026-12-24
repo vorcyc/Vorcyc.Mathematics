@@ -69,7 +69,7 @@ public static class CompleteEnsembleEmd
         ComputingContextExecution.ForEach(ctx, 0, ensembleCount, trial =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var rng = new Random(unchecked(baseSeed + trial * 9973 + 1));
+            var rng = new System.Random(unchecked(baseSeed + trial * 9973 + 1));
             var w = new T[n];
             FillUnitGaussianNoise(w, rng);
             noises[trial] = w;
@@ -232,7 +232,7 @@ public static class CompleteEnsembleEmd
         ComputingContext = baseEmd.ComputingContext,
     };
 
-    private static void FillUnitGaussianNoise<T>(T[] noise, Random rng)
+    private static void FillUnitGaussianNoise<T>(T[] noise, System.Random rng)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
         for (int i = 0; i < noise.Length; i++)
@@ -245,7 +245,7 @@ public static class CompleteEnsembleEmd
             noise[i] = T.CreateChecked(Convert.ToDouble(noise[i]) * inv);
     }
 
-    private static double NextGaussian(Random rng)
+    private static double NextGaussian(System.Random rng)
     {
         double u1 = 1.0 - rng.NextDouble();
         double u2 = 1.0 - rng.NextDouble();

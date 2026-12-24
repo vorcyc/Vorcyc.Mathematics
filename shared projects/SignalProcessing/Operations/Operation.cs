@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+using System.Numerics;
+using Vorcyc.Mathematics;
 using Vorcyc.Mathematics.SignalProcessing.Filters.Base;
 using Vorcyc.Mathematics.SignalProcessing.Operations.Convolution;
 using Vorcyc.Mathematics.SignalProcessing.Operations.Tsm;
@@ -30,9 +31,14 @@ public static partial class Operation
     /// <summary>
     /// Does fast convolution of <paramref name="signal"/> with <paramref name="kernel"/> via FFT.
     /// </summary>
-    public static Signal Convolve(Signal signal, Signal kernel)
+    /// <summary>
+    /// Does fast convolution of <paramref name="signal"/> with <paramref name="kernel"/> via FFT.
+    /// An explicit <see cref="CpuExecutionMode.Normal"/> is passed through and is not replaced by an ambient parallel scope.
+    /// </summary>
+    public static SignalFp32 Convolve(SignalFp32 signal, SignalFp32 kernel, ComputingContext? context = null)
     {
-        return new Convolver().Convolve(signal, kernel);
+        float[] conv = Convolve<float>(signal.Samples.ToArray(), kernel.Samples.ToArray(), context);
+        return SignalFp32.FromCopy(conv, signal.SamplingRate);
     }
 
     /// <summary>
@@ -40,7 +46,7 @@ public static partial class Operation
     /// </summary>
     public static ComplexDiscreteSignalFp32 Convolve(ComplexDiscreteSignalFp32 signal, ComplexDiscreteSignalFp32 kernel)
     {
-        return new ComplexConvolver().Convolve(signal, kernel);
+        return new ComplexConvolverFp32().Convolve(signal, kernel);
     }
 
     /// <summary>
@@ -60,9 +66,10 @@ public static partial class Operation
     /// <summary>
     /// Does fast cross-correlation between <paramref name="signal1"/> and <paramref name="signal2"/> via FFT.
     /// </summary>
-    public static Signal CrossCorrelate(Signal signal1, Signal signal2)
+    public static SignalFp32 CrossCorrelate(SignalFp32 signal1, SignalFp32 signal2, ComputingContext? context = null)
     {
-        return new Convolver().CrossCorrelate(signal1, signal2);
+        float[] corr = CrossCorrelate<float>(signal1.Samples.ToArray(), signal2.Samples.ToArray(), context);
+        return SignalFp32.FromCopy(corr, signal1.SamplingRate);
     }
 
     /// <summary>
@@ -70,7 +77,7 @@ public static partial class Operation
     /// </summary>
     public static ComplexDiscreteSignalFp32 CrossCorrelate(ComplexDiscreteSignalFp32 signal1, ComplexDiscreteSignalFp32 signal2)
     {
-        return new ComplexConvolver().CrossCorrelate(signal1, signal2);
+        return new ComplexConvolverFp32().CrossCorrelate(signal1, signal2);
     }
 
     /// <summary>
@@ -95,23 +102,14 @@ public static partial class Operation
     /// <param name="kernel">Convolution kernel</param>
     /// <param name="fftSize">FFT size</param>
     /// <param name="method">Block convolution method (OverlapAdd / OverlapSave)</param>
-    public static Signal BlockConvolve(Signal signal,
-                                               Signal kernel,
+    public static SignalFp32 BlockConvolve(SignalFp32 signal,
+                                               SignalFp32 kernel,
                                                int fftSize,
-                                               FilteringMethod method = FilteringMethod.OverlapSave)
+                                               FilteringMethod method = FilteringMethod.OverlapSave,
+                                               ComputingContext? context = null)
     {
-        IFilter blockConvolver;
-
-        if (method == FilteringMethod.OverlapAdd)
-        {
-            blockConvolver = new OlaBlockConvolver(kernel.Samples, fftSize);
-        }
-        else
-        {
-            blockConvolver = new OlsBlockConvolver(kernel.Samples, fftSize);
-        }
-
-        return blockConvolver.ApplyTo(signal);
+        float[] filtered = BlockConvolve<float>(signal.Samples.ToArray(), kernel.Samples.ToArray(), fftSize, method, context);
+        return SignalFp32.FromCopy(filtered, signal.SamplingRate);
     }
 
     /// <summary>
@@ -121,12 +119,13 @@ public static partial class Operation
     public static T[] BlockConvolve<T>(T[] signal,
                                        T[] kernel,
                                        int fftSize,
-                                       FilteringMethod method = FilteringMethod.OverlapSave)
+                                       FilteringMethod method = FilteringMethod.OverlapSave,
+                                       ComputingContext? context = null)
         where T : unmanaged, IFloatingPointIeee754<T>, IMinMaxValue<T>
     {
         if (method == FilteringMethod.OverlapAdd)
-            return new OlaBlockConvolver<T>(kernel, fftSize).ApplyTo(signal);
-        return new OlsBlockConvolver<T>(kernel, fftSize).ApplyTo(signal);
+            return new OlaBlockConvolver<T>(kernel, fftSize).ApplyTo(signal, context);
+        return new OlsBlockConvolver<T>(kernel, fftSize).ApplyTo(signal, context);
     }
 
     /// <summary>
@@ -158,7 +157,7 @@ public static partial class Operation
     /// <param name="kernel">Kernel</param>
     public static ComplexDiscreteSignalFp32 Deconvolve(ComplexDiscreteSignalFp32 signal, ComplexDiscreteSignalFp32 kernel)
     {
-        return new ComplexConvolver().Deconvolve(signal, kernel);
+        return new ComplexConvolverFp32().Deconvolve(signal, kernel);
     }
 
     /// <summary>
@@ -178,7 +177,7 @@ public static partial class Operation
     /// <param name="signal">Signal</param>
     /// <param name="factor">Interpolation factor (e.g. factor=2 if 8000 Hz -> 16000 Hz)</param>
     /// <param name="filter">Lowpass anti-aliasing filter</param>
-    public static Signal Interpolate(Signal signal, int factor, FirFilter? filter = null)
+    public static SignalFp32 Interpolate(SignalFp32 signal, int factor, FirFilterFp32? filter = null)
     {
         return new Resampler().Interpolate(signal, factor, filter);
     }
@@ -189,7 +188,7 @@ public static partial class Operation
     /// <param name="signal">Signal</param>
     /// <param name="factor">Decimation factor (e.g. factor=2 if 16000 Hz -> 8000 Hz)</param>
     /// <param name="filter">Lowpass anti-aliasing filter</param>
-    public static Signal Decimate(Signal signal, int factor, FirFilter? filter = null)
+    public static SignalFp32 Decimate(SignalFp32 signal, int factor, FirFilterFp32? filter = null)
     {
         return new Resampler().Decimate(signal, factor, filter);
     }
@@ -201,7 +200,7 @@ public static partial class Operation
     /// <param name="newSamplingRate">Desired sampling rate</param>
     /// <param name="filter">Lowpass anti-aliasing filter</param>
     /// <param name="order">Order</param>
-    public static Signal Resample(Signal signal, float newSamplingRate, FirFilter? filter = null, int order = 15)
+    public static SignalFp32 Resample(SignalFp32 signal, float newSamplingRate, FirFilterFp32? filter = null, int order = 15)
     {
         return new Resampler().Resample(signal, newSamplingRate, filter, order);
     }
@@ -213,10 +212,42 @@ public static partial class Operation
     /// <param name="up">Interpolation factor</param>
     /// <param name="down">Decimation factor</param>
     /// <param name="filter">Lowpass anti-aliasing filter</param>
-    public static Signal ResampleUpDown(Signal signal, int up, int down, FirFilter? filter = null)
+    public static SignalFp32 ResampleUpDown(SignalFp32 signal, int up, int down, FirFilterFp32? filter = null)
     {
         return new Resampler().ResampleUpDown(signal, up, down, filter);
     }
+
+    /// <summary>Interpolates a double signal.</summary>
+    public static Signal<double> Interpolate(Signal<double> signal, int factor, FirFilter<double>? filter = null, ComputingContext? context = null)
+        => new Resampler().Interpolate(signal, factor, filter, context);
+
+    /// <summary>Interpolates a <see cref="SignalFp64"/>.</summary>
+    public static SignalFp64 Interpolate(SignalFp64 signal, int factor, FirFilter<double>? filter = null, ComputingContext? context = null)
+        => new Resampler().Interpolate(signal, factor, filter, context);
+
+    /// <summary>Decimates a double signal.</summary>
+    public static Signal<double> Decimate(Signal<double> signal, int factor, FirFilter<double>? filter = null, ComputingContext? context = null)
+        => new Resampler().Decimate(signal, factor, filter, context);
+
+    /// <summary>Decimates a <see cref="SignalFp64"/>.</summary>
+    public static SignalFp64 Decimate(SignalFp64 signal, int factor, FirFilter<double>? filter = null, ComputingContext? context = null)
+        => new Resampler().Decimate(signal, factor, filter, context);
+
+    /// <summary>Band-limited resample of a double signal.</summary>
+    public static Signal<double> Resample(Signal<double> signal, double newSamplingRate, FirFilter<double>? filter = null, int order = 15, ComputingContext? context = null)
+        => new Resampler().Resample(signal, newSamplingRate, filter, order, context);
+
+    /// <summary>Band-limited resample of a <see cref="SignalFp64"/>.</summary>
+    public static SignalFp64 Resample(SignalFp64 signal, double newSamplingRate, FirFilter<double>? filter = null, int order = 15, ComputingContext? context = null)
+        => new Resampler().Resample(signal, newSamplingRate, filter, order, context);
+
+    /// <summary>Rational resample of a double signal.</summary>
+    public static Signal<double> ResampleUpDown(Signal<double> signal, int up, int down, FirFilter<double>? filter = null, ComputingContext? context = null)
+        => new Resampler().ResampleUpDown(signal, up, down, filter, context);
+
+    /// <summary>Rational resample of a <see cref="SignalFp64"/>.</summary>
+    public static SignalFp64 ResampleUpDown(SignalFp64 signal, int up, int down, FirFilter<double>? filter = null, ComputingContext? context = null)
+        => new Resampler().ResampleUpDown(signal, up, down, filter, context);
 
     /// <summary>
     /// Does time stretching of <paramref name="signal"/> with parameters set by user.
@@ -226,7 +257,7 @@ public static partial class Operation
     /// <param name="windowSize">Window size (for vocoders - FFT size)</param>
     /// <param name="hopSize">Hop length</param>
     /// <param name="algorithm">Algorithm for TSM</param>
-    public static Signal TimeStretch(Signal signal,
+    public static SignalFp32 TimeStretch(SignalFp32 signal,
                                              float stretch,
                                              int windowSize,
                                              int hopSize,
@@ -237,21 +268,21 @@ public static partial class Operation
             return signal.Clone();
         }
 
-        IFilter stretchFilter;
+        IFilterFp32 stretchFilter;
 
         switch (algorithm)
         {
-            case TsmAlgorithm.PhaseVocoder:
-                stretchFilter = new PhaseVocoder(stretch, hopSize, windowSize);
+            case TsmAlgorithm.PhaseVocoderFp32:
+                stretchFilter = new PhaseVocoderFp32(stretch, hopSize, windowSize);
                 break;
             case TsmAlgorithm.PhaseVocoderPhaseLocking:
-                stretchFilter = new PhaseLockingVocoder(stretch, hopSize, windowSize);
+                stretchFilter = new PhaseLockingVocoderFp32(stretch, hopSize, windowSize);
                 break;
-            case TsmAlgorithm.PaulStretch:
-                stretchFilter = new PaulStretch(stretch, hopSize, windowSize);
+            case TsmAlgorithm.PaulStretchFp32:
+                stretchFilter = new PaulStretchFp32(stretch, hopSize, windowSize);
                 break;
             default:
-                stretchFilter = new Wsola(stretch, windowSize, hopSize);
+                stretchFilter = new WsolaFp32(stretch, windowSize, hopSize);
                 break;
         }
 
@@ -264,7 +295,7 @@ public static partial class Operation
     /// <param name="signal">Signal</param>
     /// <param name="stretch">Stretch factor (ratio)</param>
     /// <param name="algorithm">Algorithm for TSM</param>
-    public static Signal TimeStretch(Signal signal,
+    public static SignalFp32 TimeStretch(SignalFp32 signal,
                                              double stretch,
                                              TsmAlgorithm algorithm = TsmAlgorithm.PhaseVocoderPhaseLocking)
     {
@@ -273,23 +304,23 @@ public static partial class Operation
             return signal.Clone();
         }
 
-        IFilter stretchFilter;
+        IFilterFp32 stretchFilter;
 
-        var frameSize = ((int)(1024 * signal.SamplingRate / 16000)).NextPowerOf2();
+        var frameSize = ((int)(1024 * signal.SamplingRate / 16000)).NextPowerOf2;
 
         switch (algorithm)
         {
-            case TsmAlgorithm.PhaseVocoder:
-                stretchFilter = new PhaseVocoder(stretch, frameSize / 10, frameSize);
+            case TsmAlgorithm.PhaseVocoderFp32:
+                stretchFilter = new PhaseVocoderFp32(stretch, frameSize / 10, frameSize);
                 break;
             case TsmAlgorithm.PhaseVocoderPhaseLocking:
-                stretchFilter = new PhaseLockingVocoder(stretch, frameSize / 8, frameSize);
+                stretchFilter = new PhaseLockingVocoderFp32(stretch, frameSize / 8, frameSize);
                 break;
-            case TsmAlgorithm.PaulStretch:
-                stretchFilter = new PaulStretch(stretch, frameSize / 10, frameSize * 4);
+            case TsmAlgorithm.PaulStretchFp32:
+                stretchFilter = new PaulStretchFp32(stretch, frameSize / 10, frameSize * 4);
                 break;
             default:
-                stretchFilter = new Wsola(stretch);
+                stretchFilter = new WsolaFp32(stretch);
                 break;
         }
 
@@ -302,9 +333,9 @@ public static partial class Operation
     /// <param name="signal">Signal</param>
     /// <param name="attackTime">Attack time (in seconds)</param>
     /// <param name="releaseTime">Release time (in seconds)</param>
-    public static Signal Envelope(Signal signal, float attackTime = 0.01f, float releaseTime = 0.05f)
+    public static SignalFp32 Envelope(SignalFp32 signal, float attackTime = 0.01f, float releaseTime = 0.05f)
     {
-        var envelopeFollower = new EnvelopeFollower((int)signal.SamplingRate, attackTime, releaseTime);
+        var envelopeFollower = new EnvelopeFollowerFp32((int)signal.SamplingRate, attackTime, releaseTime);
         var output = new float[signal.Length];
         var samples = signal.Samples;
         for (var i = 0; i < output.Length; i++)
@@ -312,39 +343,39 @@ public static partial class Operation
             output[i] = envelopeFollower.Process(samples[i]);
         }
 
-        return Signal.FromCopy(output, signal.SamplingRate);
+        return SignalFp32.FromCopy(output, signal.SamplingRate);
     }
 
     /// <summary>
     /// Full-rectifies <paramref name="signal"/>.
     /// </summary>
-    public static Signal FullRectify(Signal signal)
+    public static SignalFp32 FullRectify(SignalFp32 signal, ComputingContext? context = null)
     {
-        var samples = signal.Samples;
-        var output = new float[signal.Length];
-        for (var i = 0; i < output.Length; i++)
+        var samples = signal.Samples.ToArray();
+        var output = new float[samples.Length];
+        ComputingContextExecution.ForEach(context, 0, output.Length, i =>
         {
-            var sample = samples[i];
+            float sample = samples[i];
             output[i] = sample < 0 ? -sample : sample;
-        }
+        });
 
-        return Signal.FromCopy(output, signal.SamplingRate);
+        return SignalFp32.FromCopy(output, signal.SamplingRate);
     }
 
     /// <summary>
     /// Half-rectifies <paramref name="signal"/>.
     /// </summary>
-    public static Signal HalfRectify(Signal signal)
+    public static SignalFp32 HalfRectify(SignalFp32 signal, ComputingContext? context = null)
     {
-        var samples = signal.Samples;
-        var output = new float[signal.Length];
-        for (var i = 0; i < output.Length; i++)
+        var samples = signal.Samples.ToArray();
+        var output = new float[samples.Length];
+        ComputingContextExecution.ForEach(context, 0, output.Length, i =>
         {
-            var sample = samples[i];
+            float sample = samples[i];
             output[i] = sample < 0 ? 0 : sample;
-        }
+        });
 
-        return Signal.FromCopy(output, signal.SamplingRate);
+        return SignalFp32.FromCopy(output, signal.SamplingRate);
     }
 
     /// <summary>
@@ -355,12 +386,12 @@ public static partial class Operation
     /// <param name="noise">Noise signal</param>
     /// <param name="fftSize">FFT size</param>
     /// <param name="hopSize">Hop size (number of samples)</param>
-    public static Signal SpectralSubtract(Signal signal,
-                                                  Signal noise,
+    public static SignalFp32 SpectralSubtract(SignalFp32 signal,
+                                                  SignalFp32 noise,
                                                   int fftSize = 1024,
                                                   int hopSize = 256)
     {
-        return new SpectralSubtractor(noise, fftSize, hopSize).ApplyTo(signal);
+        return new SpectralSubtractorFp32(noise, fftSize, hopSize).ApplyTo(signal);
     }
 
     /// <summary>
@@ -393,7 +424,7 @@ public static partial class Operation
     /// </summary>
     /// <param name="signal">Signal</param>
     /// <param name="peakDb">Peak level in decibels (dBFS), e.g. -1dB, -3dB, etc.</param>
-    public static Signal NormalizePeak(Signal signal, float peakDb)
+    public static SignalFp32 NormalizePeak(SignalFp32 signal, float peakDb)
     {
         var normalized = signal.Clone();
         NormalizePeak(normalized.Samples, peakDb);
@@ -425,7 +456,7 @@ public static partial class Operation
     /// </summary>
     /// <param name="signal">Signal</param>
     /// <param name="peakDb">Peak change in decibels, e.g. -6dB - decrease peak level twice</param>
-    public static Signal ChangePeak(Signal signal, float peakDb)
+    public static SignalFp32 ChangePeak(SignalFp32 signal, float peakDb)
     {
         var modified = signal.Clone();
         ChangePeak(modified.Samples, peakDb);
@@ -463,7 +494,7 @@ public static partial class Operation
     /// </summary>
     /// <param name="signal">Signal</param>
     /// <param name="rmsDb">RMS in decibels (dBFS), e.g. -6dB, -18dB, -26dB, etc.</param>
-    public static Signal NormalizeRms(Signal signal, float rmsDb)
+    public static SignalFp32 NormalizeRms(SignalFp32 signal, float rmsDb)
     {
         var normalized = signal.Clone();
         NormalizeRms(normalized.Samples, rmsDb);
@@ -504,7 +535,7 @@ public static partial class Operation
     /// </summary>
     /// <param name="signal">Signal</param>
     /// <param name="rmsDb">RMS change in decibels, e.g. -6dB - decrease RMS twice</param>
-    public static Signal ChangeRms(Signal signal, float rmsDb)
+    public static SignalFp32 ChangeRms(SignalFp32 signal, float rmsDb)
     {
         var modified = signal.Clone();
         ChangeRms(modified.Samples, rmsDb);
@@ -524,115 +555,55 @@ public static partial class Operation
     /// <param name="fftSize">FFT size</param>
     /// <param name="samplingRate">If sampling rate=0 then power spectrum is evaluated, otherwise power spectral density is evaluated</param>
     /// <param name="context">Optional execution policy (frame-level parallel when beneficial)</param>
-    public static float[] Welch(Signal signal,
+    /// <remarks>
+    /// <para>Calls <c>Welch&lt;float&gt;</c>.</para>
+    /// <para><c>float</c> phase loses its fraction after about 2^24 samples. <c>float</c> power sums, least squares, inverse correlation matrices, and Kalman covariances stay in <c>float</c>. That differs from a double accumulation cast back to <c>float</c>. Under weak excitation a <c>float</c> inverse correlation matrix hits its growth limit sooner.</para>
+    /// Precision is the type argument written by the caller.
+    /// A wider computation writes <c>&lt;double&gt;</c>.
+    /// The library does not widen a <c>float</c> path.
+    /// FFT for a type other than <see cref="float"/> or <see cref="double"/> needs <c>FftBackend&lt;T&gt;.Register</c>.
+    /// </remarks>
+    public static float[] Welch(SignalFp32 signal,
                                 int windowSize = 1024,
                                 int hopSize = 256,
                                 WindowType window = WindowType.Hann,
                                 int fftSize = 0,
                                 int samplingRate = 0,
                                 ComputingContext? context = null)
-    {
-        var stft = new Stft(windowSize, hopSize, window, fftSize);
-
-        var periodogram = stft.AveragePeriodogram(signal, context);
-
-        // scaling aligned with SciPy signal.welch (onesided): ×2 on interior bins only
-        float scale;
-        if (samplingRate > 0)       // a.k.a. 'density'
-        {
-            var ws = WindowBuilder.OfType(window, windowSize).Select(w => w * w).Sum();
-            scale = 2 / (ws * samplingRate);
-        }
-        else                        // a.k.a. 'spectrum'
-        {
-            var ws = WindowBuilder.OfType(window, windowSize).Sum();
-            scale = 2 / (ws * ws);
-        }
-
-        // DC and Nyquist (last bin when length == nfft/2+1) stay at scale/2 relative to onesided middle bins
-        float half = scale * 0.5f;
-        int last = periodogram.Length - 1;
-        if (periodogram.Length > 0)
-            periodogram[0] *= half;
-        for (var j = 1; j < last; j++)
-            periodogram[j] *= scale;
-        if (last > 0)
-            periodogram[last] *= half;
-
-        return periodogram;
-    }
+        => Welch<float>(signal.Samples, windowSize, hopSize, window, fftSize, samplingRate, context);
 
     /// <summary>
     /// Computes the Lomb-Scargle periodogram.
     /// </summary>
     /// <param name="x">Sample times</param>
-    /// <param name="y">Signal values at sample times</param>
+    /// <param name="y">SignalFp32 values at sample times</param>
     /// <param name="freqs">Angular frequencies for output periodogram</param>
     /// <param name="subtractMean">Subtract mean from values before periodogram evaluation</param>
     /// <param name="normalize">Normalize periodogram by the residuals of the data around a constant reference model(at zero)</param>
+    /// <remarks>
+    /// <para>Calls <c>LombScargle&lt;float&gt;</c> after applying <paramref name="subtractMean"/> to <paramref name="y"/>.</para>
+    /// <para><c>float</c> phase loses its fraction after about 2^24 samples. <c>float</c> power sums, least squares, inverse correlation matrices, and Kalman covariances stay in <c>float</c>. That differs from a double accumulation cast back to <c>float</c>. Under weak excitation a <c>float</c> inverse correlation matrix hits its growth limit sooner.</para>
+    /// Precision is the type argument written by the caller.
+    /// A wider computation writes <c>&lt;double&gt;</c>.
+    /// The library does not widen a <c>float</c> path.
+    /// FFT for a type other than <see cref="float"/> or <see cref="double"/> needs <c>FftBackend&lt;T&gt;.Register</c>.
+    /// </remarks>
     public static float[] LombScargle(float[] x,
                                       float[] y,
                                       float[] freqs,
                                       bool subtractMean = false,
-                                      bool normalize = false)
+                                      bool normalize = false,
+                                      ComputingContext? context = null)
     {
         Guard.AgainstInequality(x.Length, y.Length, "X array size", "Y array size");
-
-        var periodogram = new float[freqs.Length];
-
         if (subtractMean)
         {
             var mean = y.Average();
-
             for (var i = 0; i < y.Length; i++)
-            {
                 y[i] -= mean;
-            }
         }
 
-        var c = new float[x.Length];
-        var s = new float[x.Length];
-
-        for (var i = 0; i < freqs.Length; i++)
-        {
-            float xc = 0, xs = 0, cc = 0, ss = 0, cs = 0;
-
-            for (var j = 0; j < x.Length; j++)
-            {
-                c[j] = (float)Math.Cos(freqs[i] * x[j]);
-                s[j] = (float)Math.Sin(freqs[i] * x[j]);
-
-                xc += y[j] * c[j];
-                xs += y[j] * s[j];
-                cc += c[j] * c[j];
-                ss += s[j] * s[j];
-                cs += c[j] * s[j];
-
-                var tau = (float)Math.Atan2(2 * cs, cc - ss) / (2 * freqs[i]);
-                var cTau = (float)Math.Cos(freqs[i] * tau);
-                var sTau = (float)Math.Sin(freqs[i] * tau);
-                var cTau2 = cTau * cTau;
-                var sTau2 = sTau * sTau;
-                var csTau = 2 * cTau * sTau;
-
-                periodogram[i] = 0.5f * (((cTau * xc + sTau * xs) * (cTau * xc + sTau * xs) /
-                                          (cTau2 * cc + csTau * cs + sTau2 * ss)) +
-                                         ((cTau * xs - sTau * xc) * (cTau * xs - sTau * xc) /
-                                          (cTau2 * ss - csTau * cs + sTau2 * cc)));
-            }
-        }
-
-        if (normalize)
-        {
-            var norm = 2 / y.Sum(v => v * v);
-
-            for (var i = 0; i < periodogram.Length; i++)
-            {
-                periodogram[i] *= norm;
-            }
-        }
-
-        return periodogram;
+        return LombScargle<float>(x, y, freqs, subtractMean: false, normalize, context);
     }
 
 
@@ -647,7 +618,7 @@ public static partial class Operation
     /// <summary>
     /// Direct convolution by formula in time domain
     /// </summary>
-    public static Signal ConvolveDirect(Signal signal1, Signal signal2)
+    public static SignalFp32 ConvolveDirect(SignalFp32 signal1, SignalFp32 signal2)
     {
         var a = signal1.Samples;
         var b = signal2.Samples;
@@ -666,13 +637,13 @@ public static partial class Operation
             }
         }
 
-        return Signal.FromCopy(conv, signal1.SamplingRate);
+        return SignalFp32.FromCopy(conv, signal1.SamplingRate);
     }
 
     /// <summary>
     /// Direct cross-correlation by formula in time domain
     /// </summary>
-    public static Signal CrossCorrelateDirect(Signal signal1, Signal signal2)
+    public static SignalFp32 CrossCorrelateDirect(SignalFp32 signal1, SignalFp32 signal2)
     {
         var a = signal1.Samples;
         var b = signal2.Samples;
@@ -693,7 +664,7 @@ public static partial class Operation
             }
         }
 
-        return Signal.FromCopy(corr, signal1.SamplingRate);
+        return SignalFp32.FromCopy(corr, signal1.SamplingRate);
     }
 #endif
 }

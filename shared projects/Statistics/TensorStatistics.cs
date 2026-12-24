@@ -11,9 +11,16 @@ public static class TensorStatistics
     /// <summary>Axis index for <see cref="Tensor4D{T}"/> reductions.</summary>
     public enum Tensor4DAxis
     {
+        /// <summary>The first dimension.</summary>
         Dim0 = 0,
+
+        /// <summary>The second dimension.</summary>
         Dim1 = 1,
+
+        /// <summary>The third dimension.</summary>
         Dim2 = 2,
+
+        /// <summary>The fourth dimension.</summary>
         Dim3 = 3
     }
 

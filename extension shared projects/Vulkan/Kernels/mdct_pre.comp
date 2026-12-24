@@ -1,0 +1,26 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Src { float src[]; };
+layout(set = 0, binding = 1) buffer Dst { float dst[]; };
+layout(push_constant) uniform Push { uint n; uint total; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    uint mid = pc.n >> 1u;
+    uint three = (pc.n * 3u) >> 1u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.total; i += step) {
+        uint local = i % pc.n;
+        uint frame = i / pc.n;
+        uint inBase = frame * pc.n * 2u;
+        float v;
+        if (local < mid) {
+            float a = -src[inBase + (three - 1u - local)];
+            float b = src[inBase + three + local];
+            v = a - b;
+        } else {
+            float a = src[inBase + (local - mid)];
+            float b = src[inBase + (three - 1u - local)];
+            v = a - b;
+        }
+        dst[frame * pc.n + local] = v;
+    }
+}

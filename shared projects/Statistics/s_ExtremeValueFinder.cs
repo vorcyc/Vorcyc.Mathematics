@@ -239,12 +239,12 @@ public static class ExtremeValueFinder
         return (max, min);
     }
     /// <summary>
-    /// 使用 AVX2 指令集优化，从浮点数的 Span 中获取最大值和最小值。
+    /// Returns the maximum and minimum of a single-precision span using AVX2.
     /// </summary>
-    /// <param name="span">包含浮点数的 Span。</param>
-    /// <returns>包含最大值和最小值的元组。</returns>
-    /// <exception cref="ArgumentException">当数组为空时抛出。</exception>
-    /// <exception cref="PlatformNotSupportedException">当平台不支持 AVX2 时抛出。</exception>
+    /// <param name="span">Span of single-precision values.</param>
+    /// <returns>The maximum and the minimum.</returns>
+    /// <exception cref="ArgumentException">The span is empty.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support AVX2.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static (float max, float min) FindExtremeValue_Vector256(this Span<float> span)
     {
@@ -289,12 +289,12 @@ public static class ExtremeValueFinder
         return (max, min);
     }
     /// <summary>
-    /// 使用 AVX512 指令集优化，从浮点数的 Span 中获取最大值和最小值。
+    /// Returns the maximum and minimum of a single-precision span using AVX-512.
     /// </summary>
-    /// <param name="segment">包含浮点数的 Span。</param>
-    /// <returns>包含最大值和最小值的元组。</returns>
-    /// <exception cref="ArgumentException">当数组为空时抛出。</exception>
-    /// <exception cref="PlatformNotSupportedException">当平台不支持 AVX512 时抛出。</exception>
+    /// <param name="segment">Span of single-precision values.</param>
+    /// <returns>The maximum and the minimum.</returns>
+    /// <exception cref="ArgumentException">The span is empty.</exception>
+    /// <exception cref="PlatformNotSupportedException">The platform does not support AVX-512.</exception>
     [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static (float max, float min) FindExtremeValue_Vector512(this Span<float> segment)
     {
@@ -347,13 +347,13 @@ public static class ExtremeValueFinder
         // 如果硬件支持 AVX512，则使用 AVX512 方法
         //if (Vector512.IsHardwareAccelerated)
         //    return FindExtremeValue_Vector512(segment);
-        //// 如果硬件支持 AVX2，则使用 AVX2 方法
+        // If the hardware supports AVX2, use the AVX2 method.
         //else if (Vector256.IsHardwareAccelerated)
         //    return FindExtremeValue_Vector256(segment);
-        //// 如果硬件支持 SSE2，则使用 SSE2 方法
+        // If the hardware supports SSE2, use the SSE2 method.
         //else if (Vector128.IsHardwareAccelerated)
         //    return FindExtremeValue_Vector128(segment);
-        //// 否则，使用普通方法
+        // Otherwise use the scalar method.
         //else
         //    return FindExtremeValue_Normal(segment);
         if (Avx512F.IsSupported)   // 更精确：检查具体指令集，而非 Vector512

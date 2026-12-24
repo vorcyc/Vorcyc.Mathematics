@@ -110,12 +110,12 @@ public static class EMD_test
 
         var a = EmpiricalModeDecomposition.Decompose<float>(x, new EmdOptions
         {
-            ComputingContext = ComputingContext.Normal,
+            ComputingContext = ComputingContext.PreferSimd,
             MaxImf = 5,
         });
         var b = EmpiricalModeDecomposition.Decompose<float>(x, new EmdOptions
         {
-            ComputingContext = ComputingContext.Parallel,
+            ComputingContext = ComputingContext.PreferParallel,
             MaxImf = 5,
         });
 

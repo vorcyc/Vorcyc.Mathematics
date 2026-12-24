@@ -39,9 +39,9 @@ internal static class ZLaplace_test
         var longX = new float[4096];
         for (int i = 0; i < longX.Length; i++)
             longX[i] = (float)(rng.NextDouble() * 2 - 1);
-        var serial = ZTransform.Dtft(longX, 512, ComputingContext.Normal);
-        var simd = ZTransform.Dtft(longX, 512, ComputingContext.Simd);
-        var parallel = ZTransform.Dtft(longX, 512, ComputingContext.Parallel);
+        var serial = ZTransform.Dtft(longX, 512, ComputingContext.PreferSimd);
+        var simd = ZTransform.Dtft(longX, 512, ComputingContext.PreferSimd);
+        var parallel = ZTransform.Dtft(longX, 512, ComputingContext.PreferParallel);
         for (int k = 0; k < serial.Length; k++)
         {
             if (MathF.Abs(serial[k].Real - parallel[k].Real) > 1e-4f
@@ -58,7 +58,7 @@ internal static class ZLaplace_test
         float[] omegas = new float[64];
         for (int i = 0; i < omegas.Length; i++)
             omegas[i] = i * MathF.PI / omegas.Length;
-        var grid = ZTransform.EvaluateFrequencyResponse(b, a, omegas, ComputingContext.Simd);
+        var grid = ZTransform.EvaluateFrequencyResponse(b, a, omegas, ComputingContext.PreferSimd);
         for (int i = 0; i < omegas.Length; i++)
         {
             var pt = ZTransform.EvaluateFrequencyResponse(b, a, omegas[i]);
@@ -92,9 +92,9 @@ internal static class ZLaplace_test
         var wDense = new float[8192];
         for (int i = 0; i < wDense.Length; i++)
             wDense[i] = i * 0.01f;
-        var serial = LaplaceTransform.FrequencyResponse(num, den, wDense, ComputingContext.Normal);
-        var simd = LaplaceTransform.FrequencyResponse(num, den, wDense, ComputingContext.Simd);
-        var parallel = LaplaceTransform.FrequencyResponse(num, den, wDense, ComputingContext.Parallel);
+        var serial = LaplaceTransform.FrequencyResponse(num, den, wDense, ComputingContext.PreferSimd);
+        var simd = LaplaceTransform.FrequencyResponse(num, den, wDense, ComputingContext.PreferSimd);
+        var parallel = LaplaceTransform.FrequencyResponse(num, den, wDense, ComputingContext.PreferParallel);
         for (int i = 0; i < serial.Length; i++)
         {
             if (MathF.Abs(serial[i].Real - parallel[i].Real) > 1e-5f

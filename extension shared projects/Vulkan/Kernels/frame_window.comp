@@ -1,0 +1,27 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Signal { float signalData[]; };
+layout(set = 0, binding = 1) buffer WindowBuf { float windowData[]; };
+layout(set = 0, binding = 2) buffer Frames { float frames[]; };
+layout(push_constant) uniform Push {
+    uint frameSize;
+    uint fft;
+    uint hop;
+    uint frameOffset;
+    uint signalLength;
+    uint total;
+} pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.total; i += step) {
+        uint s = i % pc.fft;
+        uint frame = i / pc.fft + pc.frameOffset;
+        float v = 0.0;
+        if (s < pc.frameSize) {
+            uint src = frame * pc.hop + s;
+            if (src < pc.signalLength)
+                v = signalData[src] * windowData[s];
+        }
+        frames[i] = v;
+    }
+}

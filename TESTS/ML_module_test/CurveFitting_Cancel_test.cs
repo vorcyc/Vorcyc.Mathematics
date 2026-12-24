@@ -16,21 +16,21 @@ public static class CurveFitting_Cancel_test
         Console.WriteLine("Testing CurveFitter cancellation...");
 
         AssertPreCancelled("linear", (x, y, ct) =>
-            CurveFitter<float>.Linear(x, y, ComputingContext.Simd, ct));
+            CurveFitter<float>.Linear(x, y, ComputingContext.PreferSimd, ct));
         AssertPreCancelled("polynomial", (x, y, ct) =>
-            CurveFitter<float>.Polynomial(x, y, 3, ComputingContext.Simd, ct));
+            CurveFitter<float>.Polynomial(x, y, 3, ComputingContext.PreferSimd, ct));
         AssertPreCancelled("exponential", (x, y, ct) =>
         {
             for (int i = 0; i < y.Length; i++)
                 y[i] = MathF.Max(y[i], 0.01f);
-            CurveFitter<float>.Exponential(x, y, ComputingContext.Simd, ct);
+            CurveFitter<float>.Exponential(x, y, ComputingContext.PreferSimd, ct);
         });
 
         AssertMidFlight("sinusoidal", (x, y, ct) =>
-            CurveFitter<float>.Sinusoidal(x, y, maxIterations: 5000, ComputingContext.Normal, ct),
+            CurveFitter<float>.Sinusoidal(x, y, maxIterations: 5000, ComputingContext.PreferSimd, ct),
             n: 80_000);
         AssertMidFlight("lowess", (x, y, ct) =>
-            CurveFitter<float>.LocallyWeighted(x, y, 0.3f, ComputingContext.Normal, ct),
+            CurveFitter<float>.LocallyWeighted(x, y, 0.3f, ComputingContext.PreferSimd, ct),
             n: 12_000);
 
         if (_failures != 0)

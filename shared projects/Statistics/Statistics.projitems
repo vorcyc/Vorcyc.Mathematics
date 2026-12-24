@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
@@ -13,6 +13,10 @@
     <Compile Include="$(MSBuildThisFileDirectory)Basic.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Correlation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Distribution.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Distribution.Missing.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Advanced.Gap.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)StatisticsRemaining.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Resampling.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Basic_FloatingPointNumberExtension.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Divergence.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Histogram.cs" />
@@ -28,9 +32,12 @@
     <Compile Include="$(MSBuildThisFileDirectory)s_INumberExtension_Max_Min.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TimeSeriesAnalysis.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)StatisticsOptions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)HiddenMarkovModel_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)GaussianHiddenMarkovModel_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)FullCovarianceGaussianHiddenMarkovModel_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)HypothesisTestResult.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)StatisticalMath.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)RunningMoments.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RunningMoments_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Basic_Options.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Basic_Weighted.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Robust.cs" />
@@ -39,9 +46,9 @@
     <Compile Include="$(MSBuildThisFileDirectory)Distribution_InverseSampling.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TimeSeriesAnalysis_Extended.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TimeSeriesModels.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)ArimaModel.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)GarchModel.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)VarModel.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ArimaModel_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)GarchModel_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VarModel_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TensorStatistics.cs" />
   </ItemGroup>
   <ItemGroup>

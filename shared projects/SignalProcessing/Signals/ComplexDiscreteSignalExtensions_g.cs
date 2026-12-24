@@ -154,7 +154,7 @@ public static partial class ComplexDiscreteSignalExtensions
     {
         if (length <= 0)
         {
-            length = signal.Length.NextPowerOf2();
+            length = signal.Length.NextPowerOf2;
         }
         return new ComplexDiscreteSignal<T>(
                         signal.SamplingRate,

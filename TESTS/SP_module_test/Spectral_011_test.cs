@@ -27,7 +27,7 @@ internal static class Spectral_011_test
         var samples = new float[512];
         for (int i = 0; i < samples.Length; i++)
             samples[i] = (float)(rng.NextDouble() * 2 - 1);
-        var signal = Signal.FromCopy(samples, 1f);
+        var signal = SignalFp32.FromCopy(samples, 1f);
         float[] welch = Operation.Welch(signal, 128, 64, WindowType.Hann, 128, samplingRate: 0);
         var cross = Operation.Cpsd(signal, signal, 128, 64, WindowType.Hann, 128, samplingRate: 0);
         Expect(welch.Length == cross.Length, "cpsd length");
@@ -49,8 +49,8 @@ internal static class Spectral_011_test
             y[i] = 0.5f * x[i];
         }
 
-        var input = Signal.FromCopy(x, 1f);
-        var output = Signal.FromCopy(y, 1f);
+        var input = SignalFp32.FromCopy(x, 1f);
+        var output = SignalFp32.FromCopy(y, 1f);
         float[] coherence = Operation.Mscohere(input, output, 128, 64, WindowType.Hann, 128);
         var response = Operation.TfEstimate(input, output, 128, 64, WindowType.Hann, 128);
         for (int i = 0; i < coherence.Length; i++)
@@ -73,7 +73,7 @@ internal static class Spectral_011_test
         var samples = new float[3000];
         for (int i = 0; i < samples.Length; i++)
             samples[i] = (float)generated[500 + i];
-        var signal = Signal.FromCopy(samples, 1f);
+        var signal = SignalFp32.FromCopy(samples, 1f);
         int expected = TrueAr2Peak(phi1, phi2, fftSize);
         ExpectNear(Operation.Pyulear(signal, 2, fftSize), expected, "pyulear");
         ExpectNear(Operation.Pburg(signal, 2, fftSize), expected, "pburg");
@@ -85,7 +85,7 @@ internal static class Spectral_011_test
         var samples = new float[256];
         for (int i = 0; i < samples.Length; i++)
             samples[i] = MathF.Sin(2f * MathF.PI * 8f * i / 256f);
-        float[] spectrum = Operation.Pmtm(Signal.FromCopy(samples, 1f), timeBandwidth: 3.5, taperCount: 5, windowSize: 256, fftSize: 256);
+        float[] spectrum = Operation.Pmtm(SignalFp32.FromCopy(samples, 1f), timeBandwidth: 3.5, taperCount: 5, windowSize: 256, fftSize: 256);
         int peak = ArgMax(spectrum);
         Expect(Math.Abs(peak - 8) <= 1, $"pmtm peak {peak}");
         float median = Median(spectrum);

@@ -33,25 +33,55 @@ namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
     [DataContract]
     public class FilterbankOptions : FeatureExtractorOptions
     {
+        /// <summary>
+        /// Gets or sets the filter-bank weights. Null means the bank is built from FilterBankSize.
+        /// </summary>
         [DataMember]
         public float[][] FilterBank { get; set; }
+        /// <summary>
+        /// Gets or sets the number of filters. The default is 12.
+        /// </summary>
         [DataMember]
         public int FilterBankSize { get; set; } = 12;
+        /// <summary>
+        /// Gets or sets the lowest filter frequency in hertz. The default is 0.
+        /// </summary>
         [DataMember]
         public float LowFrequency { get; set; }
+        /// <summary>
+        /// Gets or sets the highest filter frequency in hertz. Zero means the Nyquist frequency.
+        /// </summary>
         [DataMember]
         public float HighFrequency { get; set; }
+        /// <summary>
+        /// Gets or sets the FFT length used to sample the filter bank.
+        /// </summary>
         [DataMember]
         public int FftSize { get; set; }
+        /// <summary>
+        /// Gets or sets the nonlinearity applied to the filter-bank energies. The default is None.
+        /// </summary>
         [DataMember]
         public NonLinearityType NonLinearity { get; set; } = NonLinearityType.None;
+        /// <summary>
+        /// Gets or sets whether the bank is applied to a power spectrum or a magnitude spectrum. The default is power.
+        /// </summary>
         [DataMember]
         public SpectrumType SpectrumType { get; set; } = SpectrumType.Power;
+        /// <summary>
+        /// Gets or sets the floor used before a logarithm. The default is float.Epsilon.
+        /// </summary>
         [DataMember]
         public float LogFloor { get; set; } = float.Epsilon;
 
+        /// <summary>
+        /// Sets the window to Hamming.
+        /// </summary>
         public FilterbankOptions() => Window = WindowType.Hamming;
 
+        /// <summary>
+        /// Gets the base errors plus a message when FilterBank is null and FilterBankSize is not positive.
+        /// </summary>
         public override List<string> Errors
         {
             get

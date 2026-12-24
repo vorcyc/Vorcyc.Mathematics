@@ -12,7 +12,7 @@ using Vorcyc.Mathematics.LinearAlgebra;
 public static class MlpRegressor
 {
     /// <summary>
-    /// Creates a two-hidden-layer-style regression MLP: FC 鈫?Sigmoid 鈫?FC 鈫?Sigmoid.
+    /// Creates a two-hidden-layer regression MLP: fully connected, sigmoid, fully connected, sigmoid.
     /// </summary>
     public static Sequential<T> CreateRegressionNetwork<T>(int inputSize, int hiddenSize, int outputSize = 1)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
@@ -24,7 +24,7 @@ public static class MlpRegressor
         int inputSize,
         int hiddenSize,
         int outputSize,
-        Random? random)
+        System.Random? random)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
     {
         return new Sequential<T>(
@@ -77,7 +77,7 @@ public static class MlpRegressor
             [batch],
             epochs,
             learningRateScheduler: scheduler,
-            computingContext: options.ComputingContext,
+            context: options.ComputingContext,
             onEpochEnd: (epoch, avgLoss) => progressCallback?.Invoke(epoch, epochs, avgLoss));
     }
 

@@ -8,6 +8,7 @@
 namespace Vorcyc.Mathematics.Statistics;
 
 using System.Numerics;
+using Vorcyc.Mathematics.Discrete;
 
 /// <summary>
 /// Provides computation methods for various probability distributions, including the normal, Poisson, exponential, binomial, multinomial, Gamma, and Beta distributions.

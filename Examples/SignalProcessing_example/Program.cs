@@ -1,5 +1,8 @@
 namespace SignalProcessing_example;
 
+/// <summary>
+/// 合成、FFT、滤波、MFCC、音效、重采样，以及同一段信号上的 RMS 调度对照。
+/// </summary>
 internal static class Program
 {
     public static int Main(string[] args)
@@ -15,6 +18,7 @@ internal static class Program
                 "filter" => FilterDemo.Run(),
                 "mfcc" => MfccDemo.Run(args),
                 "effect" => EffectDemo.Run(),
+                "resample" => ResampleDemo.Run(),
                 "context" => ContextDemo.Run(),
                 "help" or "-h" or "--help" => PrintHelp(),
                 _ => UnknownCommand(command),
@@ -40,6 +44,8 @@ internal static class Program
         Console.WriteLine();
         EffectDemo.Run();
         Console.WriteLine();
+        ResampleDemo.Run();
+        Console.WriteLine();
         ContextDemo.Run();
         return 0;
     }
@@ -59,8 +65,9 @@ internal static class Program
               fft         440 Hz 正弦波 FFT 主频检测
               filter      Butterworth 低通滤波含噪信号
               mfcc        HTK 风格 MFCC 特征提取（可选 --csv out.csv）
-              effect      Tremolo 调制效果
-              context     ComputingContext：RMS、并行 MFCC
+              effect      Tremolo 后再接失真
+              resample    8000 Hz 正弦重采样到 16000 Hz
+              context     同一段信号上的 RMS 调度对照和并行 MFCC
               help        显示本帮助
             """);
         return 0;

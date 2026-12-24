@@ -1,0 +1,70 @@
+
+.version 7.4
+.target sm_80
+.address_size 64
+
+.visible .entry widen_bf16(
+    .param .u64 src, .param .u64 dst, .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b16 %h;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %src, %dst, %addr, %off;
+    .reg .f32 %v;
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 2;
+    add.u64 %addr, %src, %off;
+    ld.global.b16 %h, [%addr];
+    cvt.f32.bf16 %v, %h;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %dst, %off;
+    st.global.f32 [%addr], %v;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}
+
+.visible .entry narrow_bf16(
+    .param .u64 src, .param .u64 dst, .param .u32 n)
+{
+    .reg .pred %p;
+    .reg .b16 %h;
+    .reg .b32 %i, %n, %stride, %tx, %bdx, %bx, %gdx;
+    .reg .b64 %src, %dst, %addr, %off;
+    .reg .f32 %v;
+    ld.param.u64 %src, [src];
+    ld.param.u64 %dst, [dst];
+    ld.param.u32 %n, [n];
+    mov.u32 %tx, %tid.x;
+    mov.u32 %bdx, %ntid.x;
+    mov.u32 %bx, %ctaid.x;
+    mov.u32 %gdx, %nctaid.x;
+    mad.lo.u32 %i, %bx, %bdx, %tx;
+    mul.lo.u32 %stride, %gdx, %bdx;
+loop:
+    setp.ge.u32 %p, %i, %n;
+    @%p bra done;
+    mul.wide.u32 %off, %i, 4;
+    add.u64 %addr, %src, %off;
+    ld.global.f32 %v, [%addr];
+    cvt.rn.bf16.f32 %h, %v;
+    mul.wide.u32 %off, %i, 2;
+    add.u64 %addr, %dst, %off;
+    st.global.b16 [%addr], %h;
+    add.u32 %i, %i, %stride;
+    bra loop;
+done:
+    ret;
+}

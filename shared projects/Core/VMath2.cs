@@ -1,7 +1,9 @@
 namespace Vorcyc.Mathematics;
+
 using System;
 using System.Numerics;
 using Vorcyc.Mathematics.Numerics;
+
 public static partial class VMath
 {
     ///// <summary>
@@ -42,9 +44,31 @@ public static partial class VMath
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Diff(float[] samples, float[] diff)
-        => Diff(samples.AsSpan(), diff);
+        => Diff<float>(samples, diff);
+    /// <summary>
+    /// Evaluate discrete difference of <paramref name="samples"/> (array of the 1st order derivatives).
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Diff(double[] samples, double[] diff)
+        => Diff<double>(samples, diff);
+    /// <summary>
+    /// Writes the first-order discrete difference of <paramref name="samples"/> into <paramref name="diff"/>.
+    /// </summary>
+    /// <param name="samples">The source samples.</param>
+    /// <param name="diff">The destination. When it is empty, the method returns without writing. Otherwise <c>diff[0]</c> receives <c>samples[0]</c>, and each later written element is the difference from the previous sample. Writing stops at the end of the shorter span.</param>
+    /// <remarks>See <see cref="Diff{T}(ReadOnlySpan{T}, Span{T})"/>.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Diff(ReadOnlySpan<float> samples, Span<float> diff)
+        => Diff<float>(samples, diff);
+    /// <summary>
+    /// Writes the first-order discrete difference of <paramref name="samples"/> into <paramref name="diff"/>.
+    /// </summary>
+    /// <typeparam name="T">IEEE-754 floating-point type of the samples.</typeparam>
+    /// <param name="samples">The source samples.</param>
+    /// <param name="diff">The destination. When it is empty, the method returns without writing. Otherwise <c>diff[0]</c> receives <c>samples[0]</c>, and each later written element is the difference from the previous sample. Writing stops at the end of the shorter span.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Diff<T>(ReadOnlySpan<T> samples, Span<T> diff)
+        where T : IFloatingPointIeee754<T>
     {
         if (diff.Length == 0)
         {
@@ -62,8 +86,29 @@ public static partial class VMath
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void InterpolateLinear(float[] x, float[] y, float[] arg, float[] interp)
         => InterpolateLinear(x, y.AsSpan(), arg, interp);
+    /// <summary>
+    /// Linearly interpolates single-precision samples.
+    /// </summary>
+    /// <param name="x">Knot abscissae, in increasing order. At least two knots are required.</param>
+    /// <param name="y">Sample values. The length must be at least the number of knots.</param>
+    /// <param name="arg">Query abscissae.</param>
+    /// <param name="interp">Destination of the interpolated values.</param>
+    /// <remarks>See <see cref="InterpolateLinear{T}(T[], ReadOnlySpan{T}, T[], T[])"/>.</remarks>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="x"/> contains fewer than two knots or <paramref name="y"/> is shorter than <paramref name="x"/>.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void InterpolateLinear(float[] x, ReadOnlySpan<float> y, float[] arg, float[] interp)
+        => InterpolateLinear<float>(x, y, arg, interp);
+
+    /// <summary>
+    /// Interpolates linearly between knots. The result matches the single-precision interpolation for <see cref="float"/> samples.
+    /// </summary>
+    /// <typeparam name="T">Floating-point type of the knots, samples, and queries.</typeparam>
+    /// <param name="x">Knot abscissae, in increasing order. At least two knots are required.</param>
+    /// <param name="y">Sample values. The length must be at least the number of knots.</param>
+    /// <param name="arg">Query abscissae.</param>
+    /// <param name="interp">Destination of the interpolated values. The length must match <paramref name="arg"/>.</param>
+    public static void InterpolateLinear<T>(T[] x, ReadOnlySpan<T> y, T[] arg, T[] interp)
+        where T : struct, IFloatingPointIeee754<T>
     {
         if (x.Length < 2 || y.Length < x.Length)
             throw new ArgumentException("Linear interpolation needs at least two knots, and y must be at least as long as x.");
@@ -152,49 +197,15 @@ public static partial class VMath
     /// <param name="tolerance">Jump size</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double[] Unwrap(double[] phase, double tolerance = Math.PI)
-    {
-        var unwrapped = phase.FastCopy();
-        var offset = 0.0;
-        for (var n = 1; n < phase.Length; n++)
-        {
-            var delta = phase[n] - phase[n - 1];
-            if (delta > tolerance)
-            {
-                offset -= tolerance * 2;
-            }
-            else if (delta < -tolerance)
-            {
-                offset += tolerance * 2;
-            }
-            unwrapped[n] = phase[n] + offset;
-        }
-        return unwrapped;
-    }
+        => Unwrap<double>(phase, tolerance);
     /// <summary>
     /// Unwraps phase.
     /// </summary>
     /// <param name="phase">Phase array</param>
     /// <param name="tolerance">Jump size</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float[] Unwrap(float[] phase, float tolerance = ConstantsFp32.PI)
-    {
-        var unwrapped = phase.FastCopy();
-        var offset = 0.0f;
-        for (var n = 1; n < phase.Length; n++)
-        {
-            var delta = phase[n] - phase[n - 1];
-            if (delta > tolerance)
-            {
-                offset -= tolerance * 2;
-            }
-            else if (delta < -tolerance)
-            {
-                offset += tolerance * 2;
-            }
-            unwrapped[n] = phase[n] + offset;
-        }
-        return unwrapped;
-    }
+    public static float[] Unwrap(float[] phase, float tolerance = ConstantsFp32.Pi)
+        => Unwrap<float>(phase, tolerance);
     /// <summary>
     /// Unwraps phase.
     /// </summary>
@@ -229,42 +240,39 @@ public static partial class VMath
     /// <param name="tolerance">Jump size</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double[] Wrap(double[] phase, double tolerance = Math.PI)
-    {
-        var wrapped = phase.FastCopy();
-        for (var n = 0; n < phase.Length; n++)
-        {
-            var offset = phase[n] % (tolerance * 2);
-            if (offset > tolerance)
-            {
-                offset -= tolerance * 2;
-            }
-            else if (offset < -tolerance)
-            {
-                offset += tolerance * 2;
-            }
-            wrapped[n] = offset;
-        }
-        return wrapped;
-    }
+        => Wrap<double>(phase, tolerance);
     /// <summary>
     /// Wraps phase.
     /// </summary>
     /// <param name="phase">Phase array</param>
     /// <param name="tolerance">Jump size</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static float[] Wrap(float[] phase, float tolerance = ConstantsFp32.PI)
+    public static float[] Wrap(float[] phase, float tolerance = ConstantsFp32.Pi)
+        => Wrap<float>(phase, tolerance);
+    /// <summary>
+    /// Wraps each phase sample into the closed interval from <c>-tolerance</c> through <c>tolerance</c>.
+    /// </summary>
+    /// <typeparam name="T">IEEE-754 floating-point type of the phase samples.</typeparam>
+    /// <param name="phase">Phase array.</param>
+    /// <param name="tolerance">Half-width of the wrap interval. The default is <c>π</c>.</param>
+    /// <returns>A new array of wrapped samples. The input is left unchanged.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T[] Wrap<T>(T[] phase, T? tolerance = null)
+        where T : unmanaged, IFloatingPointIeee754<T>
     {
-        var wrapped = phase.FastCopy();
+        T limit = tolerance ?? T.Pi;
+        var wrapped = phase.Copy();
+        T period = limit * T.CreateTruncating(2);
         for (var n = 0; n < phase.Length; n++)
         {
-            var offset = phase[n] % (tolerance * 2);
-            if (offset > tolerance)
+            var offset = phase[n] % period;
+            if (offset > limit)
             {
-                offset -= tolerance * 2;
+                offset -= period;
             }
-            else if (offset < -tolerance)
+            else if (offset < -limit)
             {
-                offset += tolerance * 2;
+                offset += period;
             }
             wrapped[n] = offset;
         }

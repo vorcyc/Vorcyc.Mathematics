@@ -1,0 +1,31 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float64 : require
+#extension GL_ARB_gpu_shader_fp64 : require
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Src { double src[]; };
+layout(set = 0, binding = 1) buffer Dst { double dst[]; };
+layout(push_constant) uniform Push { uint n; uint lo; uint hi; } pc;
+shared double sh[128];
+void main() {
+    double threshold = packDouble2x32(uvec2(pc.lo, pc.hi));
+    uint groups = gl_NumWorkGroups.x;
+    uint chunk = (pc.n + groups - 1u) / groups;
+    uint begin = gl_WorkGroupID.x * chunk;
+    uint end = begin + chunk;
+    if (end > pc.n)
+        end = pc.n;
+    double v = 0.0LF;
+    for (uint i = begin + gl_LocalInvocationID.x; i < end; i += 128u) {
+        if (src[i] > threshold)
+            v += 1.0LF;
+    }
+    sh[gl_LocalInvocationID.x] = v;
+    barrier();
+    for (uint s = 64u; s > 0u; s >>= 1u) {
+        if (gl_LocalInvocationID.x < s)
+            sh[gl_LocalInvocationID.x] += sh[gl_LocalInvocationID.x + s];
+        barrier();
+    }
+    if (gl_LocalInvocationID.x == 0u)
+        dst[gl_WorkGroupID.x] = sh[0];
+}

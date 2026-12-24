@@ -5,10 +5,10 @@ namespace Vorcyc.Mathematics.SignalProcessing;
 public static partial class Scale
 {
     /// <summary>
-    /// 将幅度值转换为dB级别。
+    /// Converts a magnitude to a decibel level: 20 log10(value / valueReference + epsilon).
     /// </summary>
-    /// <param name="value">幅度值</param>
-    /// <param name="valueReference">参考幅度值</param>
+    /// <param name="value">Magnitude.</param>
+    /// <param name="valueReference">Reference magnitude.</param>
     public static T ToDecibel<T>(T value, T valueReference)
         where T : struct, IFloatingPointIeee754<T>
     {
@@ -16,9 +16,9 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将幅度值转换为dB级别（简化版）。
+    /// Converts a magnitude to a decibel level without a reference: 20 log10(value).
     /// </summary>
-    /// <param name="value">幅度值</param>
+    /// <param name="value">Magnitude.</param>
     public static T ToDecibel<T>(T value)
         where T : struct, IFloatingPointIeee754<T>
     {
@@ -26,10 +26,10 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将功率转换为dB级别。
+    /// Converts power to a decibel level: 10 log10(value / reference + epsilon).
     /// </summary>
-    /// <param name="value">功率值</param>
-    /// <param name="valueReference">参考功率值。如果为null，则值为1</param>
+    /// <param name="value">Power.</param>
+    /// <param name="valueReference">Reference power. Null uses 1.</param>
     public static T ToDecibelPower<T>(T value, T? valueReference = null)
         where T : struct, IFloatingPointIeee754<T>
     {
@@ -38,10 +38,10 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将dB级别转换为幅度值。
+    /// Converts a decibel level to a magnitude: reference * 10^(level / 20).
     /// </summary>
-    /// <param name="level">dB级别</param>
-    /// <param name="valueReference">参考幅度值</param>
+    /// <param name="level">Decibel level.</param>
+    /// <param name="valueReference">Reference magnitude.</param>
     public static T FromDecibel<T>(T level, T valueReference)
         where T : struct, IFloatingPointIeee754<T>
     {
@@ -49,9 +49,9 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将dB级别转换为幅度值（简化版）。
+    /// Converts a decibel level to a magnitude with reference 1: 10^(level / 20).
     /// </summary>
-    /// <param name="level">dB级别</param>
+    /// <param name="level">Decibel level.</param>
     public static T FromDecibel<T>(T level)
         where T : struct, IFloatingPointIeee754<T>
     {
@@ -59,10 +59,10 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将dB级别转换为功率值。
+    /// Converts a decibel level to power: reference * 10^(level / 10).
     /// </summary>
-    /// <param name="level">dB级别</param>
-    /// <param name="valueReference">参考功率值</param>
+    /// <param name="level">Decibel level.</param>
+    /// <param name="valueReference">Reference power. Null uses 1.</param>
     public static T FromDecibelPower<T>(T level, T? valueReference = null)
         where T : struct, IFloatingPointIeee754<T>
     {
@@ -71,7 +71,7 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将赫兹频率转换为对应的梅尔频率。
+    /// Converts hertz to mel frequency: 1127 ln(herz / 700 + 1).
     /// </summary>
     public static T HerzToMel<T>(T herz)
         where T : struct, IFloatingPointIeee754<T>
@@ -80,7 +80,7 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将梅尔频率转换为对应的赫兹频率。
+    /// Converts a mel frequency back to hertz.
     /// </summary>
     public static T MelToHerz<T>(T mel)
         where T : struct, IFloatingPointIeee754<T>
@@ -89,7 +89,7 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将赫兹频率转换为梅尔频率（由M.Slaney建议）。
+    /// Converts hertz to mel with the Slaney scale: linear below 1000 Hz with a slope of 200/3, and logarithmic above it.
     /// </summary>
     public static T HerzToMelSlaney<T>(T herz)
         where T : struct, IFloatingPointIeee754<T>
@@ -103,7 +103,7 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将梅尔频率转换为赫兹频率（由M.Slaney建议）。
+    /// Converts a Slaney mel value back to hertz.
     /// </summary>
     public static T MelToHerzSlaney<T>(T mel)
         where T : struct, IFloatingPointIeee754<T>
@@ -119,7 +119,7 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将赫兹频率转换为对应的巴克频率（根据Traunmüller (1990)）。
+    /// Converts hertz to bark with the Traunmuller (1990) formula: 26.81 herz / (1960 + herz) - 0.53.
     /// </summary>
     public static T HerzToBark<T>(T herz)
         where T : struct, IFloatingPointIeee754<T>
@@ -128,7 +128,7 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将巴克频率转换为对应的赫兹频率（根据Traunmüller (1990)）。
+    /// Converts a Traunmuller (1990) bark value back to hertz.
     /// </summary>
     public static T BarkToHerz<T>(T bark)
         where T : struct, IFloatingPointIeee754<T>
@@ -137,16 +137,16 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将赫兹频率转换为对应的巴克频率（根据Wang (1992)）；用于M.Slaney的听觉工具箱。
+    /// Converts hertz to bark with the Wang (1992) formula used by Slaney's auditory toolbox: 6 asinh(herz / 600).
     /// </summary>
     public static T HerzToBarkSlaney<T>(T herz)
         where T : struct, IFloatingPointIeee754<T>
     {
-        return T.CreateChecked(6) * TrigonometryHelper.Asinh(herz / T.CreateChecked(600));
+        return T.CreateChecked(6) * VMath.Asinh(herz / T.CreateChecked(600));
     }
 
     /// <summary>
-    /// 将巴克频率转换为对应的赫兹频率（根据Wang (1992)）；用于M.Slaney的听觉工具箱。
+    /// Converts a Wang bark value back to hertz: 600 sinh(bark / 6).
     /// </summary>
     public static T BarkToHerzSlaney<T>(T bark)
         where T : struct, IFloatingPointIeee754<T>
@@ -155,7 +155,7 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将赫兹频率转换为对应的ERB频率。
+    /// Converts hertz to the ERB-rate scale.
     /// </summary>
     public static T HerzToErb<T>(T herz)
         where T : struct, IFloatingPointIeee754<T>
@@ -164,7 +164,7 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将ERB频率转换为对应的赫兹频率。
+    /// Converts an ERB-rate value back to hertz.
     /// </summary>
     public static T ErbToHerz<T>(T erb)
         where T : struct, IFloatingPointIeee754<T>
@@ -173,7 +173,7 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 将赫兹频率转换为八度（用于构建类似librosa的Chroma滤波器组）。
+    /// Converts hertz to octaves for a librosa-style chroma filter bank. A440 is shifted by tuning / binsPerOctave, and the result is log2(16 * herz / A440).
     /// </summary>
     public static T HerzToOctave<T>(T herz, T tuning = default, int binsPerOctave = 12)
         where T : struct, IFloatingPointIeee754<T>
@@ -184,10 +184,10 @@ public static partial class Scale
     }
 
     /// <summary>
-    /// 返回感知响度权重（以dB为单位）。
+    /// Returns A, B, or C frequency weighting in decibels. Any weightingType other than B or C selects A-weighting.
     /// </summary>
-    /// <param name="frequency">频率</param>
-    /// <param name="weightingType">权重类型（A, B, C）</param>
+    /// <param name="frequency">Frequency in hertz.</param>
+    /// <param name="weightingType">Weighting name. "B" and "C" select those curves; every other value selects A-weighting.</param>
     public static T LoudnessWeighting<T>(T frequency, string weightingType = "A")
         where T : struct, IFloatingPointIeee754<T>
     {

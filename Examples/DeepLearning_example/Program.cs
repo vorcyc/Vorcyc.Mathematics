@@ -1,5 +1,8 @@
 namespace DeepLearning_example;
 
+/// <summary>
+/// 各命令是一条完整的小训练。overview 会依次训练，耗时比其它示例长。
+/// </summary>
 internal static class Program
 {
     public static int Main(string[] args)
@@ -30,7 +33,7 @@ internal static class Program
 
     static int RunOverview()
     {
-        Console.WriteLine("=== Vorcyc.Mathematics.DeepLearning 鈥?绀轰緥姒傝 ===\n");
+        Console.WriteLine("=== Vorcyc.Mathematics.DeepLearning — 示例概览 ===\n");
         XorDemo.Run();
         Console.WriteLine();
         ClassifyDemo.Run();
@@ -50,29 +53,29 @@ internal static class Program
     static int PrintHelp()
     {
         Console.WriteLine("""
-            Vorcyc.Mathematics 鈥?DeepLearning 绀轰緥
+            Vorcyc.Mathematics — DeepLearning 示例
 
-            鐢ㄦ硶:
+            用法:
               dotnet run --project Examples/DeepLearning_example
               dotnet run --project Examples/DeepLearning_example -- <command>
 
-            鍛戒护:
-              overview    渚濇杩愯鍏ㄩ儴婕旂ず锛堥粯璁わ級
-              xor         XOR 闈炵嚎鎬у洖褰?(Sequential + Trainer)
-              classify    浜岀淮浜屽垎绫?(CrossEntropy + SGD)
-              batch       鎵?XOR (FitBatched + ComputingContext.Parallel)
-              cnn         4脳4 鍥炬 CNN+MLP (FitCnnMlp)
-              audio       MFCC 鍧囧€肩壒寰佷簩鍒嗙被 (FitBatchSequential)
-              serialize   ModelSerializer v3 淇濆瓨/鍔犺浇
-              curvefit    CurveFitter 绁炵粡缃戠粶鎷熷悎 y = x虏
-              help        鏄剧ず鏈府鍔?
+            命令:
+              overview    依次运行全部演示（默认）
+              xor         XOR 非线性回归 (Sequential + Trainer)
+              classify    二维二分类 (CrossEntropy + SGD)
+              batch       批 XOR (FitBatched + ComputingContext.PreferParallel)
+              cnn         4×4 图案 CNN+MLP (FitCnnMlp)
+              audio       MFCC 均值特征二分类 (FitBatchSequential)
+              serialize   ModelSerializer v3 保存/加载
+              curvefit    CurveFitter 神经网络拟合 y = x²
+              help        显示本帮助
             """);
         return 0;
     }
 
     static int UnknownCommand(string command)
     {
-        Console.Error.WriteLine($"鏈煡鍛戒护: {command}");
+        Console.Error.WriteLine($"未知命令: {command}");
         PrintHelp();
         return 1;
     }

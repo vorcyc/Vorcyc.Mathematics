@@ -4,11 +4,11 @@ using Vorcyc.Mathematics.SignalProcessing.Signals;
 namespace Audio_example.Io;
 
 /// <summary>
-/// NAudio WAV I/O ↔ Vorcyc <see cref="Signal"/> bridge.
+/// NAudio WAV I/O ↔ Vorcyc <see cref="SignalFp32"/> bridge.
 /// </summary>
 internal static class WavBridge
 {
-    public static Signal ReadAsSignal(string path, int? targetSampleRate = null)
+    public static SignalFp32 ReadAsSignal(string path, int? targetSampleRate = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         if (!File.Exists(path))
@@ -20,7 +20,7 @@ internal static class WavBridge
         int sourceRate = reader.WaveFormat.SampleRate;
         float[] samples = ReadAllSamples(reader);
 
-        var signal = Signal.FromCopy(samples, sourceRate);
+        var signal = SignalFp32.FromCopy(samples, sourceRate);
         int rate = targetSampleRate ?? sourceRate;
         if (rate != sourceRate)
         {
@@ -30,7 +30,7 @@ internal static class WavBridge
         return signal;
     }
 
-    public static void WritePcm16(string path, Signal signal)
+    public static void WritePcm16(string path, SignalFp32 signal)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentNullException.ThrowIfNull(signal);

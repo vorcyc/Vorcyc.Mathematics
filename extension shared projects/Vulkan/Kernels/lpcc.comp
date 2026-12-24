@@ -1,0 +1,39 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Coeff { float coeff[]; };
+layout(set = 0, binding = 1) buffer Error { float error[]; };
+layout(set = 0, binding = 2) buffer Out { float outputData[]; };
+layout(push_constant) uniform Push { uint order; uint featureCount; uint frames; } pc;
+void main() {
+    uint stride = gl_NumWorkGroups.x * 128u;
+    uint plen = pc.order + 1u;
+    for (uint frame = gl_GlobalInvocationID.x; frame < pc.frames; frame += stride) {
+        uint base = frame * plen;
+        uint obase = frame * pc.featureCount;
+        float gain = error[frame];
+        float head;
+        if (gain < 0.0)
+            head = uintBitsToFloat(0x7FC00000u);
+        else if (gain == 0.0)
+            head = uintBitsToFloat(0xFF800000u);
+        else
+            head = log(gain);
+        outputData[obase] = head;
+        uint limit = pc.featureCount < plen ? pc.featureCount : plen;
+        for (uint m = 1u; m < limit; m++) {
+            float acc = 0.0;
+            for (uint k = 1u; k < m; k++)
+                acc += float(k) * outputData[obase + k] * coeff[base + (m - k)];
+            float cv = -coeff[base + m];
+            outputData[obase + m] = cv - acc / float(m);
+        }
+        for (uint m = plen; m < pc.featureCount; m++) {
+            float acc = 0.0;
+            for (uint k = 1u; k < plen; k++) {
+                uint mk = m - k;
+                acc += float(mk) * outputData[obase + mk] * coeff[base + k];
+            }
+            outputData[obase + m] = -acc / float(m);
+        }
+    }
+}

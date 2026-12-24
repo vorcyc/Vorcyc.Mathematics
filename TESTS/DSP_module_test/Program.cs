@@ -31,8 +31,8 @@ internal class Program
             ? "FftKernelSpan: PASS"
             : $"FftKernelSpan: FAIL ({failure})");
         Console.WriteLine(Stft_test.RunNamed(out failure)
-            ? "Stft: PASS"
-            : $"Stft: FAIL ({failure})");
+            ? "StftFp32: PASS"
+            : $"StftFp32: FAIL ({failure})");
         FftKernel_bench.Run();
     }
 }

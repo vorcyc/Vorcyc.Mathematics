@@ -1,0 +1,22 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Re { float re[]; };
+layout(set = 0, binding = 1) buffer Im { float im[]; };
+layout(push_constant) uniform Push { uint n; } pc;
+void main() {
+    uint halfCount = pc.n >> 1u;
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.n; i += step) {
+        float rv = re[i];
+        float iv = im[i];
+        if (i > 0u && i < halfCount) {
+            rv *= 2.0;
+            iv *= 2.0;
+        } else if (i > halfCount) {
+            rv = 0.0;
+            iv = 0.0;
+        }
+        re[i] = rv;
+        im[i] = iv;
+    }
+}

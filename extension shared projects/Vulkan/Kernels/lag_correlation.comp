@@ -1,0 +1,16 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Src { float src[]; };
+layout(set = 0, binding = 1) buffer Corr { float corr[]; };
+layout(push_constant) uniform Push { uint n; uint order; } pc;
+void main() {
+    uint lags = pc.order + 1u;
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint lag = gl_GlobalInvocationID.x; lag < lags; lag += step) {
+        float sum = 0.0;
+        uint count = pc.n - lag;
+        for (uint j = 0u; j < count; j++)
+            sum += src[j] * src[j + lag];
+        corr[lag] = sum / float(pc.n);
+    }
+}

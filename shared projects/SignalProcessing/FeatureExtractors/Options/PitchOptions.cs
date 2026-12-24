@@ -4,7 +4,7 @@ using System.Runtime.Serialization;
 namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
 {
     /// <summary>
-    /// Defines properties for configuring <see cref="PitchExtractor"/>. 
+    /// Defines properties for configuring <see cref="PitchExtractorFp32"/>. 
     /// General contracts are:
     /// <list type="bullet">
     ///     <item>Sampling rate must be positive number</item>
@@ -26,11 +26,20 @@ namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
     [DataContract]
     public class PitchOptions : FeatureExtractorOptions
     {
+        /// <summary>
+        /// Gets or sets the lowest expected pitch in hertz. The default is 80.
+        /// </summary>
         [DataMember]
         public float LowFrequency { get; set; } = 80f;/*Hz*/
+        /// <summary>
+        /// Gets or sets the highest expected pitch in hertz. The default is 400.
+        /// </summary>
         [DataMember]
         public float HighFrequency { get; set; } = 400f;/*Hz*/
 
+        /// <summary>
+        /// Gets the base errors plus a message when LowFrequency is not lower than HighFrequency.
+        /// </summary>
         public override List<string> Errors
         {
             get

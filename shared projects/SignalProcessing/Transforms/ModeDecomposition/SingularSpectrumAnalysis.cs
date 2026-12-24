@@ -24,7 +24,7 @@ public static class SingularSpectrumAnalysis
         options ??= new SsaOptions();
         int N = signal.Length;
         if (N < MinLength)
-            throw new ArgumentException($"Signal length must be ≥ {MinLength}.", nameof(signal));
+            throw new ArgumentException($"SignalFp32 length must be ≥ {MinLength}.", nameof(signal));
 
         int L = options.WindowLength ?? (N / 2);
         L = Math.Clamp(L, 2, N / 2);

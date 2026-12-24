@@ -15,7 +15,7 @@ namespace SP_module_test;
 
 /// <summary>
 /// 0.11.1, found while re-checking Chebyshev II against SciPy:
-/// (1) <c>TransferFunction.NormalizeAt</c> evaluated the expanded polynomials, which cancel completely in single precision for low
+/// (1) <c>TransferFunctionFp32.NormalizeAt</c> evaluated the expanded polynomials, which cancel completely in single precision for low
 /// cutoff frequencies / higher orders (NaN coefficients; the generic classes silently skipped the normalization instead),
 /// (2) the <c>Change*</c> methods of the IIR / FIR / state-vector filters left <c>Tf</c> at the design the filter was created with,
 /// (3) order 0, the end points 0 and 0.5 of the frequency, NaN and an infinite attenuation were accepted and produced degenerate filters,
@@ -106,9 +106,9 @@ internal static class IirDesign_011_test
             // the single precision classes
             var tf32 = Try($"{name} (float): design", () => kind switch
             {
-                "lp" => new Cheby2.LowPassFilter((float)f1, n, (float)rs).Tf,
-                "hp" => new Cheby2.HighPassFilter((float)f1, n, (float)rs).Tf,
-                _ => new Cheby2.BandStopFilter((float)f1, (float)f2, n, (float)rs).Tf,
+                "lp" => new Cheby2.LowPassFilterFp32((float)f1, n, (float)rs).Tf,
+                "hp" => new Cheby2.HighPassFilterFp32((float)f1, n, (float)rs).Tf,
+                _ => new Cheby2.BandStopFilterFp32((float)f1, (float)f2, n, (float)rs).Tf,
             });
             if (tf32 is not null)
             {
@@ -131,9 +131,9 @@ internal static class IirDesign_011_test
 
             var tf64 = Try($"{name} (double): design", () => kind switch
             {
-                "lp" => new Cheby2.LowPassFilter64(f1, n, rs).Tf,
-                "hp" => new Cheby2.HighPassFilter64(f1, n, rs).Tf,
-                _ => new Cheby2.BandStopFilter64(f1, f2, n, rs).Tf,
+                "lp" => new Cheby2.LowPassFilterFp64(f1, n, rs).Tf,
+                "hp" => new Cheby2.HighPassFilterFp64(f1, n, rs).Tf,
+                _ => new Cheby2.BandStopFilterFp64(f1, f2, n, rs).Tf,
             });
             if (tf64 is not null)
                 Expect($"{name} (double): gain equals SciPy's", Db(tf64.Numerator[0], k) <= doubleDb, $"{tf64.Numerator[0]:E12} vs {k:E12}");
@@ -148,7 +148,7 @@ internal static class IirDesign_011_test
         foreach (var n in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 10 })
         foreach (var rs in new[] { 20f, 60f, 100f })
         {
-            void Check(string design, Func<TransferFunction> make)
+            void Check(string design, Func<TransferFunctionFp32> make)
             {
                 try
                 {
@@ -175,16 +175,16 @@ internal static class IirDesign_011_test
                 }
             }
 
-            Check("LP", () => new Cheby2.LowPassFilter(f, n, rs).Tf);
-            Check("HP", () => new Cheby2.HighPassFilter(f, n, rs).Tf);
+            Check("LP", () => new Cheby2.LowPassFilterFp32(f, n, rs).Tf);
+            Check("HP", () => new Cheby2.HighPassFilterFp32(f, n, rs).Tf);
             CheckGeneric("LP", () => new Cheby2.LowPassFilter<float>(f, n, rs).Tf);
             CheckGeneric("HP", () => new Cheby2.HighPassFilter<float>(f, n, rs).Tf);
 
             var hi = Math.Min(f * 5, 0.499f);
             if (hi > f)
             {
-                Check("BP", () => new Cheby2.BandPassFilter(f, hi, n, rs).Tf);
-                Check("BS", () => new Cheby2.BandStopFilter(f, hi, n, rs).Tf);
+                Check("BP", () => new Cheby2.BandPassFilterFp32(f, hi, n, rs).Tf);
+                Check("BS", () => new Cheby2.BandStopFilterFp32(f, hi, n, rs).Tf);
                 CheckGeneric("BP", () => new Cheby2.BandPassFilter<float>(f, hi, n, rs).Tf);
                 CheckGeneric("BS", () => new Cheby2.BandStopFilter<float>(f, hi, n, rs).Tf);
             }
@@ -230,14 +230,14 @@ internal static class IirDesign_011_test
             ComplexFp32.FromPolarCoordinates(0.99f, 0.0045f), ComplexFp32.FromPolarCoordinates(0.99f, -0.0045f),
         ];
 
-        var tf = new TransferFunction(zeros, poles);
+        var tf = new TransferFunctionFp32(zeros, poles);
         tf.NormalizeAt(0f);
         Expect("NormalizeAt (zpk, float): finite coefficients", tf.Numerator.All(float.IsFinite));
         var magnitude = MagnitudeFromRoots(tf.Numerator[0], zeros.Select(z => new SysComplex(z.Real, z.Imaginary)), poles.Select(p => new SysComplex(p.Real, p.Imaginary)), 0);
         Expect("NormalizeAt (zpk, float): unit gain at the frequency", Math.Abs(magnitude - 1) < 1e-5, $"|H| = {magnitude:E6}");
 
         // a gain given to the constructor is replaced by the normalization
-        var withGain = new TransferFunction(zeros, poles, 123f);
+        var withGain = new TransferFunctionFp32(zeros, poles, 123f);
         withGain.NormalizeAt(0.7f);
         var atFrequency = MagnitudeFromRoots(withGain.Numerator[0], zeros.Select(z => new SysComplex(z.Real, z.Imaginary)), poles.Select(p => new SysComplex(p.Real, p.Imaginary)), 0.7);
         Expect("NormalizeAt (zpk, float) replaces the constructor gain", Math.Abs(atFrequency - 1) < 1e-5, $"|H| = {atFrequency:E6}");
@@ -284,7 +284,7 @@ internal static class IirDesign_011_test
         static double CentreSingle(float low, float high) => 2f * MathF.Atan(MathF.Sqrt(MathF.Tan(MathF.PI * low) * MathF.Tan(MathF.PI * high)));
         static double CentreDouble(double low, double high) => 2 * Math.Atan(Math.Sqrt(Math.Tan(Math.PI * low) * Math.Tan(Math.PI * high)));
 
-        void Single(string name, TransferFunction tf, TransferFunction<float> generic, double omega)
+        void Single(string name, TransferFunctionFp32 tf, TransferFunction<float> generic, double omega)
         {
             var m = MagnitudeFromCoefficients(tf.Numerator.Select(v => (double)v), tf.Denominator.Select(v => (double)v), omega);
             Expect($"{name} (float): unit gain of the coefficients", Math.Abs(m - 1) < 1e-5, $"|H| = {m:E6}");
@@ -298,16 +298,16 @@ internal static class IirDesign_011_test
             Expect($"{name} (double): unit gain of the coefficients", Math.Abs(m - 1) < 1e-10, $"|H| = {m:E6}");
         }
 
-        Single("low-pass 0.1, order 4, 60 dB", new Cheby2.LowPassFilter(0.1f, 4, 60f).Tf, new Cheby2.LowPassFilter<float>(0.1f, 4, 60f).Tf, 0);
-        Single("high-pass 0.3, order 4, 60 dB", new Cheby2.HighPassFilter(0.3f, 4, 60f).Tf, new Cheby2.HighPassFilter<float>(0.3f, 4, 60f).Tf, MathF.PI);
-        Single("band-pass 0.2..0.3, order 1, 100 dB", new Cheby2.BandPassFilter(0.2f, 0.3f, 1, 100f).Tf, new Cheby2.BandPassFilter<float>(0.2f, 0.3f, 1, 100f).Tf, CentreSingle(0.2f, 0.3f));
-        Single("band-pass 0.1..0.3, order 2, 60 dB", new Cheby2.BandPassFilter(0.1f, 0.3f, 2, 60f).Tf, new Cheby2.BandPassFilter<float>(0.1f, 0.3f, 2, 60f).Tf, CentreSingle(0.1f, 0.3f));
-        Single("band-stop 0.1..0.2, order 2, 40 dB", new Cheby2.BandStopFilter(0.1f, 0.2f, 2, 40f).Tf, new Cheby2.BandStopFilter<float>(0.1f, 0.2f, 2, 40f).Tf, 0);
+        Single("low-pass 0.1, order 4, 60 dB", new Cheby2.LowPassFilterFp32(0.1f, 4, 60f).Tf, new Cheby2.LowPassFilter<float>(0.1f, 4, 60f).Tf, 0);
+        Single("high-pass 0.3, order 4, 60 dB", new Cheby2.HighPassFilterFp32(0.3f, 4, 60f).Tf, new Cheby2.HighPassFilter<float>(0.3f, 4, 60f).Tf, MathF.PI);
+        Single("band-pass 0.2..0.3, order 1, 100 dB", new Cheby2.BandPassFilterFp32(0.2f, 0.3f, 1, 100f).Tf, new Cheby2.BandPassFilter<float>(0.2f, 0.3f, 1, 100f).Tf, CentreSingle(0.2f, 0.3f));
+        Single("band-pass 0.1..0.3, order 2, 60 dB", new Cheby2.BandPassFilterFp32(0.1f, 0.3f, 2, 60f).Tf, new Cheby2.BandPassFilter<float>(0.1f, 0.3f, 2, 60f).Tf, CentreSingle(0.1f, 0.3f));
+        Single("band-stop 0.1..0.2, order 2, 40 dB", new Cheby2.BandStopFilterFp32(0.1f, 0.2f, 2, 40f).Tf, new Cheby2.BandStopFilter<float>(0.1f, 0.2f, 2, 40f).Tf, 0);
 
-        Double("low-pass 0.1, order 4, 60 dB", new Cheby2.LowPassFilter64(0.1, 4, 60).Tf, 0);
-        Double("high-pass 0.3, order 4, 60 dB", new Cheby2.HighPassFilter64(0.3, 4, 60).Tf, Math.PI);
-        Double("band-pass 0.2..0.3, order 1, 100 dB", new Cheby2.BandPassFilter64(0.2, 0.3, 1, 100).Tf, CentreDouble(0.2, 0.3));
-        Double("band-stop 0.1..0.2, order 2, 40 dB", new Cheby2.BandStopFilter64(0.1, 0.2, 2, 40).Tf, 0);
+        Double("low-pass 0.1, order 4, 60 dB", new Cheby2.LowPassFilterFp64(0.1, 4, 60).Tf, 0);
+        Double("high-pass 0.3, order 4, 60 dB", new Cheby2.HighPassFilterFp64(0.3, 4, 60).Tf, Math.PI);
+        Double("band-pass 0.2..0.3, order 1, 100 dB", new Cheby2.BandPassFilterFp64(0.2, 0.3, 1, 100).Tf, CentreDouble(0.2, 0.3));
+        Double("band-stop 0.1..0.2, order 2, 40 dB", new Cheby2.BandStopFilterFp64(0.1, 0.2, 2, 40).Tf, 0);
     }
 
     static void NormalizeAtFromCoefficients()
@@ -315,7 +315,7 @@ internal static class IirDesign_011_test
         double[] b = [0.2, 0.3, 0.1];
         double[] a = [1, -0.5, 0.2];
 
-        var tf = new TransferFunction(b.Select(v => (float)v).ToArray(), a.Select(v => (float)v).ToArray());
+        var tf = new TransferFunctionFp32(b.Select(v => (float)v).ToArray(), a.Select(v => (float)v).ToArray());
         tf.NormalizeAt(1.0f);
         var m = MagnitudeFromCoefficients(tf.Numerator.Select(v => (double)v), tf.Denominator.Select(v => (double)v), 1.0);
         Expect("NormalizeAt (coefficients, float): unit gain", Math.Abs(m - 1) < 1e-6, $"|H| = {m:E6}");
@@ -334,9 +334,9 @@ internal static class IirDesign_011_test
     static void NormalizeAtDegenerate()
     {
         // a response that is zero (or not defined) at the frequency cannot be normalized: it must not end in NaN or be skipped silently
-        ExpectThrows<InvalidOperationException>("NormalizeAt at a zero of the response (float)", () => new TransferFunction([1f, -1f], [1f]).NormalizeAt(0f));
-        ExpectThrows<InvalidOperationException>("NormalizeAt of an all-zero numerator (float)", () => new TransferFunction([0f, 0f], [1f]).NormalizeAt(0.3f));
-        ExpectThrows<InvalidOperationException>("NormalizeAt at a pole on the unit circle (float)", () => new TransferFunction([1f], [1f, -1f]).NormalizeAt(0f));
+        ExpectThrows<InvalidOperationException>("NormalizeAt at a zero of the response (float)", () => new TransferFunctionFp32([1f, -1f], [1f]).NormalizeAt(0f));
+        ExpectThrows<InvalidOperationException>("NormalizeAt of an all-zero numerator (float)", () => new TransferFunctionFp32([0f, 0f], [1f]).NormalizeAt(0.3f));
+        ExpectThrows<InvalidOperationException>("NormalizeAt at a pole on the unit circle (float)", () => new TransferFunctionFp32([1f], [1f, -1f]).NormalizeAt(0f));
         ExpectThrows<InvalidOperationException>("NormalizeAt at a zero of the response (<double>)", () => new TransferFunction<double>([1.0, -1.0], [1.0]).NormalizeAt(0.0));
         ExpectThrows<InvalidOperationException>("NormalizeAt of an all-zero numerator (<double>)", () => new TransferFunction<double>([0.0, 0.0], [1.0]).NormalizeAt(0.3));
         ExpectThrows<InvalidOperationException>("NormalizeAt at a zero of the response (<float>)", () => new TransferFunction<float>([1f, -1f], [1f]).NormalizeAt(0f));
@@ -348,78 +348,78 @@ internal static class IirDesign_011_test
     {
         float[] bA = [0.2f, 0.3f, 0.1f], aA = [1f, -0.5f, 0.2f];
         float[] bB = [0.4f, 0.1f, 0.05f], aB = [1f, -0.3f, 0.1f];
-        TransferFunction MakeA() => new(bA.ToArray(), aA.ToArray());
-        TransferFunction MakeB() => new(bB.ToArray(), aB.ToArray());
+        TransferFunctionFp32 MakeA() => new(bA.ToArray(), aA.ToArray());
+        TransferFunctionFp32 MakeB() => new(bB.ToArray(), aB.ToArray());
 
-        void ExpectTf(string name, TransferFunction tf, float[] b, float[] a)
+        void ExpectTf(string name, TransferFunctionFp32 tf, float[] b, float[] a)
             => Expect(name, tf.Numerator.SequenceEqual(b) && tf.Denominator.SequenceEqual(a), $"b = [{string.Join(", ", tf.Numerator)}] a = [{string.Join(", ", tf.Denominator)}]");
 
         // IIR filter
         {
-            var f = new IirFilter(MakeA());
+            var f = new IirFilterFp32(MakeA());
             f.Change(MakeB());
-            ExpectTf("IirFilter.Change updates Tf", f.Tf, bB, aB);
+            ExpectTf("IirFilterFp32.Change updates Tf", f.Tf, bB, aB);
 
-            f = new IirFilter(MakeA());
+            f = new IirFilterFp32(MakeA());
             f.ChangeNumeratorCoeffs(bB);
-            ExpectTf("IirFilter.ChangeNumeratorCoeffs updates Tf", f.Tf, bB, aA);
+            ExpectTf("IirFilterFp32.ChangeNumeratorCoeffs updates Tf", f.Tf, bB, aA);
             f.ChangeDenominatorCoeffs(aB);
-            ExpectTf("IirFilter.ChangeDenominatorCoeffs updates Tf", f.Tf, bB, aB);
+            ExpectTf("IirFilterFp32.ChangeDenominatorCoeffs updates Tf", f.Tf, bB, aB);
 
-            f = new IirFilter(MakeA());
-            f.Change(new TransferFunction([1f, 2f, 3f, 4f], [1f, 0.1f]));
-            ExpectTf("IirFilter.Change with other lengths leaves Tf alone", f.Tf, bA, aA);
+            f = new IirFilterFp32(MakeA());
+            f.Change(new TransferFunctionFp32([1f, 2f, 3f, 4f], [1f, 0.1f]));
+            ExpectTf("IirFilterFp32.Change with other lengths leaves Tf alone", f.Tf, bA, aA);
         }
 
         // state-vector filter
         {
-            var f = new ZiFilter(MakeA());
+            var f = new ZiFilterFp32(MakeA());
             f.Change(MakeB());
-            ExpectTf("ZiFilter.Change updates Tf", f.Tf, bB, aB);
+            ExpectTf("ZiFilterFp32.Change updates Tf", f.Tf, bB, aB);
 
-            f = new ZiFilter(MakeA());
+            f = new ZiFilterFp32(MakeA());
             f.ChangeNumeratorCoeffs(bB);
-            ExpectTf("ZiFilter.ChangeNumeratorCoeffs updates Tf", f.Tf, bB, aA);
+            ExpectTf("ZiFilterFp32.ChangeNumeratorCoeffs updates Tf", f.Tf, bB, aA);
             f.ChangeDenominatorCoeffs(aB);
-            ExpectTf("ZiFilter.ChangeDenominatorCoeffs updates Tf", f.Tf, bB, aB);
+            ExpectTf("ZiFilterFp32.ChangeDenominatorCoeffs updates Tf", f.Tf, bB, aB);
 
-            f = new ZiFilter(MakeA());
-            f.Change(new TransferFunction([1f, 2f, 3f, 4f], [1f, 0.1f]));
-            ExpectTf("ZiFilter.Change with longer coefficients leaves Tf alone", f.Tf, bA, aA);
-            Expect("ZiFilter.Change with longer coefficients leaves the coefficients alone", SameOutput(f, new ZiFilter(MakeA())));
+            f = new ZiFilterFp32(MakeA());
+            f.Change(new TransferFunctionFp32([1f, 2f, 3f, 4f], [1f, 0.1f]));
+            ExpectTf("ZiFilterFp32.Change with longer coefficients leaves Tf alone", f.Tf, bA, aA);
+            Expect("ZiFilterFp32.Change with longer coefficients leaves the coefficients alone", SameOutput(f, new ZiFilterFp32(MakeA())));
 
             // numerator and denominator of different lengths: the constructor pads the shorter one with zeros, so does Change
             float[] bShort = [1f, 2f, 3f], aLong = [1f, 0.5f, 0.2f, 0.1f, 0.05f];
             float[] bShort2 = [4f, 5f, 6f], aLong2 = [1f, 0.4f, 0.3f, 0.2f, 0.1f];
-            var padded = new ZiFilter(new TransferFunction(bShort.ToArray(), aLong.ToArray()));
-            padded.Change(new TransferFunction(bShort2.ToArray(), aLong2.ToArray()));
-            ExpectTf("ZiFilter.Change with a shorter numerator updates Tf", padded.Tf, bShort2, aLong2);
-            Expect("ZiFilter.Change with a shorter numerator filters like a new filter", SameOutput(padded, new ZiFilter(new TransferFunction(bShort2.ToArray(), aLong2.ToArray()))));
+            var padded = new ZiFilterFp32(new TransferFunctionFp32(bShort.ToArray(), aLong.ToArray()));
+            padded.Change(new TransferFunctionFp32(bShort2.ToArray(), aLong2.ToArray()));
+            ExpectTf("ZiFilterFp32.Change with a shorter numerator updates Tf", padded.Tf, bShort2, aLong2);
+            Expect("ZiFilterFp32.Change with a shorter numerator filters like a new filter", SameOutput(padded, new ZiFilterFp32(new TransferFunctionFp32(bShort2.ToArray(), aLong2.ToArray()))));
 
             // the shorter numerator replaces a full-length one: no coefficient of the old numerator may survive
-            var full = new ZiFilter(new TransferFunction([1f, 2f, 3f, 4f, 5f], aLong.ToArray()));
-            full.Change(new TransferFunction(bShort2.ToArray(), aLong2.ToArray()));
-            Expect("ZiFilter.Change with a shorter numerator clears the old coefficients", SameOutput(full, new ZiFilter(new TransferFunction(bShort2.ToArray(), aLong2.ToArray()))));
+            var full = new ZiFilterFp32(new TransferFunctionFp32([1f, 2f, 3f, 4f, 5f], aLong.ToArray()));
+            full.Change(new TransferFunctionFp32(bShort2.ToArray(), aLong2.ToArray()));
+            Expect("ZiFilterFp32.Change with a shorter numerator clears the old coefficients", SameOutput(full, new ZiFilterFp32(new TransferFunctionFp32(bShort2.ToArray(), aLong2.ToArray()))));
 
             // a filter that was built from a shorter denominator keeps its state size, so a denominator of that length is accepted
-            var fir = new ZiFilter(new TransferFunction([1f, 2f, 3f, 4f], [1f]));
-            fir.Change(new TransferFunction([5f, 6f, 7f, 8f], [1f]));
-            ExpectTf("ZiFilter.Change of a FIR-like transfer function updates Tf", fir.Tf, [5f, 6f, 7f, 8f], [1f]);
-            Expect("ZiFilter.Change of a FIR-like transfer function filters like a new filter", SameOutput(fir, new ZiFilter(new TransferFunction([5f, 6f, 7f, 8f], [1f]))));
+            var fir = new ZiFilterFp32(new TransferFunctionFp32([1f, 2f, 3f, 4f], [1f]));
+            fir.Change(new TransferFunctionFp32([5f, 6f, 7f, 8f], [1f]));
+            ExpectTf("ZiFilterFp32.Change of a FIR-like transfer function updates Tf", fir.Tf, [5f, 6f, 7f, 8f], [1f]);
+            Expect("ZiFilterFp32.Change of a FIR-like transfer function filters like a new filter", SameOutput(fir, new ZiFilterFp32(new TransferFunctionFp32([5f, 6f, 7f, 8f], [1f]))));
         }
 
         // FIR filter
         {
-            var f = new FirFilter(new TransferFunction([1f, 2f, 3f]));
+            var f = new FirFilterFp32(new TransferFunctionFp32([1f, 2f, 3f]));
             f.ChangeKernel([4f, 5f, 6f]);
-            ExpectTf("FirFilter.ChangeKernel updates Tf", f.Tf, [4f, 5f, 6f], [1f]);
+            ExpectTf("FirFilterFp32.ChangeKernel updates Tf", f.Tf, [4f, 5f, 6f], [1f]);
         }
 
         // the Chebyshev II filters: Change() then Tf is the design of the new frequency
         {
-            var changed = new Cheby2.LowPassFilter(0.1f, 4, 40f);
+            var changed = new Cheby2.LowPassFilterFp32(0.1f, 4, 40f);
             changed.Change(0.2f, 50f);
-            var fresh = new Cheby2.LowPassFilter(0.2f, 4, 50f);
+            var fresh = new Cheby2.LowPassFilterFp32(0.2f, 4, 50f);
             ExpectTf("Chebyshev II low-pass: Change updates Tf", changed.Tf, fresh.Tf.Numerator, fresh.Tf.Denominator);
         }
     }
@@ -493,52 +493,52 @@ internal static class IirDesign_011_test
     static void ArgumentValidation()
     {
         // order
-        ExpectThrows<ArgumentException>("Chebyshev II low-pass order 0", () => new Cheby2.LowPassFilter(0.1f, 0));
-        ExpectThrows<ArgumentException>("Chebyshev II high-pass order -1", () => new Cheby2.HighPassFilter(0.1f, -1));
-        ExpectThrows<ArgumentException>("Chebyshev II band-pass order 0", () => new Cheby2.BandPassFilter(0.1f, 0.2f, 0));
-        ExpectThrows<ArgumentException>("Chebyshev II band-stop order 0", () => new Cheby2.BandStopFilter(0.1f, 0.2f, 0));
-        ExpectThrows<ArgumentException>("Chebyshev II <double> low-pass order 0", () => new Cheby2.LowPassFilter64(0.1, 0));
-        ExpectThrows<ArgumentException>("Chebyshev II <double> band-stop order -3", () => new Cheby2.BandStopFilter64(0.1, 0.2, -3));
+        ExpectThrows<ArgumentException>("Chebyshev II low-pass order 0", () => new Cheby2.LowPassFilterFp32(0.1f, 0));
+        ExpectThrows<ArgumentException>("Chebyshev II high-pass order -1", () => new Cheby2.HighPassFilterFp32(0.1f, -1));
+        ExpectThrows<ArgumentException>("Chebyshev II band-pass order 0", () => new Cheby2.BandPassFilterFp32(0.1f, 0.2f, 0));
+        ExpectThrows<ArgumentException>("Chebyshev II band-stop order 0", () => new Cheby2.BandStopFilterFp32(0.1f, 0.2f, 0));
+        ExpectThrows<ArgumentException>("Chebyshev II <double> low-pass order 0", () => new Cheby2.LowPassFilterFp64(0.1, 0));
+        ExpectThrows<ArgumentException>("Chebyshev II <double> band-stop order -3", () => new Cheby2.BandStopFilterFp64(0.1, 0.2, -3));
         ExpectThrows<ArgumentException>("Chebyshev II prototype poles order 0", () => Cheby2.PrototypeChebyshevII.Poles(0));
         ExpectThrows<ArgumentException>("Chebyshev II prototype zeros order 0", () => Cheby2.PrototypeChebyshevII.Zeros(0));
 
         // the end points 0 and 0.5, NaN and infinity are no frequencies of a design
         foreach (var f in new[] { 0f, 0.5f, float.NaN, float.PositiveInfinity, float.NegativeInfinity, -0.1f, 0.6f })
         {
-            ExpectThrows<ArgumentException>($"Chebyshev II low-pass f={f}", () => new Cheby2.LowPassFilter(f, 4));
-            ExpectThrows<ArgumentException>($"Chebyshev II high-pass f={f}", () => new Cheby2.HighPassFilter(f, 4));
+            ExpectThrows<ArgumentException>($"Chebyshev II low-pass f={f}", () => new Cheby2.LowPassFilterFp32(f, 4));
+            ExpectThrows<ArgumentException>($"Chebyshev II high-pass f={f}", () => new Cheby2.HighPassFilterFp32(f, 4));
             ExpectThrows<ArgumentException>($"Chebyshev II <float> low-pass f={f}", () => new Cheby2.LowPassFilter<float>(f, 4));
             ExpectThrows<ArgumentException>($"Chebyshev II <float> high-pass f={f}", () => new Cheby2.HighPassFilter<float>(f, 4));
-            ExpectThrows<ArgumentException>($"Butterworth low-pass f={f}", () => new Bw.LowPassFilter(f, 4));
-            ExpectThrows<ArgumentException>($"Chebyshev I high-pass f={f}", () => new Cheby1.HighPassFilter(f, 4));
+            ExpectThrows<ArgumentException>($"Butterworth low-pass f={f}", () => new Bw.LowPassFilterFp32(f, 4));
+            ExpectThrows<ArgumentException>($"Chebyshev I high-pass f={f}", () => new Cheby1.HighPassFilterFp32(f, 4));
         }
         foreach (var (low, high) in new[] { (0f, 0.2f), (0.2f, 0.5f), (0f, 0.5f), (float.NaN, 0.2f), (0.1f, float.NaN), (0.2f, 0.1f), (0.2f, 0.2f) })
         {
-            ExpectThrows<ArgumentException>($"Chebyshev II band-pass ({low}, {high})", () => new Cheby2.BandPassFilter(low, high, 2));
-            ExpectThrows<ArgumentException>($"Chebyshev II band-stop ({low}, {high})", () => new Cheby2.BandStopFilter(low, high, 2));
+            ExpectThrows<ArgumentException>($"Chebyshev II band-pass ({low}, {high})", () => new Cheby2.BandPassFilterFp32(low, high, 2));
+            ExpectThrows<ArgumentException>($"Chebyshev II band-stop ({low}, {high})", () => new Cheby2.BandStopFilterFp32(low, high, 2));
             ExpectThrows<ArgumentException>($"Chebyshev II <float> band-pass ({low}, {high})", () => new Cheby2.BandPassFilter<float>(low, high, 2));
             ExpectThrows<ArgumentException>($"Chebyshev II <float> band-stop ({low}, {high})", () => new Cheby2.BandStopFilter<float>(low, high, 2));
-            ExpectThrows<ArgumentException>($"Butterworth band-stop ({low}, {high})", () => new Bw.BandStopFilter(low, high, 2));
+            ExpectThrows<ArgumentException>($"Butterworth band-stop ({low}, {high})", () => new Bw.BandStopFilterFp32(low, high, 2));
         }
-        ExpectThrows<ArgumentException>("Chebyshev II <double> low-pass f=0", () => new Cheby2.LowPassFilter64(0, 4));
-        ExpectThrows<ArgumentException>("Chebyshev II <double> low-pass f=0.5", () => new Cheby2.LowPassFilter64(0.5, 4));
-        ExpectThrows<ArgumentException>("Chebyshev II <double> band-pass (0, 0.2)", () => new Cheby2.BandPassFilter64(0, 0.2, 2));
+        ExpectThrows<ArgumentException>("Chebyshev II <double> low-pass f=0", () => new Cheby2.LowPassFilterFp64(0, 4));
+        ExpectThrows<ArgumentException>("Chebyshev II <double> low-pass f=0.5", () => new Cheby2.LowPassFilterFp64(0.5, 4));
+        ExpectThrows<ArgumentException>("Chebyshev II <double> band-pass (0, 0.2)", () => new Cheby2.BandPassFilterFp64(0, 0.2, 2));
 
         // attenuation
         foreach (var rs in new[] { 0f, -5f, float.NaN, float.PositiveInfinity, 1e30f })
         {
-            ExpectThrows<ArgumentException>($"Chebyshev II Rs={rs}", () => new Cheby2.LowPassFilter(0.1f, 4, rs));
+            ExpectThrows<ArgumentException>($"Chebyshev II Rs={rs}", () => new Cheby2.LowPassFilterFp32(0.1f, 4, rs));
             ExpectThrows<ArgumentException>($"Chebyshev II <float> Rs={rs}", () => new Cheby2.LowPassFilter<float>(0.1f, 4, rs));
         }
-        ExpectThrows<ArgumentException>("Chebyshev II <double> Rs=+Inf", () => new Cheby2.LowPassFilter64(0.1, 4, double.PositiveInfinity));
+        ExpectThrows<ArgumentException>("Chebyshev II <double> Rs=+Inf", () => new Cheby2.LowPassFilterFp64(0.1, 4, double.PositiveInfinity));
 
         // what is valid stays valid, down to the practical limits
-        ExpectNoThrow("Chebyshev II low-pass f=0.001", () => new Cheby2.LowPassFilter(0.001f, 2));
-        ExpectNoThrow("Chebyshev II high-pass f=0.499", () => new Cheby2.HighPassFilter(0.499f, 2));
-        ExpectNoThrow("Chebyshev II band-pass (0.001, 0.499)", () => new Cheby2.BandPassFilter(0.001f, 0.499f, 1));
-        ExpectNoThrow("Chebyshev II band-stop (0.001, 0.499)", () => new Cheby2.BandStopFilter(0.001f, 0.499f, 1));
-        ExpectNoThrow("Chebyshev II order 1", () => new Cheby2.LowPassFilter(0.2f, 1));
-        ExpectNoThrow("Chebyshev II Rs=120", () => new Cheby2.LowPassFilter64(0.2, 3, 120));
+        ExpectNoThrow("Chebyshev II low-pass f=0.001", () => new Cheby2.LowPassFilterFp32(0.001f, 2));
+        ExpectNoThrow("Chebyshev II high-pass f=0.499", () => new Cheby2.HighPassFilterFp32(0.499f, 2));
+        ExpectNoThrow("Chebyshev II band-pass (0.001, 0.499)", () => new Cheby2.BandPassFilterFp32(0.001f, 0.499f, 1));
+        ExpectNoThrow("Chebyshev II band-stop (0.001, 0.499)", () => new Cheby2.BandStopFilterFp32(0.001f, 0.499f, 1));
+        ExpectNoThrow("Chebyshev II order 1", () => new Cheby2.LowPassFilterFp32(0.2f, 1));
+        ExpectNoThrow("Chebyshev II Rs=120", () => new Cheby2.LowPassFilterFp64(0.2, 3, 120));
     }
 
     // ---------------------------------------------------------------- band-pass transformation
@@ -580,10 +580,10 @@ internal static class IirDesign_011_test
             Expect($"{name}: roots equal SciPy's", worst < 3e-7, $"the worst root is {worst:E2} away");
         }
 
-        Compare("Butterworth band-pass 0.001..0.49, order 3, poles", new Bw.BandPassFilter(0.001f, 0.49f, 3).Tf.Poles, butterworth3);
-        Compare("Butterworth band-pass 0.001..0.49, order 4, poles", new Bw.BandPassFilter(0.001f, 0.49f, 4).Tf.Poles, butterworth4);
+        Compare("Butterworth band-pass 0.001..0.49, order 3, poles", new Bw.BandPassFilterFp32(0.001f, 0.49f, 3).Tf.Poles, butterworth3);
+        Compare("Butterworth band-pass 0.001..0.49, order 4, poles", new Bw.BandPassFilterFp32(0.001f, 0.49f, 4).Tf.Poles, butterworth4);
 
-        var chebyshev2 = new Cheby2.BandPassFilter(0.001f, 0.49f, 4, 40f).Tf;
+        var chebyshev2 = new Cheby2.BandPassFilterFp32(0.001f, 0.49f, 4, 40f).Tf;
         Compare("Chebyshev II band-pass 0.001..0.49, order 4, 40 dB, poles", chebyshev2.Poles, chebyshev2Poles);
         Compare("Chebyshev II band-pass 0.001..0.49, order 4, 40 dB, zeros", chebyshev2.Zeros, chebyshev2Zeros);
     }
@@ -659,39 +659,39 @@ internal static class IirDesign_011_test
             Rejects("Bessel <double> prototype poles", () => Bes.PrototypeBessel.Poles<double>(order));
 
             // the filters
-            Rejects("Butterworth low-pass", () => new Bw.LowPassFilter(0.1f, order));
-            Rejects("Butterworth high-pass", () => new Bw.HighPassFilter(0.1f, order));
-            Rejects("Butterworth band-pass", () => new Bw.BandPassFilter(0.1f, 0.2f, order));
-            Rejects("Butterworth band-stop", () => new Bw.BandStopFilter(0.1f, 0.2f, order));
+            Rejects("Butterworth low-pass", () => new Bw.LowPassFilterFp32(0.1f, order));
+            Rejects("Butterworth high-pass", () => new Bw.HighPassFilterFp32(0.1f, order));
+            Rejects("Butterworth band-pass", () => new Bw.BandPassFilterFp32(0.1f, 0.2f, order));
+            Rejects("Butterworth band-stop", () => new Bw.BandStopFilterFp32(0.1f, 0.2f, order));
             Rejects("Butterworth <float> low-pass", () => new Bw.LowPassFilter<float>(0.1f, order));
-            Rejects("Butterworth <double> band-pass", () => new Bw.BandPassFilter64(0.1, 0.2, order));
-            Rejects("Chebyshev I low-pass", () => new Cheby1.LowPassFilter(0.1f, order));
-            Rejects("Chebyshev I high-pass", () => new Cheby1.HighPassFilter(0.1f, order));
-            Rejects("Chebyshev I band-pass", () => new Cheby1.BandPassFilter(0.1f, 0.2f, order));
-            Rejects("Chebyshev I band-stop", () => new Cheby1.BandStopFilter(0.1f, 0.2f, order));
+            Rejects("Butterworth <double> band-pass", () => new Bw.BandPassFilterFp64(0.1, 0.2, order));
+            Rejects("Chebyshev I low-pass", () => new Cheby1.LowPassFilterFp32(0.1f, order));
+            Rejects("Chebyshev I high-pass", () => new Cheby1.HighPassFilterFp32(0.1f, order));
+            Rejects("Chebyshev I band-pass", () => new Cheby1.BandPassFilterFp32(0.1f, 0.2f, order));
+            Rejects("Chebyshev I band-stop", () => new Cheby1.BandStopFilterFp32(0.1f, 0.2f, order));
             Rejects("Chebyshev I <float> high-pass", () => new Cheby1.HighPassFilter<float>(0.1f, order));
-            Rejects("Chebyshev I <double> band-stop", () => new Cheby1.BandStopFilter64(0.1, 0.2, order));
-            Rejects("Elliptic low-pass", () => new Ell.LowPassFilter(0.1f, order));
-            Rejects("Elliptic high-pass", () => new Ell.HighPassFilter(0.1f, order));
-            Rejects("Elliptic band-pass", () => new Ell.BandPassFilter(0.1f, 0.2f, order));
-            Rejects("Elliptic band-stop", () => new Ell.BandStopFilter(0.1f, 0.2f, order));
+            Rejects("Chebyshev I <double> band-stop", () => new Cheby1.BandStopFilterFp64(0.1, 0.2, order));
+            Rejects("Elliptic low-pass", () => new Ell.LowPassFilterFp32(0.1f, order));
+            Rejects("Elliptic high-pass", () => new Ell.HighPassFilterFp32(0.1f, order));
+            Rejects("Elliptic band-pass", () => new Ell.BandPassFilterFp32(0.1f, 0.2f, order));
+            Rejects("Elliptic band-stop", () => new Ell.BandStopFilterFp32(0.1f, 0.2f, order));
             Rejects("Elliptic <float> low-pass", () => new Ell.LowPassFilter<float>(0.1f, order));
-            Rejects("Elliptic <double> band-pass", () => new Ell.BandPassFilter64(0.1, 0.2, order));
-            Rejects("Bessel low-pass", () => new Bes.LowPassFilter(0.1f, order));
-            Rejects("Bessel high-pass", () => new Bes.HighPassFilter(0.1f, order));
-            Rejects("Bessel band-pass", () => new Bes.BandPassFilter(0.1f, 0.2f, order));
-            Rejects("Bessel band-stop", () => new Bes.BandStopFilter(0.1f, 0.2f, order));
+            Rejects("Elliptic <double> band-pass", () => new Ell.BandPassFilterFp64(0.1, 0.2, order));
+            Rejects("Bessel low-pass", () => new Bes.LowPassFilterFp32(0.1f, order));
+            Rejects("Bessel high-pass", () => new Bes.HighPassFilterFp32(0.1f, order));
+            Rejects("Bessel band-pass", () => new Bes.BandPassFilterFp32(0.1f, 0.2f, order));
+            Rejects("Bessel band-stop", () => new Bes.BandStopFilterFp32(0.1f, 0.2f, order));
             Rejects("Bessel <float> high-pass", () => new Bes.HighPassFilter<float>(0.1f, order));
-            Rejects("Bessel <double> band-stop", () => new Bes.BandStopFilter64(0.1, 0.2, order));
+            Rejects("Bessel <double> band-stop", () => new Bes.BandStopFilterFp64(0.1, 0.2, order));
         }
 
         // order 1 is the smallest design
-        ExpectNoThrow("Butterworth order 1", () => new Bw.LowPassFilter(0.2f, 1));
-        ExpectNoThrow("Chebyshev I order 1", () => new Cheby1.HighPassFilter(0.2f, 1));
-        ExpectNoThrow("Elliptic order 1", () => new Ell.LowPassFilter(0.2f, 1));
-        ExpectNoThrow("Bessel order 1", () => new Bes.BandPassFilter(0.1f, 0.2f, 1));
-        ExpectNoThrow("Butterworth <double> order 1", () => new Bw.LowPassFilter64(0.2, 1));
-        ExpectNoThrow("Elliptic <double> order 1", () => new Ell.HighPassFilter64(0.2, 1));
+        ExpectNoThrow("Butterworth order 1", () => new Bw.LowPassFilterFp32(0.2f, 1));
+        ExpectNoThrow("Chebyshev I order 1", () => new Cheby1.HighPassFilterFp32(0.2f, 1));
+        ExpectNoThrow("Elliptic order 1", () => new Ell.LowPassFilterFp32(0.2f, 1));
+        ExpectNoThrow("Bessel order 1", () => new Bes.BandPassFilterFp32(0.1f, 0.2f, 1));
+        ExpectNoThrow("Butterworth <double> order 1", () => new Bw.LowPassFilterFp64(0.2, 1));
+        ExpectNoThrow("Elliptic <double> order 1", () => new Ell.HighPassFilterFp64(0.2, 1));
     }
 
     // ---------------------------------------------------------------- Change() with a design that is rejected
@@ -702,8 +702,8 @@ internal static class IirDesign_011_test
         // they were assigned first, so a rejected frequency stayed in them while the coefficients were still the old ones.
         string?[] spaces =
         [
-            typeof(Bw.LowPassFilter).Namespace, typeof(Cheby1.LowPassFilter).Namespace, typeof(Cheby2.LowPassFilter).Namespace,
-            typeof(Ell.LowPassFilter).Namespace, typeof(Bes.LowPassFilter).Namespace,
+            typeof(Bw.LowPassFilterFp32).Namespace, typeof(Cheby1.LowPassFilterFp32).Namespace, typeof(Cheby2.LowPassFilterFp32).Namespace,
+            typeof(Ell.LowPassFilterFp32).Namespace, typeof(Bes.LowPassFilterFp32).Namespace,
         ];
         Dictionary<string, string> propertyOf = new()
         {
@@ -712,7 +712,7 @@ internal static class IirDesign_011_test
         };
 
         var exercised = 0;
-        foreach (var definition in typeof(Bw.LowPassFilter).Assembly.GetTypes())
+        foreach (var definition in typeof(Bw.LowPassFilterFp32).Assembly.GetTypes())
         {
             if (!definition.IsPublic || !definition.IsClass || definition.IsAbstract || !spaces.Contains(definition.Namespace) || definition.Name.StartsWith("Prototype"))
                 continue;
@@ -819,7 +819,7 @@ internal static class IirDesign_011_test
 
     // ---------------------------------------------------------------- helpers
 
-    static bool SameOutput(ZiFilter p, ZiFilter q)
+    static bool SameOutput(ZiFilterFp32 p, ZiFilterFp32 q)
     {
         var rng = new Random(5);
         for (var i = 0; i < 64; i++)

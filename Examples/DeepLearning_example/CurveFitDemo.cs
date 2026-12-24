@@ -4,6 +4,9 @@ using Vorcyc.Mathematics.DeepLearning.Training;
 
 namespace DeepLearning_example;
 
+/// <summary>
+/// 六个点来自 y = x²。MlpRegressor 拟合这条曲线，再在这些点上看误差。
+/// </summary>
 internal static class CurveFitDemo
 {
     public static int Run()

@@ -19,7 +19,7 @@ internal static class AdaptiveExt_011_test
         NssLms();
         OcNlmsOffset();
         LineEnhancer();
-        NotchFilter();
+        NotchFilterFp32();
         SinusoidalCanceller();
         LslLattice();
         SlidingWindowRls();
@@ -88,23 +88,23 @@ internal static class AdaptiveExt_011_test
             ("GASSBig", [0.6214634f, -0.4125257f, 0.329569f, 0.1782178f, -0.1145641f, 0.07211548f, 0.03792826f, -0.02197583f], 253.727),
         ];
 
-        AdaptiveFilter Make(string name) => name switch
+        AdaptiveFilterFp32 Make(string name) => name switch
         {
-            "LMS" => new LmsFilter(taps, 0.01f),
-            "NLMS" => new NlmsFilter(taps, 0.5f, 1e-3f),
+            "LMS" => new LmsFilterFp32(taps, 0.01f),
+            "NLMS" => new NlmsFilterFp32(taps, 0.5f, 1e-3f),
             // the LMF / NLMF of this library minimize e^4 (the gradient carries the factor 4), padasip's e^4 / 4: the step differs by 4
-            "LMF" => new LmfFilter(taps, 0.001f / 4),
-            "NLMF" => new NlmfFilter(taps, 0.4f / 4, 1e-3f),
-            "SignLMS" => new SignLmsFilter(taps, 0.002f),
-            "NssLMS" => new NssLmsFilter(taps, 0.1f, 1e-3f),
-            "RLS" => new RlsFilter(taps, 0.99f, 100f),
-            "GNGD" => new GngdFilter(taps, 0.5f, 1f, 0.1f),
+            "LMF" => new LmfFilterFp32(taps, 0.001f / 4),
+            "NLMF" => new NlmfFilterFp32(taps, 0.4f / 4, 1e-3f),
+            "SignLMS" => new SignLmsFilterFp32(taps, 0.002f),
+            "NssLMS" => new NssLmsFilterFp32(taps, 0.1f, 1e-3f),
+            "RLS" => new RlsFilterFp32(taps, 0.99f, 100f),
+            "GNGD" => new GngdFilterFp32(taps, 0.5f, 1f, 0.1f),
             // padasip: mu · lambda · alpha is the step of the weights and lambda^(-1/alpha) the kernel width
-            "GMCC" => new GmccFilter(taps, 0.05f * 0.5f * 2f, 2f, (float)Math.Pow(1 / 0.5, 1 / 2.0)),
-            "Llncosh" => new LlncoshFilter(taps, 0.01f, 3f),
-            "APA" => new ApaFilter(taps, 4, 0.5f, 0.001f),
-            "GASS" => new GassLmsFilter(taps, GassVariant.Mathews, 0.01f, 0.0001f, 0.9f, 1e-6f, 10f),
-            "GASSBig" => new GassLmsFilter(taps, GassVariant.Mathews, 0.02f, 0.005f, 0.9f, 1e-6f, 10f),
+            "GMCC" => new GmccFilterFp32(taps, 0.05f * 0.5f * 2f, 2f, (float)Math.Pow(1 / 0.5, 1 / 2.0)),
+            "Llncosh" => new LlncoshFilterFp32(taps, 0.01f, 3f),
+            "APA" => new ApaFilterFp32(taps, 4, 0.5f, 0.001f),
+            "GASS" => new GassLmsFilterFp32(taps, GassVariant.Mathews, 0.01f, 0.0001f, 0.9f, 1e-6f, 10f),
+            "GASSBig" => new GassLmsFilterFp32(taps, GassVariant.Mathews, 0.02f, 0.005f, 0.9f, 1e-6f, 10f),
             _ => throw new ArgumentException(name),
         };
 
@@ -136,13 +136,13 @@ internal static class AdaptiveExt_011_test
         const int n = 8;
         var h = MakeSystem(n, 301);
         var (x, d) = MakeData(h, 20000, 302, 0);
-        var filter = new NssLmsFilter(n, 0.05f, 1e-3f);
+        var filter = new NssLmsFilterFp32(n, 0.05f, 1e-3f);
         Feed(filter, x, d);
         var err = WeightErrorDb(filter.Kernel, h);
         Expect("NSS-LMS identifies a system", err < -20, $"{err:F1} dB");
 
         // the update only moves the weights by ±mu / (eps + ‖x‖²) per sample: with a silent regressor and eps > 0 nothing happens
-        var silent = new NssLmsFilter(n, 0.05f, 1e-3f);
+        var silent = new NssLmsFilterFp32(n, 0.05f, 1e-3f);
         silent.Init(h);
         for (var t = 0; t < 100; t++)
             silent.Process(0f, 1f);
@@ -160,8 +160,8 @@ internal static class AdaptiveExt_011_test
             var x = new float[20000];
             for (var i = 0; i < x.Length; i++)
                 x[i] = (float)(offset + Gauss(rng));
-            var oc = new OcNlmsFilter(n, 0.5f, 1e-3f, memory);
-            var plain = new NlmsFilter(n, 0.5f, 1e-3f);
+            var oc = new OcNlmsFilterFp32(n, 0.5f, 1e-3f, memory);
+            var plain = new NlmsFilterFp32(n, 0.5f, 1e-3f);
             for (var t = 0; t < x.Length; t++)
             {
                 double s = 0;
@@ -188,7 +188,7 @@ internal static class AdaptiveExt_011_test
         // the output of the filter contains the mean terms: for a system with an offset in the target a trained filter reproduces it
         {
             var rng = new Random(313);
-            var oc = new OcNlmsFilter(n, 0.5f, 1e-3f, 100);
+            var oc = new OcNlmsFilterFp32(n, 0.5f, 1e-3f, 100);
             var x = new float[20000];
             for (var i = 0; i < x.Length; i++)
                 x[i] = (float)(5 + Gauss(rng));
@@ -221,7 +221,7 @@ internal static class AdaptiveExt_011_test
             x[i] = clean[i] + (float)Gauss(rng);
         }
 
-        var ale = new AdaptiveLineEnhancer(32, 1, 0.05f);
+        var ale = new AdaptiveLineEnhancerFp32(32, 1, 0.05f);
         var enhanced = new float[len];
         var residual = new float[len];
         ale.ProcessAll(x, enhanced, residual);
@@ -248,23 +248,23 @@ internal static class AdaptiveExt_011_test
         Expect("ALE: Reset clears the history", ale.Process(1f) == 0f);
 
         // a custom predictor
-        var custom = new AdaptiveLineEnhancer(new RlsFilter(16, 0.999f), 2);
+        var custom = new AdaptiveLineEnhancerFp32(new RlsFilterFp32(16, 0.999f), 2);
         var customOut = new float[len];
         custom.ProcessAll(x, customOut);
         Expect("ALE accepts any adaptive filter", customOut.All(float.IsFinite) && custom.Delay == 2);
 
-        ExpectThrows<ArgumentException>("ALE delay 0", () => new AdaptiveLineEnhancer(8, 0));
-        ExpectThrows<ArgumentNullException>("ALE null filter", () => new AdaptiveLineEnhancer(null!, 1));
-        ExpectThrows<ArgumentException>("ALE short output", () => new AdaptiveLineEnhancer(8).ProcessAll(new float[10], new float[9]));
-        ExpectThrows<ArgumentException>("ALE short residual", () => new AdaptiveLineEnhancer(8).ProcessAll(new float[10], new float[10], new float[9]));
+        ExpectThrows<ArgumentException>("ALE delay 0", () => new AdaptiveLineEnhancerFp32(8, 0));
+        ExpectThrows<ArgumentNullException>("ALE null filter", () => new AdaptiveLineEnhancerFp32(null!, 1));
+        ExpectThrows<ArgumentException>("ALE short output", () => new AdaptiveLineEnhancerFp32(8).ProcessAll(new float[10], new float[9]));
+        ExpectThrows<ArgumentException>("ALE short residual", () => new AdaptiveLineEnhancerFp32(8).ProcessAll(new float[10], new float[10], new float[9]));
     }
 
-    static void NotchFilter()
+    static void NotchFilterFp32()
     {
         foreach (var f0 in new[] { 0.03, 0.1, 0.4 })
         {
             var rng = new Random(2);
-            var anf = new AdaptiveNotchFilter(0.2, 0.95, 0.01);
+            var anf = new AdaptiveNotchFilterFp32(0.2, 0.95, 0.01);
             double pout = 0, pnoise = 0;
             var frequencyAfterStart = 0.0;
             const int len = 20000;
@@ -287,7 +287,7 @@ internal static class AdaptiveExt_011_test
         {
             // tracking of a frequency step
             var rng = new Random(3);
-            var anf = new AdaptiveNotchFilter(0.15, 0.95, 0.01);
+            var anf = new AdaptiveNotchFilterFp32(0.15, 0.95, 0.01);
             double phase = 0;
             var at = new Dictionary<int, double>();
             for (var i = 0; i < 45000; i++)
@@ -304,7 +304,7 @@ internal static class AdaptiveExt_011_test
         {
             // a converged notch passes broadband noise with almost unit gain
             var rng = new Random(4);
-            var anf = new AdaptiveNotchFilter(0.1, 0.95, 0.0001);
+            var anf = new AdaptiveNotchFilterFp32(0.1, 0.95, 0.0001);
             double pin = 0, pout = 0;
             for (var i = 0; i < 60000; i++)
             {
@@ -320,7 +320,7 @@ internal static class AdaptiveExt_011_test
         }
 
         {
-            var a = new AdaptiveNotchFilter(0.2);
+            var a = new AdaptiveNotchFilterFp32(0.2);
             var input = Enumerable.Range(0, 2000).Select(i => (float)Math.Sin(2 * Math.PI * 0.1 * i)).ToArray();
             var output = new float[input.Length];
             a.ProcessAll(input, output);
@@ -330,7 +330,7 @@ internal static class AdaptiveExt_011_test
             Expect("ANF Reset restores the starting frequency", Math.Abs(a.Frequency - 0.2) < 1e-12);
             Expect("ANF exposes the pole radius", Math.Abs(a.PoleRadius - 0.95) < 1e-12);
 
-            var b = new AdaptiveNotchFilter(0.2);
+            var b = new AdaptiveNotchFilterFp32(0.2);
             var again = new float[input.Length];
             b.ProcessAll(input, again);
             ExpectClose("ANF ProcessAll ≡ a sample loop, and Reset restarts from scratch", output, again, 0);
@@ -342,7 +342,7 @@ internal static class AdaptiveExt_011_test
         {
             // Started at the right frequency, the notch must not be thrown off by the first samples: the power estimate is not yet filled up then
             // (the start-up transient of the filter itself still moves the frequency by about 0.025, the first steps used to pin it at 0 or 0.5).
-            var anf = new AdaptiveNotchFilter(0.1, 0.95, 0.01);
+            var anf = new AdaptiveNotchFilterFp32(0.1, 0.95, 0.01);
             var worst = 0.0;
             for (var i = 0; i < 2000; i++)
             {
@@ -354,12 +354,12 @@ internal static class AdaptiveExt_011_test
             Expect("ANF started at the right frequency stays there", Math.Abs(anf.Frequency - 0.1) < 0.002, $"{anf.Frequency:F4}");
         }
 
-        ExpectThrows<ArgumentOutOfRangeException>("ANF frequency 0", () => new AdaptiveNotchFilter(0));
-        ExpectThrows<ArgumentOutOfRangeException>("ANF frequency 0.5", () => new AdaptiveNotchFilter(0.5));
-        ExpectThrows<ArgumentOutOfRangeException>("ANF radius 1", () => new AdaptiveNotchFilter(0.1, 1));
-        ExpectThrows<ArgumentOutOfRangeException>("ANF mu 0", () => new AdaptiveNotchFilter(0.1, 0.95, 0));
-        ExpectThrows<ArgumentOutOfRangeException>("ANF averaging 1", () => new AdaptiveNotchFilter(0.1, 0.95, 0.01, 1));
-        ExpectThrows<ArgumentException>("ANF short output", () => new AdaptiveNotchFilter().ProcessAll(new float[4], new float[3]));
+        ExpectThrows<ArgumentOutOfRangeException>("ANF frequency 0", () => new AdaptiveNotchFilterFp32(0));
+        ExpectThrows<ArgumentOutOfRangeException>("ANF frequency 0.5", () => new AdaptiveNotchFilterFp32(0.5));
+        ExpectThrows<ArgumentOutOfRangeException>("ANF radius 1", () => new AdaptiveNotchFilterFp32(0.1, 1));
+        ExpectThrows<ArgumentOutOfRangeException>("ANF mu 0", () => new AdaptiveNotchFilterFp32(0.1, 0.95, 0));
+        ExpectThrows<ArgumentOutOfRangeException>("ANF averaging 1", () => new AdaptiveNotchFilterFp32(0.1, 0.95, 0.01, 1));
+        ExpectThrows<ArgumentException>("ANF short output", () => new AdaptiveNotchFilterFp32().ProcessAll(new float[4], new float[3]));
     }
 
     static void SinusoidalCanceller()
@@ -368,7 +368,7 @@ internal static class AdaptiveExt_011_test
         {
             var rng = new Random(5);
             const int len = 40000;
-            var canceller = new SinusoidalInterferenceCanceller(0.05, 3, 0.02);
+            var canceller = new SinusoidalInterferenceCancellerFp32(0.05, 3, 0.02);
             double pres = 0, pnoise = 0;
             for (var i = 0; i < len; i++)
             {
@@ -394,7 +394,7 @@ internal static class AdaptiveExt_011_test
         // width of the notch: -3 dB at about mu / (4 pi) from the centre
         double Gain(double offset)
         {
-            var c = new SinusoidalInterferenceCanceller(0.05, 1, 0.02);
+            var c = new SinusoidalInterferenceCancellerFp32(0.05, 1, 0.02);
             double pin = 0, pout = 0;
             for (var i = 0; i < 60000; i++)
             {
@@ -416,7 +416,7 @@ internal static class AdaptiveExt_011_test
 
         {
             // the frequency can change while the filter runs
-            var c = new SinusoidalInterferenceCanceller(0.05, 1, 0.05);
+            var c = new SinusoidalInterferenceCancellerFp32(0.05, 1, 0.05);
             double power = 0;
             for (var i = 0; i < 40000; i++)
             {
@@ -434,22 +434,22 @@ internal static class AdaptiveExt_011_test
 
         {
             var input = Enumerable.Range(0, 1000).Select(i => (float)Math.Sin(0.3 * i)).ToArray();
-            var a = new SinusoidalInterferenceCanceller(0.05, 2);
-            var b = new SinusoidalInterferenceCanceller(0.05, 2);
+            var a = new SinusoidalInterferenceCancellerFp32(0.05, 2);
+            var b = new SinusoidalInterferenceCancellerFp32(0.05, 2);
             var output = new float[input.Length];
             a.ProcessAll(input, output);
             var expected = input.Select(v => b.Process(v)).ToArray();
             ExpectClose("SIC ProcessAll ≡ a sample loop", output, expected, 0);
         }
 
-        ExpectThrows<ArgumentException>("SIC harmonics 0", () => new SinusoidalInterferenceCanceller(0.05, 0));
-        ExpectThrows<ArgumentOutOfRangeException>("SIC frequency 0", () => new SinusoidalInterferenceCanceller(0));
-        ExpectThrows<ArgumentOutOfRangeException>("SIC harmonic above Nyquist", () => new SinusoidalInterferenceCanceller(0.2, 3));
-        ExpectThrows<ArgumentOutOfRangeException>("SIC mu 0", () => new SinusoidalInterferenceCanceller(0.05, 1, 0));
-        ExpectThrows<ArgumentOutOfRangeException>("SIC Amplitude(0)", () => new SinusoidalInterferenceCanceller(0.05, 2).Amplitude(0));
-        ExpectThrows<ArgumentOutOfRangeException>("SIC Amplitude(3)", () => new SinusoidalInterferenceCanceller(0.05, 2).Amplitude(3));
-        ExpectThrows<ArgumentOutOfRangeException>("SIC Frequency setter", () => new SinusoidalInterferenceCanceller(0.05, 3).Frequency = 0.2);
-        ExpectThrows<ArgumentException>("SIC short output", () => new SinusoidalInterferenceCanceller(0.05).ProcessAll(new float[4], new float[3]));
+        ExpectThrows<ArgumentException>("SIC harmonics 0", () => new SinusoidalInterferenceCancellerFp32(0.05, 0));
+        ExpectThrows<ArgumentOutOfRangeException>("SIC frequency 0", () => new SinusoidalInterferenceCancellerFp32(0));
+        ExpectThrows<ArgumentOutOfRangeException>("SIC harmonic above Nyquist", () => new SinusoidalInterferenceCancellerFp32(0.2, 3));
+        ExpectThrows<ArgumentOutOfRangeException>("SIC mu 0", () => new SinusoidalInterferenceCancellerFp32(0.05, 1, 0));
+        ExpectThrows<ArgumentOutOfRangeException>("SIC Amplitude(0)", () => new SinusoidalInterferenceCancellerFp32(0.05, 2).Amplitude(0));
+        ExpectThrows<ArgumentOutOfRangeException>("SIC Amplitude(3)", () => new SinusoidalInterferenceCancellerFp32(0.05, 2).Amplitude(3));
+        ExpectThrows<ArgumentOutOfRangeException>("SIC Frequency setter", () => new SinusoidalInterferenceCancellerFp32(0.05, 3).Frequency = 0.2);
+        ExpectThrows<ArgumentException>("SIC short output", () => new SinusoidalInterferenceCancellerFp32(0.05).ProcessAll(new float[4], new float[3]));
     }
 
     // ---------------------------------------------------------------- LSL lattice, sliding-window RLS
@@ -462,8 +462,8 @@ internal static class AdaptiveExt_011_test
         {
             var h = MakeSystem(n, 321);
             var (x, d) = MakeData(h, 3000, 322, 1e-3, ar);
-            var lsl = new LslLatticeFilter(n - 1, lambda, 1e-3f);
-            var rls = new RlsFilter(n, lambda, 1e3f);
+            var lsl = new LslLatticeFilterFp32(n - 1, lambda, 1e-3f);
+            var rls = new RlsFilterFp32(n, lambda, 1e3f);
 
             double maxY = 0, scaleY = 0;
             for (var t = 0; t < x.Length; t++)
@@ -495,8 +495,8 @@ internal static class AdaptiveExt_011_test
             var (x, d) = MakeData(h, 3000, 324, 1e-3, 0);
             for (var t = 1000; t < 1500; t++)
                 x[t] = d[t] = 0;
-            var lsl = new LslLatticeFilter(n - 1, 0.999f, 1e-3f);
-            var rls = new RlsFilter(n, 0.999f, 1e3f);
+            var lsl = new LslLatticeFilterFp32(n - 1, 0.999f, 1e-3f);
+            var rls = new RlsFilterFp32(n, 0.999f, 1e3f);
             double maxY = 0, scaleY = 0;
             for (var t = 0; t < x.Length; t++)
             {
@@ -521,7 +521,7 @@ internal static class AdaptiveExt_011_test
             // a constant or a noise-free sinusoid leaves the error energies of the higher stages to decay below the rounding noise of the input energy
             foreach (var kind in new[] { "constant", "tone" })
             {
-                var lsl = new LslLatticeFilter(3, 0.99f);
+                var lsl = new LslLatticeFilterFp32(3, 0.99f);
                 var finite = true;
                 for (var t = 0; t < 30000; t++)
                 {
@@ -539,7 +539,7 @@ internal static class AdaptiveExt_011_test
             }
 
             // and it recovers when the input becomes broadband again
-            var recovering = new LslLatticeFilter(7, 0.99f);
+            var recovering = new LslLatticeFilterFp32(7, 0.99f);
             for (var t = 0; t < 20000; t++)
             {
                 var x = (float)Math.Sin(0.3 * t);
@@ -557,38 +557,49 @@ internal static class AdaptiveExt_011_test
             Expect("LSL recovers after a sinusoid", late / 1000 < 1e-6, $"mse {late / 1000:E2}");
         }
 
-        ExpectThrows<ArgumentException>("LSL stages 0", () => new LslLatticeFilter(0));
-        ExpectThrows<ArgumentException>("LSL lambda 1.1", () => new LslLatticeFilter(4, 1.1f));
-        ExpectThrows<ArgumentException>("LSL lambda 0", () => new LslLatticeFilter(4, 0f));
-        ExpectThrows<ArgumentException>("LSL initial energy 0", () => new LslLatticeFilter(4, 0.99f, 0f));
+        ExpectThrows<ArgumentException>("LSL stages 0", () => new LslLatticeFilterFp32(0));
+        ExpectThrows<ArgumentException>("LSL lambda 1.1", () => new LslLatticeFilterFp32(4, 1.1f));
+        ExpectThrows<ArgumentException>("LSL lambda 0", () => new LslLatticeFilterFp32(4, 0f));
+        ExpectThrows<ArgumentException>("LSL initial energy 0", () => new LslLatticeFilterFp32(4, 0.99f, 0f));
     }
 
     static void SlidingWindowRls()
     {
+        // The inverse correlation of SlidingWindowRlsFilter<double> is the exact windowed least squares.
+        // The float entry keeps that matrix in float, so a square window is compared with a float solve.
         foreach (var (n, window, ar) in new[] { (6, 20, 0.0), (6, 50, 0.9), (16, 64, 0.0), (8, 8, 0.0) })
         foreach (var refresh in new int?[] { null, 0 })
         {
             var h = MakeSystem(n, 331);
             var (x, d) = MakeData(h, 1500, 332, 0.01, ar);
-            var filter = new SlidingWindowRlsFilter(n, window, 1e-3f, refresh);
+            var wide = new SlidingWindowRlsFilter<double>(n, window, 1e-3, refresh ?? window);
             var worst = 0.0;
             for (var t = 0; t < x.Length; t++)
             {
-                filter.Process(x[t], d[t]);
+                wide.Process((double)x[t], (double)d[t]);
                 if (t % 5 == 0 && t >= 3)
-                {
-                    var exact = DirectLs(x, d, n, t, 1.0, 1e-3, window);
-                    var w = filter.Kernel;
-                    double dw = 0, scale = 1;
-                    for (var k = 0; k < n; k++)
-                    {
-                        dw = Math.Max(dw, Math.Abs(w[k] - exact[k]));
-                        scale = Math.Max(scale, Math.Abs(exact[k]));
-                    }
-                    worst = Math.Max(worst, dw / scale);
-                }
+                    worst = Math.Max(worst, Relative(wide.Kernel, DirectLs(x, d, n, t, 1.0, 1e-3, window)));
             }
-            Expect($"SW-RLS ≡ exact LS over the window (N={n}, window {window}, AR {ar}, refresh {(refresh is null ? "default" : "never")})", worst < 1e-5, $"{worst:E2}");
+            Expect($"SW-RLS<double> ≡ exact LS (N={n}, window {window}, AR {ar}, refresh {(refresh is null ? "default" : "never")})", worst < 1e-5, $"{worst:E2}");
+
+            var filter = new SlidingWindowRlsFilterFp32(n, window, 1e-3f, refresh);
+            var same = new SlidingWindowRlsFilter<float>(n, window, 1e-3f, refresh ?? window);
+            var floatWorst = 0.0;
+            var shellWorst = 0.0;
+            for (var t = 0; t < x.Length; t++)
+            {
+                filter.Process(x[t], d[t]);
+                same.Process(x[t], d[t]);
+                if (t % 5 != 0 || t < 3)
+                    continue;
+                var gap = Relative(filter.Kernel, DirectLs(x, d, n, t, 1.0, 1e-3, window));
+                floatWorst = Math.Max(floatWorst, gap);
+                shellWorst = Math.Max(shellWorst, Relative(filter.Kernel, same.Kernel));
+            }
+            // A square window makes the float normal matrix ill-conditioned: the weights stay near the double solution, they do not diverge.
+            var floatLimit = window == n ? 0.15 : 5e-5;
+            Expect($"SW-RLS float ≡ its reference (N={n}, window {window}, AR {ar}, refresh {(refresh is null ? "default" : "never")})", floatWorst < floatLimit, $"{floatWorst:E2}");
+            Expect($"SW-RLS float shell ≡ SW-RLS<float> (N={n}, window {window})", shellWorst == 0, $"{shellWorst:E2}");
         }
 
         {
@@ -596,14 +607,16 @@ internal static class AdaptiveExt_011_test
             const int n = 8;
             var h = MakeSystem(n, 333);
             var (x, d) = MakeData(h, 120000, 334, 0.01, 0);
-            var filter = new SlidingWindowRlsFilter(n, 30, 1e-3f, 0);
-            Feed(filter, x, d);
+            var wide = new SlidingWindowRlsFilter<double>(n, 30, 1e-3, 0);
+            for (var t = 0; t < x.Length; t++)
+                wide.Process((double)x[t], (double)d[t]);
             var exact = DirectLs(x, d, n, x.Length - 1, 1.0, 1e-3, 30);
-            var w = filter.Kernel;
-            var worst = 0.0;
-            for (var k = 0; k < n; k++)
-                worst = Math.Max(worst, Math.Abs(w[k] - exact[k]));
-            Expect("SW-RLS does not drift over 120000 samples without a refresh", worst < 1e-5, $"{worst:E2}");
+            Expect("SW-RLS<double> does not drift over 120000 samples without a refresh", Relative(wide.Kernel, exact) < 1e-5, $"{Relative(wide.Kernel, exact):E2}");
+
+            var filter = new SlidingWindowRlsFilterFp32(n, 30, 1e-3f, 0);
+            Feed(filter, x, d);
+            var floatWorst = Relative(filter.Kernel, exact);
+            Expect("SW-RLS float does not drift over 120000 samples without a refresh", floatWorst < 5e-5, $"{floatWorst:E2}");
         }
 
         {
@@ -622,8 +635,8 @@ internal static class AdaptiveExt_011_test
                         s += h[k] * x[t - k];
                 d[t] = (float)s;
             }
-            var filter = new SlidingWindowRlsFilter(n, 50, 1e-6f);
-            var rls = new RlsFilter(n, 0.98f, 1e6f);
+            var filter = new SlidingWindowRlsFilterFp32(n, 50, 1e-6f);
+            var rls = new RlsFilterFp32(n, 0.98f, 1e6f);
             double swError = 0, rlsError = 0;
             for (var t = 0; t < 1500 + 70 + n; t++)
             {
@@ -640,8 +653,8 @@ internal static class AdaptiveExt_011_test
             const int n = 8;
             var h = MakeSystem(n, 338);
             var (x, d) = MakeData(h, 1000, 339, 0.01, 0);
-            var plain = new SlidingWindowRlsFilter(n, 40);
-            var interrupted = new SlidingWindowRlsFilter(n, 40);
+            var plain = new SlidingWindowRlsFilterFp32(n, 40);
+            var interrupted = new SlidingWindowRlsFilterFp32(n, 40);
             for (var t = 0; t < 500; t++)
             {
                 plain.Process(x[t], d[t]);
@@ -652,10 +665,10 @@ internal static class AdaptiveExt_011_test
             ExpectClose("SW-RLS: frozen filtering leaves the weights untouched", interrupted.Kernel, before, 0);
         }
 
-        ExpectThrows<ArgumentException>("SW-RLS window shorter than order", () => new SlidingWindowRlsFilter(8, 7));
-        ExpectThrows<ArgumentException>("SW-RLS delta 0", () => new SlidingWindowRlsFilter(8, 16, 0f));
-        ExpectThrows<ArgumentException>("SW-RLS negative refresh interval", () => new SlidingWindowRlsFilter(8, 16, 1e-3f, -1));
-        ExpectThrows<ArgumentException>("SW-RLS order 0", () => new SlidingWindowRlsFilter(0, 16));
+        ExpectThrows<ArgumentException>("SW-RLS window shorter than order", () => new SlidingWindowRlsFilterFp32(8, 7));
+        ExpectThrows<ArgumentException>("SW-RLS delta 0", () => new SlidingWindowRlsFilterFp32(8, 16, 0f));
+        ExpectThrows<ArgumentException>("SW-RLS negative refresh interval", () => new SlidingWindowRlsFilterFp32(8, 16, 1e-3f, -1));
+        ExpectThrows<ArgumentException>("SW-RLS order 0", () => new SlidingWindowRlsFilterFp32(0, 16));
     }
 
     // ---------------------------------------------------------------- complex-valued filters
@@ -670,7 +683,7 @@ internal static class AdaptiveExt_011_test
             var h = MakeSystem(n, 341);
             var (xr, dr) = MakeData(h, 3000, 342, 0.01);
 
-            void Compare(string name, ComplexAdaptiveFilter complex, AdaptiveFilter real)
+            void Compare(string name, ComplexAdaptiveFilterFp32 complex, AdaptiveFilterFp32 real)
             {
                 var maxY = 0.0;
                 var maxImaginary = 0.0;
@@ -688,9 +701,9 @@ internal static class AdaptiveExt_011_test
                 Expect($"{name}: real data gives the real filter", maxY < 1e-5 && maxImaginary == 0 && maxW < 1e-5, $"max|Δy| {maxY:E2}, max|Im y| {maxImaginary:E2}, max|Δw| {maxW:E2}");
             }
 
-            Compare("Complex LMS", new ComplexLmsFilter(n, 0.01f), new LmsFilter(n, 0.01f));
-            Compare("Complex NLMS", new ComplexNlmsFilter(n, 0.5f, 1e-3f), new NlmsFilter(n, 0.5f, 1e-3f));
-            Compare("Complex RLS", new ComplexRlsFilter(n, 0.99f, 100f), new RlsFilter(n, 0.99f, 100f));
+            Compare("Complex LMS", new ComplexLmsFilterFp32(n, 0.01f), new LmsFilterFp32(n, 0.01f));
+            Compare("Complex NLMS", new ComplexNlmsFilterFp32(n, 0.5f, 1e-3f), new NlmsFilterFp32(n, 0.5f, 1e-3f));
+            Compare("Complex RLS", new ComplexRlsFilterFp32(n, 0.99f, 100f), new RlsFilterFp32(n, 0.99f, 100f));
         }
 
         var hTrue = new System.Numerics.Complex[n];
@@ -719,8 +732,8 @@ internal static class AdaptiveExt_011_test
             const double mu = 0.02, muN = 0.6, eps = 1e-3;
             var hl = new System.Numerics.Complex[n];
             var hn = new System.Numerics.Complex[n];
-            var lms = new ComplexLmsFilter(n, (float)mu);
-            var nlms = new ComplexNlmsFilter(n, (float)muN, (float)eps);
+            var lms = new ComplexLmsFilterFp32(n, (float)mu);
+            var nlms = new ComplexNlmsFilterFp32(n, (float)muN, (float)eps);
             double maxYl = 0, maxYn = 0, rms = 0;
             for (var t = 0; t < length; t++)
             {
@@ -754,7 +767,7 @@ internal static class AdaptiveExt_011_test
         {
             const int taps = 4, steps = 120;
             const double lambda = 0.98, c0 = 100;
-            var rls = new ComplexRlsFilter(taps, (float)lambda, (float)c0);
+            var rls = new ComplexRlsFilterFp32(taps, (float)lambda, (float)c0);
             var worst = 0.0;
             for (var t = 0; t < steps; t++)
             {
@@ -791,7 +804,7 @@ internal static class AdaptiveExt_011_test
 
         // identification of a complex channel
         {
-            double Error(ComplexAdaptiveFilter f)
+            double Error(ComplexAdaptiveFilterFp32 f)
             {
                 double e = 0, p = 0;
                 for (var k = 0; k < n; k++)
@@ -801,9 +814,9 @@ internal static class AdaptiveExt_011_test
                 }
                 return Db(e / p);
             }
-            var lms = new ComplexLmsFilter(n, 0.02f);
-            var nlms = new ComplexNlmsFilter(n, 0.6f);
-            var rls = new ComplexRlsFilter(n, 0.999f);
+            var lms = new ComplexLmsFilterFp32(n, 0.02f);
+            var nlms = new ComplexNlmsFilterFp32(n, 0.6f);
+            var rls = new ComplexRlsFilterFp32(n, 0.999f);
             var output = new ComplexFp32[length];
             var error = new ComplexFp32[length];
             lms.ProcessAll(x, d, output, error);
@@ -831,11 +844,11 @@ internal static class AdaptiveExt_011_test
             }
             var rotation = System.Numerics.Complex.FromPolarCoordinates(1, phi - theta);
 
-            (string, ComplexAdaptiveFilter, ComplexAdaptiveFilter)[] pairs =
+            (string, ComplexAdaptiveFilterFp32, ComplexAdaptiveFilterFp32)[] pairs =
             [
-                ("LMS", new ComplexLmsFilter(n, 0.02f), new ComplexLmsFilter(n, 0.02f)),
-                ("NLMS", new ComplexNlmsFilter(n, 0.6f), new ComplexNlmsFilter(n, 0.6f)),
-                ("RLS", new ComplexRlsFilter(n, 0.999f), new ComplexRlsFilter(n, 0.999f)),
+                ("LMS", new ComplexLmsFilterFp32(n, 0.02f), new ComplexLmsFilterFp32(n, 0.02f)),
+                ("NLMS", new ComplexNlmsFilterFp32(n, 0.6f), new ComplexNlmsFilterFp32(n, 0.6f)),
+                ("RLS", new ComplexRlsFilterFp32(n, 0.999f), new ComplexRlsFilterFp32(n, 0.999f)),
             ];
             foreach (var (name, plain, rotated) in pairs)
             {
@@ -850,7 +863,7 @@ internal static class AdaptiveExt_011_test
 
         // Init / Reset / frozen filtering
         {
-            var f = new ComplexNlmsFilter(3);
+            var f = new ComplexNlmsFilterFp32(3);
             f.Init([new ComplexFp32(1, 2), new ComplexFp32(-1, 0.5f), new ComplexFp32(0, 0)]);
             var y = f.Process(new ComplexFp32(1, 0));
             Expect("Complex Init sets the taps (and Process(x) does not adapt)", y.Real == 1 && y.Imaginary == 2 && f.Weights[0].Real == 1 && f.Weights[0].Imaginary == 2);
@@ -864,7 +877,7 @@ internal static class AdaptiveExt_011_test
 
         // RLS with a gap of silence and with a pure tone stays finite
         {
-            var rls = new ComplexRlsFilter(4, 0.99f);
+            var rls = new ComplexRlsFilterFp32(4, 0.99f);
             var sample = new ComplexFp32(0.3f, -0.2f);
             for (var t = 0; t < 2000; t++)
                 rls.Process(sample, sample);
@@ -878,16 +891,16 @@ internal static class AdaptiveExt_011_test
             Expect("Complex RLS stays finite on a constant input and on silence", finite);
         }
 
-        ExpectThrows<ArgumentException>("Complex order 0", () => new ComplexLmsFilter(0));
-        ExpectThrows<ArgumentException>("Complex LMS mu 0", () => new ComplexLmsFilter(4, 0f));
-        ExpectThrows<ArgumentException>("Complex NLMS mu 0", () => new ComplexNlmsFilter(4, 0f));
-        ExpectThrows<ArgumentException>("Complex NLMS negative eps", () => new ComplexNlmsFilter(4, 0.5f, -1f));
-        ExpectThrows<ArgumentException>("Complex RLS lambda 1.1", () => new ComplexRlsFilter(4, 1.1f));
-        ExpectThrows<ArgumentException>("Complex RLS init corr 0", () => new ComplexRlsFilter(4, 0.99f, 0f));
-        ExpectThrows<ArgumentException>("Complex Init wrong length", () => new ComplexLmsFilter(4).Init(new ComplexFp32[3]));
-        ExpectThrows<ArgumentException>("Complex ProcessAll length mismatch", () => new ComplexLmsFilter(4).ProcessAll(new ComplexFp32[10], new ComplexFp32[9], new ComplexFp32[10]));
-        ExpectThrows<ArgumentException>("Complex ProcessAll short output", () => new ComplexLmsFilter(4).ProcessAll(new ComplexFp32[10], new ComplexFp32[10], new ComplexFp32[9]));
-        ExpectThrows<ArgumentException>("Complex ProcessAll short error", () => new ComplexLmsFilter(4).ProcessAll(new ComplexFp32[10], new ComplexFp32[10], new ComplexFp32[10], new ComplexFp32[9]));
+        ExpectThrows<ArgumentException>("Complex order 0", () => new ComplexLmsFilterFp32(0));
+        ExpectThrows<ArgumentException>("Complex LMS mu 0", () => new ComplexLmsFilterFp32(4, 0f));
+        ExpectThrows<ArgumentException>("Complex NLMS mu 0", () => new ComplexNlmsFilterFp32(4, 0f));
+        ExpectThrows<ArgumentException>("Complex NLMS negative eps", () => new ComplexNlmsFilterFp32(4, 0.5f, -1f));
+        ExpectThrows<ArgumentException>("Complex RLS lambda 1.1", () => new ComplexRlsFilterFp32(4, 1.1f));
+        ExpectThrows<ArgumentException>("Complex RLS init corr 0", () => new ComplexRlsFilterFp32(4, 0.99f, 0f));
+        ExpectThrows<ArgumentException>("Complex Init wrong length", () => new ComplexLmsFilterFp32(4).Init(new ComplexFp32[3]));
+        ExpectThrows<ArgumentException>("Complex ProcessAll length mismatch", () => new ComplexLmsFilterFp32(4).ProcessAll(new ComplexFp32[10], new ComplexFp32[9], new ComplexFp32[10]));
+        ExpectThrows<ArgumentException>("Complex ProcessAll short output", () => new ComplexLmsFilterFp32(4).ProcessAll(new ComplexFp32[10], new ComplexFp32[10], new ComplexFp32[9]));
+        ExpectThrows<ArgumentException>("Complex ProcessAll short error", () => new ComplexLmsFilterFp32(4).ProcessAll(new ComplexFp32[10], new ComplexFp32[10], new ComplexFp32[10], new ComplexFp32[9]));
     }
 
     // ---------------------------------------------------------------- multichannel NLMS
@@ -901,8 +914,8 @@ internal static class AdaptiveExt_011_test
             const int n = 6;
             var h = MakeSystem(n, 351);
             var (x, d) = MakeData(h, 3000, 352, 0.01);
-            var multi = new MultichannelNlmsFilter(1, n, 0.5f, 1e-3f);
-            var plain = new NlmsFilter(n, 0.5f, 1e-3f);
+            var multi = new MultichannelNlmsFilterFp32(1, n, 0.5f, 1e-3f);
+            var plain = new NlmsFilterFp32(n, 0.5f, 1e-3f);
             var frame = new float[1];
             double maxY = 0;
             for (var t = 0; t < x.Length; t++)
@@ -937,7 +950,7 @@ internal static class AdaptiveExt_011_test
                 d[t] = (float)s;
             }
 
-            var filter = new MultichannelNlmsFilter(channels, n, 0.5f, 1e-3f);
+            var filter = new MultichannelNlmsFilterFp32(channels, n, 0.5f, 1e-3f);
             var y = new float[length];
             var e = new float[length];
             filter.ProcessAll(inputs, d, y, e);
@@ -992,20 +1005,20 @@ internal static class AdaptiveExt_011_test
             Expect("Multichannel NLMS Init", filter.GetWeights(2)[0] == 12f && filter.GetWeights(0)[5] == 5f);
         }
 
-        ExpectThrows<ArgumentException>("Multichannel channels 0", () => new MultichannelNlmsFilter(0, 4));
-        ExpectThrows<ArgumentException>("Multichannel order 0", () => new MultichannelNlmsFilter(2, 0));
-        ExpectThrows<ArgumentException>("Multichannel mu 0", () => new MultichannelNlmsFilter(2, 4, 0f));
-        ExpectThrows<ArgumentException>("Multichannel negative eps", () => new MultichannelNlmsFilter(2, 4, 0.5f, -1f));
-        ExpectThrows<ArgumentException>("Multichannel wrong frame size", () => new MultichannelNlmsFilter(2, 4).Process(new float[3], 1f));
-        ExpectThrows<ArgumentException>("Multichannel wrong frame size (frozen)", () => new MultichannelNlmsFilter(2, 4).Process(new float[3]));
-        ExpectThrows<ArgumentOutOfRangeException>("Multichannel GetWeights(-1)", () => new MultichannelNlmsFilter(2, 4).GetWeights(-1));
-        ExpectThrows<ArgumentOutOfRangeException>("Multichannel GetWeights(2)", () => new MultichannelNlmsFilter(2, 4).GetWeights(2));
-        ExpectThrows<ArgumentException>("Multichannel Init wrong length", () => new MultichannelNlmsFilter(2, 4).Init(new float[7]));
-        ExpectThrows<ArgumentException>("Multichannel ProcessAll wrong number of inputs", () => new MultichannelNlmsFilter(2, 4).ProcessAll(new float[1][] { new float[5] }, new float[5], new float[5]));
-        ExpectThrows<ArgumentException>("Multichannel ProcessAll length mismatch", () => new MultichannelNlmsFilter(2, 4).ProcessAll([new float[5], new float[4]], new float[5], new float[5]));
-        ExpectThrows<ArgumentException>("Multichannel ProcessAll short output", () => new MultichannelNlmsFilter(2, 4).ProcessAll([new float[5], new float[5]], new float[5], new float[4]));
-        ExpectThrows<ArgumentException>("Multichannel ProcessAll short error", () => new MultichannelNlmsFilter(2, 4).ProcessAll([new float[5], new float[5]], new float[5], new float[5], new float[4]));
-        ExpectThrows<ArgumentNullException>("Multichannel ProcessAll null", () => new MultichannelNlmsFilter(2, 4).ProcessAll(null!, new float[5], new float[5]));
+        ExpectThrows<ArgumentException>("Multichannel channels 0", () => new MultichannelNlmsFilterFp32(0, 4));
+        ExpectThrows<ArgumentException>("Multichannel order 0", () => new MultichannelNlmsFilterFp32(2, 0));
+        ExpectThrows<ArgumentException>("Multichannel mu 0", () => new MultichannelNlmsFilterFp32(2, 4, 0f));
+        ExpectThrows<ArgumentException>("Multichannel negative eps", () => new MultichannelNlmsFilterFp32(2, 4, 0.5f, -1f));
+        ExpectThrows<ArgumentException>("Multichannel wrong frame size", () => new MultichannelNlmsFilterFp32(2, 4).Process(new float[3], 1f));
+        ExpectThrows<ArgumentException>("Multichannel wrong frame size (frozen)", () => new MultichannelNlmsFilterFp32(2, 4).Process(new float[3]));
+        ExpectThrows<ArgumentOutOfRangeException>("Multichannel GetWeights(-1)", () => new MultichannelNlmsFilterFp32(2, 4).GetWeights(-1));
+        ExpectThrows<ArgumentOutOfRangeException>("Multichannel GetWeights(2)", () => new MultichannelNlmsFilterFp32(2, 4).GetWeights(2));
+        ExpectThrows<ArgumentException>("Multichannel Init wrong length", () => new MultichannelNlmsFilterFp32(2, 4).Init(new float[7]));
+        ExpectThrows<ArgumentException>("Multichannel ProcessAll wrong number of inputs", () => new MultichannelNlmsFilterFp32(2, 4).ProcessAll(new float[1][] { new float[5] }, new float[5], new float[5]));
+        ExpectThrows<ArgumentException>("Multichannel ProcessAll length mismatch", () => new MultichannelNlmsFilterFp32(2, 4).ProcessAll([new float[5], new float[4]], new float[5], new float[5]));
+        ExpectThrows<ArgumentException>("Multichannel ProcessAll short output", () => new MultichannelNlmsFilterFp32(2, 4).ProcessAll([new float[5], new float[5]], new float[5], new float[4]));
+        ExpectThrows<ArgumentException>("Multichannel ProcessAll short error", () => new MultichannelNlmsFilterFp32(2, 4).ProcessAll([new float[5], new float[5]], new float[5], new float[5], new float[4]));
+        ExpectThrows<ArgumentNullException>("Multichannel ProcessAll null", () => new MultichannelNlmsFilterFp32(2, 4).ProcessAll(null!, new float[5], new float[5]));
     }
 
     // ---------------------------------------------------------------- Volterra NLMS
@@ -1015,7 +1028,7 @@ internal static class AdaptiveExt_011_test
         const int n1 = 8, m = 4, length = 40000;
         var rng = new Random(8);
 
-        var reference = new VolterraNlmsFilter(n1, m);
+        var reference = new VolterraNlmsFilterFp32(n1, m);
         var h1 = new double[n1];
         for (var k = 0; k < n1; k++)
             h1[k] = Gauss(rng) * 0.6 / (1 + k);
@@ -1045,8 +1058,8 @@ internal static class AdaptiveExt_011_test
             x[t] = (float)(0.8 * Gauss(rng));
         var d = Respond(x);
 
-        var filter = new VolterraNlmsFilter(n1, m, 0.4f, 0.4f, 1e-3f);
-        var linear = new NlmsFilter(n1, 0.8f, 1e-3f);
+        var filter = new VolterraNlmsFilterFp32(n1, m, 0.4f, 0.4f, 1e-3f);
+        var linear = new NlmsFilterFp32(n1, 0.8f, 1e-3f);
         var y = new float[length];
         var e = new float[length];
         var el = new float[length];
@@ -1136,18 +1149,18 @@ internal static class AdaptiveExt_011_test
             Expect("Volterra frozen filter reproduces the system on new data", Db(num / den) < -80, $"{Db(num / den):F1} dB");
 
             filter.Reset();
-            var viaApply = filter.ApplyTo(Signal.FromCopy(test, 1)).Samples.ToArray();
+            var viaApply = filter.ApplyTo(SignalFp32.FromCopy(test, 1)).Samples.ToArray();
             ExpectClose("Volterra ApplyTo ≡ the sample loop", viaApply, frozen, 0);
         }
 
         // a long linear part would send ApplyTo through overlap-save, which would drop the quadratic part
         {
-            var long1 = new VolterraNlmsFilter(80, 3);
+            var long1 = new VolterraNlmsFilterFp32(80, 3);
             long1.InitQuadratic([1f, 0f, 0f, 1f, 0f, 1f]);
             var input = new float[500];
             for (var t = 0; t < input.Length; t++)
                 input[t] = (float)Gauss(rng);
-            var viaApply = long1.ApplyTo(Signal.FromCopy(input, 1)).Samples.ToArray();
+            var viaApply = long1.ApplyTo(SignalFp32.FromCopy(input, 1)).Samples.ToArray();
             long1.Reset();
             var viaLoop = long1.ProcessAllSamples(input);
             ExpectClose("Volterra ApplyTo with a long linear part keeps the quadratic part", viaApply, viaLoop, 0);
@@ -1156,7 +1169,7 @@ internal static class AdaptiveExt_011_test
 
         // Reset / Init / InitQuadratic
         {
-            var f = new VolterraNlmsFilter(4, 2);
+            var f = new VolterraNlmsFilterFp32(4, 2);
             f.InitQuadratic([1f, 2f, 3f]);
             f.Reset();
             Expect("Volterra Reset keeps the quadratic coefficients", f.QuadraticKernel.SequenceEqual([1f, 2f, 3f]));
@@ -1171,7 +1184,7 @@ internal static class AdaptiveExt_011_test
         }
 
         {
-            var f = new VolterraNlmsFilter(5, 3);
+            var f = new VolterraNlmsFilterFp32(5, 3);
             var seen = new HashSet<int>();
             var layout = true;
             var expected = 0;
@@ -1186,14 +1199,14 @@ internal static class AdaptiveExt_011_test
             ExpectThrows<ArgumentOutOfRangeException>("Volterra QuadraticIndex negative", () => f.QuadraticIndex(0, -1));
         }
 
-        ExpectThrows<ArgumentException>("Volterra order 0", () => new VolterraNlmsFilter(0, 1));
-        ExpectThrows<ArgumentException>("Volterra quadratic order 0", () => new VolterraNlmsFilter(4, 0));
-        ExpectThrows<ArgumentException>("Volterra quadratic order above the linear order", () => new VolterraNlmsFilter(4, 5));
-        ExpectThrows<ArgumentException>("Volterra mu 0", () => new VolterraNlmsFilter(4, 2, 0f));
-        ExpectThrows<ArgumentException>("Volterra quadratic mu 0", () => new VolterraNlmsFilter(4, 2, 0.5f, 0f));
-        ExpectThrows<ArgumentException>("Volterra mu + quadratic mu ≥ 2", () => new VolterraNlmsFilter(4, 2, 1.2f, 0.8f));
-        ExpectThrows<ArgumentException>("Volterra negative eps", () => new VolterraNlmsFilter(4, 2, 0.3f, 0.3f, -1f));
-        ExpectThrows<ArgumentException>("Volterra InitQuadratic wrong length", () => new VolterraNlmsFilter(4, 2).InitQuadratic(new float[4]));
+        ExpectThrows<ArgumentException>("Volterra order 0", () => new VolterraNlmsFilterFp32(0, 1));
+        ExpectThrows<ArgumentException>("Volterra quadratic order 0", () => new VolterraNlmsFilterFp32(4, 0));
+        ExpectThrows<ArgumentException>("Volterra quadratic order above the linear order", () => new VolterraNlmsFilterFp32(4, 5));
+        ExpectThrows<ArgumentException>("Volterra mu 0", () => new VolterraNlmsFilterFp32(4, 2, 0f));
+        ExpectThrows<ArgumentException>("Volterra quadratic mu 0", () => new VolterraNlmsFilterFp32(4, 2, 0.5f, 0f));
+        ExpectThrows<ArgumentException>("Volterra mu + quadratic mu ≥ 2", () => new VolterraNlmsFilterFp32(4, 2, 1.2f, 0.8f));
+        ExpectThrows<ArgumentException>("Volterra negative eps", () => new VolterraNlmsFilterFp32(4, 2, 0.3f, 0.3f, -1f));
+        ExpectThrows<ArgumentException>("Volterra InitQuadratic wrong length", () => new VolterraNlmsFilterFp32(4, 2).InitQuadratic(new float[4]));
     }
 
     // ---------------------------------------------------------------- kernel LMS
@@ -1208,8 +1221,8 @@ internal static class AdaptiveExt_011_test
             x[n + 1] = (float)(1 - 1.4 * x[n] * x[n] + 0.3 * x[n - 1]);
 
         {
-            var klms = new KernelLmsFilter(2, 0.5f, 0.5f, 0.1f);
-            var linear = new NlmsFilter(2, 0.5f, 1e-3f);
+            var klms = new KernelLmsFilterFp32(2, 0.5f, 0.5f, 0.1f);
+            var linear = new NlmsFilterFp32(2, 0.5f, 1e-3f);
             double train = 0, trainLinear = 0, trainPower = 0;
             const int half = 3000;
             for (var n = 0; n < half; n++)
@@ -1247,7 +1260,7 @@ internal static class AdaptiveExt_011_test
 
         {
             // a non-finite sample must neither throw on a full dictionary nor poison the dictionary
-            var full = new KernelLmsFilter(1, 0.5f, 0.5f, 0.01f, 3);
+            var full = new KernelLmsFilterFp32(1, 0.5f, 0.5f, 0.01f, 3);
             for (var i = 0; i < 10; i++)
                 full.Process(i, i);
             var threw = false;
@@ -1263,7 +1276,7 @@ internal static class AdaptiveExt_011_test
             Expect("QKLMS: a NaN sample on a full dictionary does not throw", !threw);
             Expect("QKLMS: the output is finite after a NaN sample", float.IsFinite(full.Process(2f)));
 
-            var open = new KernelLmsFilter(2);
+            var open = new KernelLmsFilterFp32(2);
             for (var i = 0; i < 50; i++)
                 open.Process((float)Math.Sin(i), (float)Math.Cos(i));
             var size = open.DictionarySize;
@@ -1277,7 +1290,7 @@ internal static class AdaptiveExt_011_test
 
         {
             // the kernel and the update rule on a hand-made example: one center at u = 1 with the coefficient mu · d = 0.25
-            var klms = new KernelLmsFilter(1, 0.5f, 0.5f, 0.1f);
+            var klms = new KernelLmsFilterFp32(1, 0.5f, 0.5f, 0.1f);
             var first = klms.Process(1f, 0.5f);
             var apart = klms.Process(1.5f);
             Expect("QKLMS: the first output is zero and creates a center", first == 0f && klms.DictionarySize == 1);
@@ -1295,7 +1308,7 @@ internal static class AdaptiveExt_011_test
         {
             // static nonlinearity y = sin(2u)
             var rng = new Random(2);
-            var klms = new KernelLmsFilter(1, 0.5f, 0.4f, 0.05f);
+            var klms = new KernelLmsFilterFp32(1, 0.5f, 0.4f, 0.05f);
             double e = 0, p = 0;
             for (var n = 0; n < 5000; n++)
             {
@@ -1315,7 +1328,7 @@ internal static class AdaptiveExt_011_test
 
         {
             // the dictionary stops growing at its limit
-            var klms = new KernelLmsFilter(2, 0.5f, 0.5f, 0f, 100);
+            var klms = new KernelLmsFilterFp32(2, 0.5f, 0.5f, 0f, 100);
             for (var n = 0; n < 1000; n++)
                 klms.Process(x[n], x[n + 1]);
             Expect("QKLMS dictionary limit", klms.DictionarySize == 100 && klms.MaxDictionarySize == 100, $"{klms.DictionarySize}");
@@ -1324,8 +1337,8 @@ internal static class AdaptiveExt_011_test
 
         {
             // ProcessAll ≡ a sample loop
-            var a = new KernelLmsFilter(2);
-            var b = new KernelLmsFilter(2);
+            var a = new KernelLmsFilterFp32(2);
+            var b = new KernelLmsFilterFp32(2);
             var output = new float[500];
             var error = new float[500];
             a.ProcessAll(x.AsSpan(0, 500), x.AsSpan(1, 500), output, error);
@@ -1337,14 +1350,14 @@ internal static class AdaptiveExt_011_test
             ExpectClose("QKLMS ProcessAll error", error, expectedError, 0);
         }
 
-        ExpectThrows<ArgumentException>("QKLMS order 0", () => new KernelLmsFilter(0));
-        ExpectThrows<ArgumentException>("QKLMS mu 0", () => new KernelLmsFilter(2, 0f));
-        ExpectThrows<ArgumentException>("QKLMS kernel width 0", () => new KernelLmsFilter(2, 0.5f, 0f));
-        ExpectThrows<ArgumentOutOfRangeException>("QKLMS negative quantization", () => new KernelLmsFilter(2, 0.5f, 1f, -0.1f));
-        ExpectThrows<ArgumentException>("QKLMS dictionary size 0", () => new KernelLmsFilter(2, 0.5f, 1f, 0.1f, 0));
-        ExpectThrows<ArgumentException>("QKLMS ProcessAll length mismatch", () => new KernelLmsFilter(2).ProcessAll(new float[5], new float[4], new float[5]));
-        ExpectThrows<ArgumentException>("QKLMS ProcessAll short output", () => new KernelLmsFilter(2).ProcessAll(new float[5], new float[5], new float[4]));
-        ExpectThrows<ArgumentException>("QKLMS ProcessAll short error", () => new KernelLmsFilter(2).ProcessAll(new float[5], new float[5], new float[5], new float[4]));
+        ExpectThrows<ArgumentException>("QKLMS order 0", () => new KernelLmsFilterFp32(0));
+        ExpectThrows<ArgumentException>("QKLMS mu 0", () => new KernelLmsFilterFp32(2, 0f));
+        ExpectThrows<ArgumentException>("QKLMS kernel width 0", () => new KernelLmsFilterFp32(2, 0.5f, 0f));
+        ExpectThrows<ArgumentOutOfRangeException>("QKLMS negative quantization", () => new KernelLmsFilterFp32(2, 0.5f, 1f, -0.1f));
+        ExpectThrows<ArgumentException>("QKLMS dictionary size 0", () => new KernelLmsFilterFp32(2, 0.5f, 1f, 0.1f, 0));
+        ExpectThrows<ArgumentException>("QKLMS ProcessAll length mismatch", () => new KernelLmsFilterFp32(2).ProcessAll(new float[5], new float[4], new float[5]));
+        ExpectThrows<ArgumentException>("QKLMS ProcessAll short output", () => new KernelLmsFilterFp32(2).ProcessAll(new float[5], new float[5], new float[4]));
+        ExpectThrows<ArgumentException>("QKLMS ProcessAll short error", () => new KernelLmsFilterFp32(2).ProcessAll(new float[5], new float[5], new float[5], new float[4]));
     }
 
     // ---------------------------------------------------------------- buffers that overlap
@@ -1359,10 +1372,10 @@ internal static class AdaptiveExt_011_test
         {
             var inPlace = d.ToArray();
             var error = new float[length];
-            new LmsFilter(6, 0.01f).ProcessAll(x, inPlace, inPlace, error);
+            new LmsFilterFp32(6, 0.01f).ProcessAll(x, inPlace, inPlace, error);
             var expectedOutput = new float[length];
             var expectedError = new float[length];
-            new LmsFilter(6, 0.01f).ProcessAll(x, d, expectedOutput, expectedError);
+            new LmsFilterFp32(6, 0.01f).ProcessAll(x, d, expectedOutput, expectedError);
             ExpectClose("ProcessAll with output = desired: output", inPlace, expectedOutput, 0);
             ExpectClose("ProcessAll with output = desired: error", error, expectedError, 0);
         }
@@ -1371,10 +1384,10 @@ internal static class AdaptiveExt_011_test
             var other = x.Reverse().ToArray();
             var inPlace = d.ToArray();
             var error = new float[length];
-            new MultichannelNlmsFilter(2, 6).ProcessAll([x, other], inPlace, inPlace, error);
+            new MultichannelNlmsFilterFp32(2, 6).ProcessAll([x, other], inPlace, inPlace, error);
             var expectedOutput = new float[length];
             var expectedError = new float[length];
-            new MultichannelNlmsFilter(2, 6).ProcessAll([x, other], d, expectedOutput, expectedError);
+            new MultichannelNlmsFilterFp32(2, 6).ProcessAll([x, other], d, expectedOutput, expectedError);
             ExpectClose("Multichannel ProcessAll with output = desired: output", inPlace, expectedOutput, 0);
             ExpectClose("Multichannel ProcessAll with output = desired: error", error, expectedError, 0);
         }
@@ -1384,10 +1397,10 @@ internal static class AdaptiveExt_011_test
             var cd = d.Select(v => new ComplexFp32(v, -v)).ToArray();
             var inPlace = cd.ToArray();
             var error = new ComplexFp32[length];
-            new ComplexNlmsFilter(6).ProcessAll(cx, inPlace, inPlace, error);
+            new ComplexNlmsFilterFp32(6).ProcessAll(cx, inPlace, inPlace, error);
             var expectedOutput = new ComplexFp32[length];
             var expectedError = new ComplexFp32[length];
-            new ComplexNlmsFilter(6).ProcessAll(cx, cd, expectedOutput, expectedError);
+            new ComplexNlmsFilterFp32(6).ProcessAll(cx, cd, expectedOutput, expectedError);
             Expect("Complex ProcessAll with output = desired: output", inPlace.SequenceEqual(expectedOutput));
             Expect("Complex ProcessAll with output = desired: error", error.SequenceEqual(expectedError));
         }
@@ -1395,26 +1408,26 @@ internal static class AdaptiveExt_011_test
         {
             var inPlace = d.ToArray();
             var error = new float[length];
-            new KernelLmsFilter(2).ProcessAll(x, inPlace, inPlace, error);
+            new KernelLmsFilterFp32(2).ProcessAll(x, inPlace, inPlace, error);
             var expectedOutput = new float[length];
             var expectedError = new float[length];
-            new KernelLmsFilter(2).ProcessAll(x, d, expectedOutput, expectedError);
+            new KernelLmsFilterFp32(2).ProcessAll(x, d, expectedOutput, expectedError);
             ExpectClose("QKLMS ProcessAll with output = desired: output", inPlace, expectedOutput, 0);
             ExpectClose("QKLMS ProcessAll with output = desired: error", error, expectedError, 0);
         }
     }
 
-    // ---------------------------------------------------------------- argument validation of the AdaptiveFilter-derived classes
+    // ---------------------------------------------------------------- argument validation of the AdaptiveFilterFp32-derived classes
 
     static void ArgumentValidation()
     {
-        ExpectThrows<ArgumentException>("NSS-LMS mu 0", () => new NssLmsFilter(4, 0f));
-        ExpectThrows<ArgumentException>("NSS-LMS negative eps", () => new NssLmsFilter(4, 0.1f, -1f));
-        ExpectThrows<ArgumentException>("NSS-LMS order 0", () => new NssLmsFilter(0));
-        ExpectThrows<ArgumentException>("OC-NLMS mu 0", () => new OcNlmsFilter(4, 0f));
-        ExpectThrows<ArgumentException>("OC-NLMS negative eps", () => new OcNlmsFilter(4, 0.1f, -1f));
-        ExpectThrows<ArgumentException>("OC-NLMS memory 1", () => new OcNlmsFilter(4, 0.1f, 1f, 1));
-        ExpectThrows<ArgumentException>("OC-NLMS order 0", () => new OcNlmsFilter(0));
+        ExpectThrows<ArgumentException>("NSS-LMS mu 0", () => new NssLmsFilterFp32(4, 0f));
+        ExpectThrows<ArgumentException>("NSS-LMS negative eps", () => new NssLmsFilterFp32(4, 0.1f, -1f));
+        ExpectThrows<ArgumentException>("NSS-LMS order 0", () => new NssLmsFilterFp32(0));
+        ExpectThrows<ArgumentException>("OC-NLMS mu 0", () => new OcNlmsFilterFp32(4, 0f));
+        ExpectThrows<ArgumentException>("OC-NLMS negative eps", () => new OcNlmsFilterFp32(4, 0.1f, -1f));
+        ExpectThrows<ArgumentException>("OC-NLMS memory 1", () => new OcNlmsFilterFp32(4, 0.1f, 1f, 1));
+        ExpectThrows<ArgumentException>("OC-NLMS order 0", () => new OcNlmsFilterFp32(0));
     }
 
     // ---------------------------------------------------------------- helpers
@@ -1461,6 +1474,39 @@ internal static class AdaptiveExt_011_test
     /// Exact least-squares weights at the time <paramref name="t"/> for prewindowed data: either all samples weighted by lambda^(t-s) with the
     /// diagonal loading delta·lambda^(t+1), or (finite <paramref name="window"/>) the last <paramref name="window"/> samples with the loading delta.
     /// </summary>
+    static double Relative(double[] w, double[] exact)
+    {
+        double dw = 0, scale = 1;
+        for (var k = 0; k < w.Length; k++)
+        {
+            dw = Math.Max(dw, Math.Abs(w[k] - exact[k]));
+            scale = Math.Max(scale, Math.Abs(exact[k]));
+        }
+        return dw / scale;
+    }
+
+    static double Relative(float[] w, double[] exact)
+    {
+        double dw = 0, scale = 1;
+        for (var k = 0; k < w.Length; k++)
+        {
+            dw = Math.Max(dw, Math.Abs(w[k] - exact[k]));
+            scale = Math.Max(scale, Math.Abs(exact[k]));
+        }
+        return dw / scale;
+    }
+
+    static double Relative(float[] left, float[] right)
+    {
+        double dw = 0, scale = 1;
+        for (var k = 0; k < left.Length; k++)
+        {
+            dw = Math.Max(dw, Math.Abs(left[k] - right[k]));
+            scale = Math.Max(scale, Math.Abs(right[k]));
+        }
+        return dw / scale;
+    }
+
     static double[] DirectLs(float[] x, float[] d, int n, int t, double lambda, double delta, int window = int.MaxValue)
     {
         var a = new double[n, n];
@@ -1561,7 +1607,7 @@ internal static class AdaptiveExt_011_test
         return (x, d);
     }
 
-    static void Feed(AdaptiveFilter filter, float[] x, float[] d)
+    static void Feed(AdaptiveFilterFp32 filter, float[] x, float[] d)
     {
         for (var t = 0; t < x.Length; t++)
             filter.Process(x[t], d[t]);

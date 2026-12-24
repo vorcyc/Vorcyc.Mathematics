@@ -11,15 +11,15 @@ namespace Vorcyc.Mathematics.DeepLearning.Integration.Frontends;
 /// </summary>
 public sealed class BatchStftMagnitudeLayer : BatchLayerBase<float>
 {
-    private readonly Stft _stft;
-    private readonly ThreadLocal<Stft> _parallelStft;
+    private readonly StftFp32 _stft;
+    private readonly ThreadLocal<StftFp32> _parallelStft;
     private readonly int _windowSize;
     private readonly int _hopSize;
     private readonly int _frequencyBins;
     private readonly bool _normalizeSpectrum;
 
     /// <summary>
-    /// Creates an STFT magnitude layer with the same parameters as <see cref="Stft"/>.
+    /// Creates an STFT magnitude layer with the same parameters as <see cref="StftFp32"/>.
     /// </summary>
     public BatchStftMagnitudeLayer(
         int windowSize,
@@ -42,8 +42,8 @@ public sealed class BatchStftMagnitudeLayer : BatchLayerBase<float>
         _windowSize = windowSize;
         _hopSize = hopSize;
         _normalizeSpectrum = normalizeSpectrum;
-        _stft = new Stft(windowSize, hopSize, window, fftSize);
-        _parallelStft = new ThreadLocal<Stft>(() => new Stft(windowSize, hopSize, window, fftSize));
+        _stft = new StftFp32(windowSize, hopSize, window, fftSize);
+        _parallelStft = new ThreadLocal<StftFp32>(() => new StftFp32(windowSize, hopSize, window, fftSize));
         _frequencyBins = StftLayoutHelper.FrequencyBinCount(_stft.Size);
     }
 
@@ -77,9 +77,9 @@ public sealed class BatchStftMagnitudeLayer : BatchLayerBase<float>
             outputShape.Channels);
 
         long workPer = (long)input.Channels * outputShape.Height * _frequencyBins;
-        if (ComputingContextExecution.UseParallelIndexed(null, input.Batch, workPer))
+        if (NeuralParallel.ShouldParallelize(input.Batch, workPer))
         {
-            ComputingContextExecution.ForEach(null, 0, input.Batch, n =>
+            NeuralParallel.ForEach(0, input.Batch, n =>
                 ProcessBatchItem(input, output, n, _parallelStft.Value!), workPer);
         }
         else
@@ -101,7 +101,7 @@ public sealed class BatchStftMagnitudeLayer : BatchLayerBase<float>
         return FrontendTensorOps.ZeroGradLike(CachedInput!);
     }
 
-    private void ProcessBatchItem(BatchTensor<float> input, BatchTensor<float> output, int batchIndex, Stft stft)
+    private void ProcessBatchItem(BatchTensor<float> input, BatchTensor<float> output, int batchIndex, StftFp32 stft)
     {
         var waveform = new float[input.Channels];
         for (var i = 0; i < input.Channels; i++)
@@ -135,4 +135,4 @@ public sealed class BatchStftMagnitudeLayer : BatchLayerBase<float>
         }
     }
 }
-
+

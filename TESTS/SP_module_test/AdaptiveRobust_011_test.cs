@@ -12,7 +12,7 @@ namespace SP_module_test;
 /// (3) one NaN or infinite sample (an input or a desired sample) poisoned the weights and the state of nearly every algorithm for good,
 /// (4) <c>eps = 0</c> let the step of the complex NLMS and of the NSS-LMS overflow for a regressor with a tiny power,
 /// (5) the sliding-window RLS retried its refresh at every sample after a failure, GNGD adapted its regularization from a stale previous step,
-/// (6) <c>ComplexAdaptiveFilter.Weights</c> and <c>MultichannelNlmsFilter.GetWeights</c> were live views of the taps.
+/// (6) <c>ComplexAdaptiveFilterFp32.Weights</c> and <c>MultichannelNlmsFilterFp32.GetWeights</c> were live views of the taps.
 /// </summary>
 internal static class AdaptiveRobust_011_test
 {
@@ -72,9 +72,9 @@ internal static class AdaptiveRobust_011_test
 
     static void ConstructorArgumentsAreValidated()
     {
-        var ns = typeof(LmsFilter).Namespace;
-        var types = typeof(LmsFilter).Assembly.GetTypes()
-            .Where(t => t.IsPublic && t.IsClass && !t.IsAbstract && t.Namespace == ns)
+        var ns = typeof(LmsFilterFp32).Namespace;
+        var types = typeof(LmsFilterFp32).Assembly.GetTypes()
+            .Where(t => t.IsPublic && t.IsClass && !t.IsAbstract && !t.IsGenericTypeDefinition && t.Namespace == ns)
             .OrderBy(t => t.Name)
             .ToArray();
         Expect("the adaptive classes are found", types.Length >= 35, $"{types.Length} classes");
@@ -85,8 +85,8 @@ internal static class AdaptiveRobust_011_test
         {
             var parameters = ctor.GetParameters();
 
-            // FxLmsFilter (a span) and the line enhancer around a given filter are checked on their own
-            if (parameters.Any(p => p.ParameterType.IsByRefLike || typeof(AdaptiveFilter).IsAssignableFrom(p.ParameterType)))
+            // FxLmsFilterFp32 (a span) and the line enhancer around a given filter are checked on their own
+            if (parameters.Any(p => p.ParameterType.IsByRefLike || typeof(AdaptiveFilterFp32).IsAssignableFrom(p.ParameterType)))
                 continue;
 
             var label = $"{type.Name}({string.Join(", ", parameters.Select(p => p.Name))})";
@@ -146,13 +146,13 @@ internal static class AdaptiveRobust_011_test
         Expect("the constructors are exercised", tested >= 34, $"{tested} constructors");
 
         // what is valid stays valid
-        ExpectNoThrow("LMS leakage · mu = 0.5", () => new LmsFilter(8, 0.5f, 1f));
-        ExpectNoThrow("LMS leakage · mu = 1", () => new LmsFilter(8, 0.5f, 2f));
-        ExpectNoThrow("NLMS eps = 0", () => new NlmsFilter(8, 0.5f, 0f));
-        ExpectNoThrow("NLMS with leakage", () => new NlmsFilter(8, 1f, 1f, 0.5f));
-        ExpectNoThrow("VSS-LMS with explicit bounds", () => new VssLmsFilter(8, 0.01f, 0.9f, 1e-3f, 0.001f, 0.05f, 0.5f));
-        ExpectNoThrow("GASS-LMS with explicit bounds", () => new GassLmsFilter(8, GassVariant.Ang, 0.01f, 1e-3f, 0.9f, 0.001f, 0.05f, 0.5f));
-        ExpectNoThrow("complex NLMS eps = 0", () => new ComplexNlmsFilter(4, 0.5f, 0f));
+        ExpectNoThrow("LMS leakage · mu = 0.5", () => new LmsFilterFp32(8, 0.5f, 1f));
+        ExpectNoThrow("LMS leakage · mu = 1", () => new LmsFilterFp32(8, 0.5f, 2f));
+        ExpectNoThrow("NLMS eps = 0", () => new NlmsFilterFp32(8, 0.5f, 0f));
+        ExpectNoThrow("NLMS with leakage", () => new NlmsFilterFp32(8, 1f, 1f, 0.5f));
+        ExpectNoThrow("VSS-LMS with explicit bounds", () => new VssLmsFilterFp32(8, 0.01f, 0.9f, 1e-3f, 0.001f, 0.05f, 0.5f));
+        ExpectNoThrow("GASS-LMS with explicit bounds", () => new GassLmsFilterFp32(8, GassVariant.Ang, 0.01f, 1e-3f, 0.9f, 0.001f, 0.05f, 0.5f));
+        ExpectNoThrow("complex NLMS eps = 0", () => new ComplexNlmsFilterFp32(4, 0.5f, 0f));
     }
 
     static bool TryValidArgument(ParameterInfo p, out object? value)
@@ -199,15 +199,15 @@ internal static class AdaptiveRobust_011_test
         {
             var steps = Enumerable.Repeat(0.01f, 8).ToArray();
             steps[3] = bad;
-            ExpectThrows<ArgumentException>($"variable step LMS: mu[3] = {bad}", () => new VariableStepLmsFilter(8, steps));
+            ExpectThrows<ArgumentException>($"variable step LMS: mu[3] = {bad}", () => new VariableStepLmsFilterFp32(8, steps));
         }
-        ExpectThrows<ArgumentException>("variable step LMS: leakage · mu above 1", () => new VariableStepLmsFilter(8, Enumerable.Repeat(0.01f, 8).ToArray(), 1e9f));
-        ExpectThrows<ArgumentException>("variable step LMS: 7 steps for the order 8", () => new VariableStepLmsFilter(8, Enumerable.Repeat(0.01f, 7).ToArray()));
-        ExpectNoThrow("variable step LMS: valid steps and leakage", () => new VariableStepLmsFilter(8, Enumerable.Repeat(0.01f, 8).ToArray(), 10f));
+        ExpectThrows<ArgumentException>("variable step LMS: leakage · mu above 1", () => new VariableStepLmsFilterFp32(8, Enumerable.Repeat(0.01f, 8).ToArray(), 1e9f));
+        ExpectThrows<ArgumentException>("variable step LMS: 7 steps for the order 8", () => new VariableStepLmsFilterFp32(8, Enumerable.Repeat(0.01f, 7).ToArray()));
+        ExpectNoThrow("variable step LMS: valid steps and leakage", () => new VariableStepLmsFilterFp32(8, Enumerable.Repeat(0.01f, 8).ToArray(), 10f));
 
         // the steps are copied: the array of the caller cannot be changed to NaN behind the validation
         var shared = Enumerable.Repeat(0.01f, 4).ToArray();
-        var filter = new VariableStepLmsFilter(4, shared);
+        var filter = new VariableStepLmsFilterFp32(4, shared);
         shared[0] = float.NaN;
         var rng = new Random(7);
         for (var i = 0; i < 100; i++)
@@ -217,16 +217,16 @@ internal static class AdaptiveRobust_011_test
         // FxLMS
         float[] path = [0f, 0.8f, 0.3f];
         foreach (var bad in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity, 0f, -1f })
-            ExpectThrows<ArgumentException>($"FxLMS: mu = {bad}", () => new FxLmsFilter(8, path, bad));
+            ExpectThrows<ArgumentException>($"FxLMS: mu = {bad}", () => new FxLmsFilterFp32(8, path, bad));
         foreach (var bad in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity, -1f })
         {
-            ExpectThrows<ArgumentException>($"FxLMS: eps = {bad}", () => new FxLmsFilter(8, path, 0.1f, true, bad));
-            ExpectThrows<ArgumentException>($"FxLMS: leakage = {bad}", () => new FxLmsFilter(8, path, 0.1f, true, 1e-3f, bad));
+            ExpectThrows<ArgumentException>($"FxLMS: eps = {bad}", () => new FxLmsFilterFp32(8, path, 0.1f, true, bad));
+            ExpectThrows<ArgumentException>($"FxLMS: leakage = {bad}", () => new FxLmsFilterFp32(8, path, 0.1f, true, 1e-3f, bad));
         }
-        ExpectThrows<ArgumentException>("FxLMS: leakage · mu above 1", () => new FxLmsFilter(8, path, 0.1f, true, 1e-3f, 1e9f));
+        ExpectThrows<ArgumentException>("FxLMS: leakage · mu above 1", () => new FxLmsFilterFp32(8, path, 0.1f, true, 1e-3f, 1e9f));
         foreach (var bad in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
-            ExpectThrows<ArgumentException>($"FxLMS: secondary path with {bad}", () => new FxLmsFilter(8, new[] { 0f, bad, 0.3f }));
-        ExpectNoThrow("FxLMS: valid arguments", () => new FxLmsFilter(8, path, 0.1f, true, 0f, 1f));
+            ExpectThrows<ArgumentException>($"FxLMS: secondary path with {bad}", () => new FxLmsFilterFp32(8, new[] { 0f, bad, 0.3f }));
+        ExpectNoThrow("FxLMS: valid arguments", () => new FxLmsFilterFp32(8, path, 0.1f, true, 0f, 1f));
     }
 
     // ---------------------------------------------------------------- sizes
@@ -234,23 +234,23 @@ internal static class AdaptiveRobust_011_test
     static void SizesThatOverflowAreRejected()
     {
         // every size is picked so that the product wraps around in int arithmetic (or the array could not be created), while nothing large is allocated before the check
-        ExpectThrows<ArgumentException>("LMS: order int.MaxValue", () => new LmsFilter(int.MaxValue));
-        ExpectThrows<ArgumentException>("complex LMS: order int.MaxValue", () => new ComplexLmsFilter(int.MaxValue));
-        ExpectThrows<ArgumentException>("RLS: order 46341", () => new RlsFilter(46341));
-        ExpectThrows<ArgumentException>("QRD-RLS: order 46341", () => new QrdRlsFilter(46341));
-        ExpectThrows<ArgumentException>("complex RLS: order 46341", () => new ComplexRlsFilter(46341));
-        ExpectThrows<ArgumentException>("sliding-window RLS: order 46341, window 46341", () => new SlidingWindowRlsFilter(46341, 46341));
-        ExpectThrows<ArgumentException>("LSL: stages 46341", () => new LslLatticeFilter(46341));
-        ExpectThrows<ArgumentException>("GAL: stages int.MaxValue", () => new GalLatticeFilter(int.MaxValue));
-        ExpectThrows<ArgumentException>("multichannel NLMS: 65536 channels of order 32768", () => new MultichannelNlmsFilter(65536, 32768));
-        ExpectThrows<ArgumentException>("Volterra NLMS: quadratic order 65536", () => new VolterraNlmsFilter(65536, 65536));
-        ExpectThrows<ArgumentException>("APA: projection order 46341", () => new ApaFilter(8, 46341));
-        ExpectThrows<ArgumentException>("kernel LMS: 100000 centers of order 100000", () => new KernelLmsFilter(100000, 0.5f, 1f, 0.1f, 100000));
-        ExpectThrows<ArgumentException>("sinusoidal canceller: 2^30 harmonics", () => new SinusoidalInterferenceCanceller(1e-10, 1 << 30));
+        ExpectThrows<ArgumentException>("LMS: order int.MaxValue", () => new LmsFilterFp32(int.MaxValue));
+        ExpectThrows<ArgumentException>("complex LMS: order int.MaxValue", () => new ComplexLmsFilterFp32(int.MaxValue));
+        ExpectThrows<ArgumentException>("RLS: order 46341", () => new RlsFilterFp32(46341));
+        ExpectThrows<ArgumentException>("QRD-RLS: order 46341", () => new QrdRlsFilterFp32(46341));
+        ExpectThrows<ArgumentException>("complex RLS: order 46341", () => new ComplexRlsFilterFp32(46341));
+        ExpectThrows<ArgumentException>("sliding-window RLS: order 46341, window 46341", () => new SlidingWindowRlsFilterFp32(46341, 46341));
+        ExpectThrows<ArgumentException>("LSL: stages 46341", () => new LslLatticeFilterFp32(46341));
+        ExpectThrows<ArgumentException>("GAL: stages int.MaxValue", () => new GalLatticeFilterFp32(int.MaxValue));
+        ExpectThrows<ArgumentException>("multichannel NLMS: 65536 channels of order 32768", () => new MultichannelNlmsFilterFp32(65536, 32768));
+        ExpectThrows<ArgumentException>("Volterra NLMS: quadratic order 65536", () => new VolterraNlmsFilterFp32(65536, 65536));
+        ExpectThrows<ArgumentException>("APA: projection order 46341", () => new ApaFilterFp32(8, 46341));
+        ExpectThrows<ArgumentException>("kernel LMS: 100000 centers of order 100000", () => new KernelLmsFilterFp32(100000, 0.5f, 1f, 0.1f, 100000));
+        ExpectThrows<ArgumentException>("sinusoidal canceller: 2^30 harmonics", () => new SinusoidalInterferenceCancellerFp32(1e-10, 1 << 30));
 
-        ExpectNoThrow("RLS: order 256", () => new RlsFilter(256));
-        ExpectNoThrow("LSL: stages 256", () => new LslLatticeFilter(256));
-        ExpectNoThrow("Volterra NLMS: quadratic order 64", () => new VolterraNlmsFilter(64, 64));
+        ExpectNoThrow("RLS: order 256", () => new RlsFilterFp32(256));
+        ExpectNoThrow("LSL: stages 256", () => new LslLatticeFilterFp32(256));
+        ExpectNoThrow("Volterra NLMS: quadratic order 64", () => new VolterraNlmsFilterFp32(64, 64));
     }
 
     // ---------------------------------------------------------------- non-finite samples
@@ -321,31 +321,31 @@ internal static class AdaptiveRobust_011_test
 
     static void NonFiniteSamplesAdaptiveFilters()
     {
-        (string Name, Func<AdaptiveFilter> Make)[] filters =
+        (string Name, Func<AdaptiveFilterFp32> Make)[] filters =
         [
-            ("LMS", () => new LmsFilter(8, 0.02f)),
-            ("LMF", () => new LmfFilter(8, 0.02f)),
-            ("NLMS", () => new NlmsFilter(8, 0.5f, 1e-3f)),
-            ("NLMF", () => new NlmfFilter(8, 0.05f, 1e-3f)),
-            ("sign-sign LMS", () => new SignLmsFilter(8, 0.002f)),
-            ("sign-error LMS", () => new SignErrorLmsFilter(8, 0.002f)),
-            ("sign-data LMS", () => new SignDataLmsFilter(8, 0.005f)),
-            ("NSS-LMS", () => new NssLmsFilter(8, 0.05f, 1e-3f)),
-            ("variable step LMS", () => new VariableStepLmsFilter(8, Enumerable.Repeat(0.02f, 8).ToArray())),
-            ("VSS-LMS", () => new VssLmsFilter(8)),
-            ("GASS-LMS", () => new GassLmsFilter(8)),
-            ("GMCC", () => new GmccFilter(8, 0.05f)),
-            ("least-lncosh", () => new LlncoshFilter(8, 0.05f)),
-            ("PNLMS", () => new PnlmsFilter(8, 0.5f)),
-            ("IPNLMS", () => new IpnlmsFilter(8, 0.5f)),
-            ("block LMS", () => new BlockLmsFilter(8, 16, 0.05f)),
-            ("GNGD", () => new GngdFilter(8, 0.5f)),
-            ("Volterra NLMS", () => new VolterraNlmsFilter(8, 3, 0.3f, 0.3f)),
-            ("APA", () => new ApaFilter(8, 4, 0.5f)),
-            ("RLS", () => new RlsFilter(8)),
-            ("QRD-RLS", () => new QrdRlsFilter(8)),
-            ("sliding-window RLS", () => new SlidingWindowRlsFilter(8, 64)),
-            ("OCNLMS", () => new OcNlmsFilter(8, 0.5f, 1e-2f)),
+            ("LMS", () => new LmsFilterFp32(8, 0.02f)),
+            ("LMF", () => new LmfFilterFp32(8, 0.02f)),
+            ("NLMS", () => new NlmsFilterFp32(8, 0.5f, 1e-3f)),
+            ("NLMF", () => new NlmfFilterFp32(8, 0.05f, 1e-3f)),
+            ("sign-sign LMS", () => new SignLmsFilterFp32(8, 0.002f)),
+            ("sign-error LMS", () => new SignErrorLmsFilterFp32(8, 0.002f)),
+            ("sign-data LMS", () => new SignDataLmsFilterFp32(8, 0.005f)),
+            ("NSS-LMS", () => new NssLmsFilterFp32(8, 0.05f, 1e-3f)),
+            ("variable step LMS", () => new VariableStepLmsFilterFp32(8, Enumerable.Repeat(0.02f, 8).ToArray())),
+            ("VSS-LMS", () => new VssLmsFilterFp32(8)),
+            ("GASS-LMS", () => new GassLmsFilterFp32(8)),
+            ("GMCC", () => new GmccFilterFp32(8, 0.05f)),
+            ("least-lncosh", () => new LlncoshFilterFp32(8, 0.05f)),
+            ("PNLMS", () => new PnlmsFilterFp32(8, 0.5f)),
+            ("IPNLMS", () => new IpnlmsFilterFp32(8, 0.5f)),
+            ("block LMS", () => new BlockLmsFilterFp32(8, 16, 0.05f)),
+            ("GNGD", () => new GngdFilterFp32(8, 0.5f)),
+            ("Volterra NLMS", () => new VolterraNlmsFilterFp32(8, 3, 0.3f, 0.3f)),
+            ("APA", () => new ApaFilterFp32(8, 4, 0.5f)),
+            ("RLS", () => new RlsFilterFp32(8)),
+            ("QRD-RLS", () => new QrdRlsFilterFp32(8)),
+            ("sliding-window RLS", () => new SlidingWindowRlsFilterFp32(8, 64)),
+            ("OCNLMS", () => new OcNlmsFilterFp32(8, 0.5f, 1e-2f)),
         ];
 
         var (x, d) = Data(1);
@@ -353,7 +353,7 @@ internal static class AdaptiveRobust_011_test
         var dd = (float[])d.Clone();
         Poison(xd, dd);
 
-        double Run(string name, Func<AdaptiveFilter> make, float[] input, float[] desired)
+        double Run(string name, Func<AdaptiveFilterFp32> make, float[] input, float[] desired)
         {
             var filter = make();
             var y = new float[N];
@@ -406,7 +406,7 @@ internal static class AdaptiveRobust_011_test
         xd[2000] = new ComplexFp32(float.PositiveInfinity, 0);
         dd[2500] = new ComplexFp32(float.NegativeInfinity, 0);
 
-        double Run(Func<ComplexAdaptiveFilter> make, ComplexFp32[] input, ComplexFp32[] desired)
+        double Run(Func<ComplexAdaptiveFilterFp32> make, ComplexFp32[] input, ComplexFp32[] desired)
         {
             var y = new ComplexFp32[N];
             make().ProcessAll(input, desired, y);
@@ -422,11 +422,11 @@ internal static class AdaptiveRobust_011_test
             return sum / Tail;
         }
 
-        (string Name, Func<ComplexAdaptiveFilter> Make)[] filters =
+        (string Name, Func<ComplexAdaptiveFilterFp32> Make)[] filters =
         [
-            ("complex LMS", () => new ComplexLmsFilter(4, 0.02f)),
-            ("complex NLMS", () => new ComplexNlmsFilter(4, 0.5f)),
-            ("complex RLS", () => new ComplexRlsFilter(4)),
+            ("complex LMS", () => new ComplexLmsFilterFp32(4, 0.02f)),
+            ("complex NLMS", () => new ComplexNlmsFilterFp32(4, 0.5f)),
+            ("complex RLS", () => new ComplexRlsFilterFp32(4)),
         ];
         foreach (var (name, make) in filters)
             CheckRecovery(name, Run(make, x, d), Run(make, xd, dd));
@@ -467,7 +467,7 @@ internal static class AdaptiveRobust_011_test
         double Run(float[][] input, float[] desired)
         {
             var y = new float[N];
-            new MultichannelNlmsFilter(2, 4, 0.5f).ProcessAll(input, desired, y);
+            new MultichannelNlmsFilterFp32(2, 4, 0.5f).ProcessAll(input, desired, y);
             return TailError(y, d);
         }
 
@@ -484,7 +484,7 @@ internal static class AdaptiveRobust_011_test
         double Run(bool dirty)
         {
             var rng = new Random(4);
-            var filter = new FxLmsFilter(16, secondary, 0.1f);
+            var filter = new FxLmsFilterFp32(16, secondary, 0.1f);
             var x = new float[N];
             var y = new float[N];
             double sum = 0;
@@ -531,7 +531,7 @@ internal static class AdaptiveRobust_011_test
         double Run(float[] input, float[] desired)
         {
             var y = new float[N];
-            new FrequencyDomainAdaptiveFilter(16, 2, 0.5f).ProcessAll(input, desired, y);
+            new FrequencyDomainAdaptiveFilterFp32(16, 2, 0.5f).ProcessAll(input, desired, y);
             return TailError(y, d);
         }
 
@@ -547,7 +547,7 @@ internal static class AdaptiveRobust_011_test
 
         double RunGal(float[] input, float[] desired)
         {
-            var filter = new GalLatticeFilter(8, 0.005f);
+            var filter = new GalLatticeFilterFp32(8, 0.005f);
             var y = new float[N];
             for (var i = 0; i < N; i++)
                 y[i] = filter.Process(input[i], desired[i]);
@@ -556,7 +556,7 @@ internal static class AdaptiveRobust_011_test
 
         double RunLsl(float[] input, float[] desired, out float[] kernel)
         {
-            var filter = new LslLatticeFilter(8);
+            var filter = new LslLatticeFilterFp32(8);
             var y = new float[N];
             for (var i = 0; i < N; i++)
                 y[i] = filter.Process(input[i], desired[i]);
@@ -582,7 +582,7 @@ internal static class AdaptiveRobust_011_test
     static void NonFiniteSamplesNotchCancellerEnhancer()
     {
         // a sinusoid with a little noise: the output of the notch / canceller is the noise, the line enhancer's residual is the noise as well
-        float[] Signal(double frequency, double noise)
+        float[] SignalFp32(double frequency, double noise)
         {
             var rng = new Random(8);
             var s = new float[N];
@@ -598,36 +598,36 @@ internal static class AdaptiveRobust_011_test
             s[2500] = float.NegativeInfinity;
         }
 
-        var notch = Signal(0.2, 0.05);
+        var notch = SignalFp32(0.2, 0.05);
         var notchDirty = (float[])notch.Clone();
         Glitch(notchDirty);
         double RunNotch(float[] input)
         {
-            var filter = new AdaptiveNotchFilter(0.18, 0.95, 0.01);
+            var filter = new AdaptiveNotchFilterFp32(0.18, 0.95, 0.01);
             var y = new float[N];
             filter.ProcessAll(input, y);
             return TailPower(y);
         }
         CheckRecovery("adaptive notch filter", RunNotch(notch), RunNotch(notchDirty));
 
-        var hum = Signal(0.05, 0.1);
+        var hum = SignalFp32(0.05, 0.1);
         var humDirty = (float[])hum.Clone();
         Glitch(humDirty);
         double RunCanceller(float[] input)
         {
-            var filter = new SinusoidalInterferenceCanceller(0.05, 1, 0.02);
+            var filter = new SinusoidalInterferenceCancellerFp32(0.05, 1, 0.02);
             var y = new float[N];
             filter.ProcessAll(input, y);
             return TailPower(y);
         }
         CheckRecovery("sinusoidal interference canceller", RunCanceller(hum), RunCanceller(humDirty));
 
-        var line = Signal(0.1, 0.5);
+        var line = SignalFp32(0.1, 0.5);
         var lineDirty = (float[])line.Clone();
         Glitch(lineDirty);
         double RunEnhancer(float[] input)
         {
-            var filter = new AdaptiveLineEnhancer(16, 1, 0.05f);
+            var filter = new AdaptiveLineEnhancerFp32(16, 1, 0.05f);
             var enhanced = new float[N];
             var residual = new float[N];
             filter.ProcessAll(input, enhanced, residual);
@@ -646,7 +646,7 @@ internal static class AdaptiveRobust_011_test
         // In the second case even the change of a tap that this step would make does not fit into single precision: the sample has to be skipped.
         foreach (var amplitude in new[] { 1e-20, 1e-40 })
         {
-            var complex = new ComplexNlmsFilter(4, 0.5f, 0f);
+            var complex = new ComplexNlmsFilterFp32(4, 0.5f, 0f);
             var finite = true;
             for (var i = 0; i < 200; i++)
             {
@@ -659,7 +659,7 @@ internal static class AdaptiveRobust_011_test
         }
 
         // 8 · (1e-22)² is a denormal number: mu / power overflows
-        var nss = new NssLmsFilter(8, 0.1f, 0f);
+        var nss = new NssLmsFilterFp32(8, 0.1f, 0f);
         var nssFinite = true;
         for (var i = 0; i < 200; i++)
         {
@@ -675,11 +675,11 @@ internal static class AdaptiveRobust_011_test
     {
         const int order = 4, window = 16, interval = 8;
         var rng = new Random(10);
-        var f = new SlidingWindowRlsFilter(order, window, 1e-3f, interval);
+        var f = new SlidingWindowRlsFilterFp32(order, window, 1e-3f, interval);
         for (var i = 0; i < 40; i++)
             f.Process((float)(rng.NextDouble() * 2 - 1), (float)(rng.NextDouble() * 2 - 1));
 
-        var type = typeof(SlidingWindowRlsFilter);
+        var type = typeof(SlidingWindowRlsFilterFp32);
         var regressors = (float[])type.GetField("_windowRegressors", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(f)!;
         var head = (int)type.GetField("_head", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(f)!;
 
@@ -707,7 +707,7 @@ internal static class AdaptiveRobust_011_test
             d[i] = sum + 0.3f * (float)(rng.NextDouble() * 2 - 1);      // the noise keeps the error, and so the adaptation of epsilon, alive
         }
 
-        var f = new GngdFilter(8, 0.5f, 5f, 0.5f);
+        var f = new GngdFilterFp32(8, 0.5f, 5f, 0.5f);
         for (var i = 0; i < 300; i++)
             f.Process(x[i], d[i]);
 
@@ -726,7 +726,7 @@ internal static class AdaptiveRobust_011_test
 
     static void WeightsAreCopies()
     {
-        var complex = new ComplexLmsFilter(2, 0.1f);
+        var complex = new ComplexLmsFilterFp32(2, 0.1f);
         var snapshot = complex.Weights;
         var first = snapshot[0];
         for (var i = 0; i < 20; i++)
@@ -735,7 +735,7 @@ internal static class AdaptiveRobust_011_test
         Expect("complex Weights is a copy of the taps", snapshot[0].Real == first.Real && snapshot[0].Imaginary == first.Imaginary);
         Expect("the taps moved on (the check above is not trivial)", complex.Weights[0].Real != first.Real);
 
-        var multi = new MultichannelNlmsFilter(2, 3, 0.5f);
+        var multi = new MultichannelNlmsFilterFp32(2, 3, 0.5f);
         var weights = multi.GetWeights(1);
         var before = weights[0];
         for (var i = 0; i < 20; i++)
@@ -755,11 +755,11 @@ internal static class AdaptiveRobust_011_test
             var weights = Enumerable.Repeat(0.25f, 8).ToArray();
             weights[3] = bad;
 
-            foreach (var (name, make) in new (string, Func<AdaptiveFilter>)[]
+            foreach (var (name, make) in new (string, Func<AdaptiveFilterFp32>)[]
             {
-                ("LMS", () => new LmsFilter(8)),
-                ("RLS", () => new RlsFilter(8)),
-                ("sliding-window RLS", () => new SlidingWindowRlsFilter(8, 32)),
+                ("LMS", () => new LmsFilterFp32(8)),
+                ("RLS", () => new RlsFilterFp32(8)),
+                ("sliding-window RLS", () => new SlidingWindowRlsFilterFp32(8, 32)),
             })
             {
                 var filter = make();
@@ -768,28 +768,28 @@ internal static class AdaptiveRobust_011_test
                 Expect($"{name}: Init with {bad}: the taps are untouched", filter.Kernel.SequenceEqual(before));
             }
 
-            var complex = new ComplexLmsFilter(2);
+            var complex = new ComplexLmsFilterFp32(2);
             ExpectThrows<ArgumentException>($"complex LMS: Init with {bad} (real part)", () => complex.Init([new ComplexFp32(1, 1), new ComplexFp32(bad, 0)]));
             ExpectThrows<ArgumentException>($"complex LMS: Init with {bad} (imaginary part)", () => complex.Init([new ComplexFp32(1, bad), new ComplexFp32(0, 0)]));
             Expect($"complex LMS: Init with {bad}: the taps are untouched", complex.Weights.All(w => w.Real == 0 && w.Imaginary == 0));
 
-            var frequency = new FrequencyDomainAdaptiveFilter(16, 2);
+            var frequency = new FrequencyDomainAdaptiveFilterFp32(16, 2);
             var frequencyWeights = new float[32];
             frequencyWeights[20] = bad;
             ExpectThrows<ArgumentException>($"frequency-domain adaptive filter: Init with {bad}", () => frequency.Init(frequencyWeights));
             Expect($"frequency-domain adaptive filter: Init with {bad}: the taps are untouched", frequency.Kernel.All(v => v == 0));
 
-            var fx = new FxLmsFilter(8, [0f, 0.8f, 0.3f]);
+            var fx = new FxLmsFilterFp32(8, [0f, 0.8f, 0.3f]);
             ExpectThrows<ArgumentException>($"FxLMS: Init with {bad}", () => fx.Init(weights));
             Expect($"FxLMS: Init with {bad}: the taps are untouched", fx.Kernel.All(v => v == 0));
 
-            var multi = new MultichannelNlmsFilter(2, 4);
+            var multi = new MultichannelNlmsFilterFp32(2, 4);
             var multiWeights = new float[8];
             multiWeights[5] = bad;
             ExpectThrows<ArgumentException>($"multichannel NLMS: Init with {bad}", () => multi.Init(multiWeights));
             Expect($"multichannel NLMS: Init with {bad}: the taps are untouched", multi.GetWeights(1).All(v => v == 0));
 
-            var volterra = new VolterraNlmsFilter(4, 3);
+            var volterra = new VolterraNlmsFilterFp32(4, 3);
             var quadratic = new float[6];
             quadratic[2] = bad;
             ExpectThrows<ArgumentException>($"Volterra NLMS: InitQuadratic with {bad}", () => volterra.InitQuadratic(quadratic));
@@ -797,22 +797,22 @@ internal static class AdaptiveRobust_011_test
         }
 
         // finite weights are what they were
-        var lms = new LmsFilter(4);
+        var lms = new LmsFilterFp32(4);
         lms.Init([1f, 2f, 3f, 4f]);
         Expect("LMS: Init with finite weights", lms.Kernel.SequenceEqual(new[] { 1f, 2f, 3f, 4f }));
-        var cx = new ComplexLmsFilter(2);
+        var cx = new ComplexLmsFilterFp32(2);
         cx.Init([new ComplexFp32(1, 2), new ComplexFp32(3, 4)]);
         Expect("complex LMS: Init with finite weights", cx.Weights[1].Real == 3 && cx.Weights[1].Imaginary == 4);
-        var fd = new FrequencyDomainAdaptiveFilter(8, 1);
+        var fd = new FrequencyDomainAdaptiveFilterFp32(8, 1);
         fd.Init([1f, 0f, 0f, 0f, 0f, 0f, 0f, 2f]);
         Expect("frequency-domain adaptive filter: Init with finite weights", Math.Abs(fd.Kernel[7] - 2f) < 1e-5f);
-        var mc = new MultichannelNlmsFilter(2, 3);
+        var mc = new MultichannelNlmsFilterFp32(2, 3);
         mc.Init([1f, 2f, 3f, 4f, 5f, 6f]);
         Expect("multichannel NLMS: Init with finite weights", mc.GetWeights(1).SequenceEqual(new[] { 4f, 5f, 6f }));
-        var vo = new VolterraNlmsFilter(3, 2);
+        var vo = new VolterraNlmsFilterFp32(3, 2);
         vo.InitQuadratic([1f, 2f, 3f]);
         Expect("Volterra NLMS: InitQuadratic with finite coefficients", vo.QuadraticKernel.SequenceEqual(new[] { 1f, 2f, 3f }));
-        var fxOk = new FxLmsFilter(2, [1f]);
+        var fxOk = new FxLmsFilterFp32(2, [1f]);
         fxOk.Init([5f, 6f]);
         Expect("FxLMS: Init with finite weights", fxOk.Kernel.SequenceEqual(new[] { 5f, 6f }));
     }
@@ -843,7 +843,7 @@ internal static class AdaptiveRobust_011_test
         // the worst error from the moment the glitch has left the delay line to the moment it has left the running sums, and after that
         (double During, double After) Run(bool dirty)
         {
-            var filter = new OcNlmsFilter(order, 0.5f, 1e-3f, memory);
+            var filter = new OcNlmsFilterFp32(order, 0.5f, 1e-3f, memory);
             double during = 0, after = 0;
             for (var i = 0; i < length; i++)
             {

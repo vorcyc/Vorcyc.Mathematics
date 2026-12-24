@@ -5,7 +5,10 @@ namespace Vorcyc.Mathematics.Statistics;
 /// <summary>Whether a Holt–Winters seasonal term is added to or multiplies the level.</summary>
 public enum HoltWintersSeasonality
 {
+    /// <summary>Adds the seasonal term to the level and trend.</summary>
     Additive,
+
+    /// <summary>Multiplies the level and trend by the seasonal term.</summary>
     Multiplicative
 }
 
@@ -13,7 +16,7 @@ public static partial class TimeSeriesAnalysis
 {
     /// <summary>
     /// Multiplicative Holt–Winters. The series should stay positive.
-    /// <paramref name="fitted"/> values are the filtered level-trend-season product after each update.
+    /// <paramref name="Fitted"/> values are the filtered level-trend-season product after each update.
     /// The forecast is <c>(L + h T) S</c> using the last season of multiplicative factors.
     /// </summary>
     public static (T[] Fitted, T[] Forecast) HoltWintersMultiplicative<T>(
@@ -159,11 +162,24 @@ public sealed class HoltModel<T>
         State = state;
     }
 
+    /// <summary>Gets the level smoothing weight chosen by one-step squared error.</summary>
     public T Alpha { get; }
+
+    /// <summary>Gets the trend smoothing weight chosen by one-step squared error.</summary>
     public T Beta { get; }
+
+    /// <summary>Gets the in-sample fitted values.</summary>
     public T[] Fitted { get; }
+
+    /// <summary>Gets the level and trend after the last in-sample update.</summary>
     public HoltState<T> State { get; }
 
+    /// <summary>
+    /// Chooses smoothing weights by one-step squared error and fits the Holt recurrence.
+    /// </summary>
+    /// <param name="series">Observed series.</param>
+    /// <returns>The fitted model.</returns>
+    /// <exception cref="ArgumentException"><paramref name="series"/> is empty.</exception>
     public static HoltModel<T> Estimate(ReadOnlySpan<T> series)
     {
         if (series.IsEmpty)
@@ -213,6 +229,12 @@ public sealed class HoltModel<T>
         return new HoltModel<T>(alphaT, betaT, fitted, state);
     }
 
+    /// <summary>
+    /// Forecasts with <c>level + h * trend</c> from <see cref="State"/>.
+    /// </summary>
+    /// <param name="horizon">Number of steps to forecast.</param>
+    /// <returns>The forecast, one value per step.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="horizon"/> is negative.</exception>
     public T[] Forecast(int horizon)
     {
         if (horizon < 0)
@@ -267,14 +289,35 @@ public sealed class HoltWintersModel<T>
         State = state;
     }
 
+    /// <summary>Gets the season length.</summary>
     public int SeasonLength { get; }
+
+    /// <summary>Gets whether the seasonal term is added or multiplied.</summary>
     public HoltWintersSeasonality Seasonality { get; }
+
+    /// <summary>Gets the level smoothing weight chosen by one-step squared error.</summary>
     public T Alpha { get; }
+
+    /// <summary>Gets the trend smoothing weight chosen by one-step squared error.</summary>
     public T Beta { get; }
+
+    /// <summary>Gets the seasonal smoothing weight chosen by one-step squared error.</summary>
     public T Gamma { get; }
+
+    /// <summary>Gets the in-sample fitted values.</summary>
     public T[] Fitted { get; }
+
+    /// <summary>Gets the level, trend, and last season after the final in-sample update.</summary>
     public HoltWintersState<T> State { get; }
 
+    /// <summary>
+    /// Chooses smoothing weights by one-step squared error and fits Holt–Winters.
+    /// </summary>
+    /// <param name="series">Observed series.</param>
+    /// <param name="seasonLength">Number of samples in one season.</param>
+    /// <param name="seasonality">Additive or multiplicative seasonality. The default is <see cref="HoltWintersSeasonality.Additive"/>.</param>
+    /// <returns>The fitted model.</returns>
+    /// <exception cref="ArgumentException"><paramref name="seasonLength"/> is less than 2, or <paramref name="series"/> contains fewer than two seasons.</exception>
     public static HoltWintersModel<T> Estimate(ReadOnlySpan<T> series, int seasonLength, HoltWintersSeasonality seasonality = HoltWintersSeasonality.Additive)
     {
         if (seasonLength <= 1 || series.Length < seasonLength * 2)
@@ -319,6 +362,12 @@ public sealed class HoltWintersModel<T>
         return new HoltWintersModel<T>(owned, seasonLength, seasonality, alphaT, betaT, gammaT, additive.Fitted, additive.State);
     }
 
+    /// <summary>
+    /// Forecasts <paramref name="horizon"/> steps from the fitted seasonal state.
+    /// </summary>
+    /// <param name="horizon">Number of steps to forecast.</param>
+    /// <returns>The forecast, one value per step.</returns>
+    /// <exception cref="OverflowException"><paramref name="horizon"/> is negative.</exception>
     public T[] Forecast(int horizon)
     {
         if (Seasonality == HoltWintersSeasonality.Multiplicative)

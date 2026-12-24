@@ -13,7 +13,7 @@ public static class SpectrogramBatchBuilder
     /// <summary>
     /// Converts one signal's magnitude spectrogram to 1×T×F×1.
     /// </summary>
-    public static BatchTensor<float> FromSignal(Signal signal, Stft stft, bool normalize = true)
+    public static BatchTensor<float> FromSignal(SignalFp32 signal, StftFp32 stft, bool normalize = true)
     {
         ArgumentNullException.ThrowIfNull(signal);
         ArgumentNullException.ThrowIfNull(stft);
@@ -25,7 +25,7 @@ public static class SpectrogramBatchBuilder
     /// <summary>
     /// Stacks magnitude spectrograms from multiple equal-length signals along the batch axis.
     /// </summary>
-    public static BatchTensor<float> FromSignals(IReadOnlyList<Signal> signals, Stft stft, bool normalize = true)
+    public static BatchTensor<float> FromSignals(IReadOnlyList<SignalFp32> signals, StftFp32 stft, bool normalize = true)
     {
         ArgumentNullException.ThrowIfNull(signals);
         ArgumentNullException.ThrowIfNull(stft);
@@ -99,7 +99,7 @@ public static class SpectrogramBatchBuilder
         }
     }
 
-    private static void ValidateUniformSignals(IReadOnlyList<Signal> signals)
+    private static void ValidateUniformSignals(IReadOnlyList<SignalFp32> signals)
     {
         var length = signals[0].Length;
         var rate = signals[0].SamplingRate;

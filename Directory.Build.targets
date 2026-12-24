@@ -1,0 +1,54 @@
+<Project>
+
+  <!--
+    清理会删掉整个 obj。重新生成若仍按 Clean 之后直接 Build，就找不到 project.assets.json。
+    在 Clean 和 Build 之间补上 Restore。
+  -->
+  <PropertyGroup Condition="$(RebuildDependsOn.Contains('Clean;'))">
+    <RebuildDependsOn>$(RebuildDependsOn.Replace('Clean;', 'Clean;Restore;'))</RebuildDependsOn>
+  </PropertyGroup>
+
+  <Target Name="CleanBinAndObjDirectories" AfterTargets="Clean">
+    <PropertyGroup>
+      <_RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))</_RepoRoot>
+
+      <_OutputFull Condition="'$(OutputPath)' != '' and $([System.IO.Path]::IsPathRooted('$(OutputPath)'))">$([System.IO.Path]::GetFullPath('$(OutputPath)'))</_OutputFull>
+      <_OutputFull Condition="'$(_OutputFull)' == '' and '$(OutputPath)' != ''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\$(OutputPath)'))</_OutputFull>
+      <_IntermediateFull Condition="'$(IntermediateOutputPath)' != '' and $([System.IO.Path]::IsPathRooted('$(IntermediateOutputPath)'))">$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)'))</_IntermediateFull>
+      <_IntermediateFull Condition="'$(_IntermediateFull)' == '' and '$(IntermediateOutputPath)' != ''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\$(IntermediateOutputPath)'))</_IntermediateFull>
+
+      <_Bin>$(_OutputFull)</_Bin>
+      <_Bin Condition="'$(_Bin)' != '' and $([System.IO.Path]::GetFileName($(_Bin.TrimEnd('\')))) != 'bin'">$([System.IO.Path]::GetDirectoryName($(_Bin.TrimEnd('\'))))</_Bin>
+      <_Bin Condition="'$(_Bin)' != '' and $([System.IO.Path]::GetFileName($(_Bin.TrimEnd('\')))) != 'bin'">$([System.IO.Path]::GetDirectoryName($(_Bin.TrimEnd('\'))))</_Bin>
+      <_Bin Condition="'$(_Bin)' != '' and $([System.IO.Path]::GetFileName($(_Bin.TrimEnd('\')))) != 'bin'">$([System.IO.Path]::GetDirectoryName($(_Bin.TrimEnd('\'))))</_Bin>
+      <_Bin Condition="'$(_Bin)' != '' and $([System.IO.Path]::GetFileName($(_Bin.TrimEnd('\')))) != 'bin'">$([System.IO.Path]::GetDirectoryName($(_Bin.TrimEnd('\'))))</_Bin>
+      <_Bin Condition="'$(_Bin)' != '' and $([System.IO.Path]::GetFileName($(_Bin.TrimEnd('\')))) != 'bin'">$([System.IO.Path]::GetDirectoryName($(_Bin.TrimEnd('\'))))</_Bin>
+      <_Bin Condition="'$(_Bin)' != '' and $([System.IO.Path]::GetFileName($(_Bin.TrimEnd('\')))) != 'bin'">$([System.IO.Path]::GetDirectoryName($(_Bin.TrimEnd('\'))))</_Bin>
+
+      <_Obj>$(_IntermediateFull)</_Obj>
+      <_Obj Condition="'$(_Obj)' != '' and $([System.IO.Path]::GetFileName($(_Obj.TrimEnd('\')))) != 'obj'">$([System.IO.Path]::GetDirectoryName($(_Obj.TrimEnd('\'))))</_Obj>
+      <_Obj Condition="'$(_Obj)' != '' and $([System.IO.Path]::GetFileName($(_Obj.TrimEnd('\')))) != 'obj'">$([System.IO.Path]::GetDirectoryName($(_Obj.TrimEnd('\'))))</_Obj>
+      <_Obj Condition="'$(_Obj)' != '' and $([System.IO.Path]::GetFileName($(_Obj.TrimEnd('\')))) != 'obj'">$([System.IO.Path]::GetDirectoryName($(_Obj.TrimEnd('\'))))</_Obj>
+      <_Obj Condition="'$(_Obj)' != '' and $([System.IO.Path]::GetFileName($(_Obj.TrimEnd('\')))) != 'obj'">$([System.IO.Path]::GetDirectoryName($(_Obj.TrimEnd('\'))))</_Obj>
+      <_Obj Condition="'$(_Obj)' != '' and $([System.IO.Path]::GetFileName($(_Obj.TrimEnd('\')))) != 'obj'">$([System.IO.Path]::GetDirectoryName($(_Obj.TrimEnd('\'))))</_Obj>
+      <_Obj Condition="'$(_Obj)' != '' and $([System.IO.Path]::GetFileName($(_Obj.TrimEnd('\')))) != 'obj'">$([System.IO.Path]::GetDirectoryName($(_Obj.TrimEnd('\'))))</_Obj>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_CleanDir Include="$(_Bin)"
+                 Condition="'$(_Bin)' != ''
+                            and $([System.IO.Path]::GetFileName($(_Bin.TrimEnd('\')))) == 'bin'
+                            and $(_Bin.StartsWith('$(_RepoRoot)', System.StringComparison.OrdinalIgnoreCase))
+                            and Exists('$(_Bin)')" />
+      <_CleanDir Include="$(_Obj)"
+                 Condition="'$(_Obj)' != ''
+                            and $([System.IO.Path]::GetFileName($(_Obj.TrimEnd('\')))) == 'obj'
+                            and $(_Obj.StartsWith('$(_RepoRoot)', System.StringComparison.OrdinalIgnoreCase))
+                            and Exists('$(_Obj)')" />
+    </ItemGroup>
+
+    <Message Importance="high" Text="清理目录: @(_CleanDir, ', ')" Condition="'@(_CleanDir)' != ''" />
+    <RemoveDir Directories="@(_CleanDir)" ContinueOnError="true" />
+  </Target>
+
+</Project>

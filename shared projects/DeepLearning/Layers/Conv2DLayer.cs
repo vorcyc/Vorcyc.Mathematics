@@ -7,15 +7,15 @@ public static partial class Layers
 {
 
     /// <summary>
-    /// 对 2D 张量执行卷积操作。
+    /// Convolves a 2-D tensor with each filter and adds the matching bias.
     /// </summary>
-    /// <typeparam name="T">张量元素的类型，必须实现  <see cref="IBinaryFloatingPointIeee754{TSelf}"/> 接口。</typeparam>
-    /// <param name="input">输入的 2D 张量。</param>
-    /// <param name="filters">卷积核的数组。</param>
-    /// <param name="biases">偏置张量。</param>
-    /// <param name="stride">卷积步长，默认为 1。</param>
-    /// <param name="dilation">卷积扩张率，默认为 1。</param>
-    /// <returns>卷积结果的张量。</returns>
+    /// <typeparam name="T">The tensor element type. It must implement <see cref="IBinaryFloatingPointIeee754{TSelf}"/>.</typeparam>
+    /// <param name="input">The input tensor.</param>
+    /// <param name="filters">The convolution kernels. One kernel is applied for each output channel.</param>
+    /// <param name="biases">The bias added to each output channel.</param>
+    /// <param name="stride">The step, in elements, between neighboring kernel placements. The default is 1.</param>
+    /// <param name="dilation">The spacing between kernel elements. The default is 1.</param>
+    /// <returns>The convolved tensor.</returns>
     public static Tensor<T> Conv2D<T>(Tensor<T> input, Tensor<T>[] filters, Tensor<T> biases, int stride = 1, int dilation = 1)
         where T : IBinaryFloatingPointIeee754<T>
     {
@@ -65,13 +65,14 @@ public static partial class Layers
 
 
     /// <summary>
-    /// 对 2D 张量执行卷积操作。
+    /// Convolves a single-precision 2-D tensor with each filter and adds the matching bias.
     /// </summary>
-    /// <param name="input">输入的 2D 张量。</param>
-    /// <param name="filters">卷积核的数组。</param>
-    /// <param name="biases">偏置张量。</param>
-    /// <param name="stride">卷积步长，默认为 1。</param>
-    /// <param name="dilation">卷积扩张率，默认为 1。</param>
+    /// <param name="input">The input tensor.</param>
+    /// <param name="filters">The convolution kernels. One kernel is applied for each output channel.</param>
+    /// <param name="biases">The bias added to each output channel.</param>
+    /// <param name="stride">The step, in elements, between neighboring kernel placements. The default is 1.</param>
+    /// <param name="dilation">The spacing between kernel elements. The default is 1.</param>
+    /// <returns>The convolved tensor.</returns>
     public static TensorFp32 Conv2D(TensorFp32 input, TensorFp32[] filters, TensorFp32 biases, int stride = 1, int dilation = 1)
     {
 

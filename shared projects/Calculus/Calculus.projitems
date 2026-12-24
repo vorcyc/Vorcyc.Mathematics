@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
@@ -10,36 +10,64 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)CalculusVectorOps.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Derivative.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)DualNumber.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)HyperDualNumber.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Hessian.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Optimization\BfgsOptimizer.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Optimization\LBfgsOptimizer.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Optimization\LevenbergMarquardt.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Derivative_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DualNumber_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)HyperDualNumber_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Hessian_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\BfgsOptimizer_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\LBfgsOptimizer_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\LevenbergMarquardt_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Optimization\LineSearch.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Jacobian.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Series\FourierSeries.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\OptimizationResult_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\LinearPrograms.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\LinearPrograms.Interior.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\QuadraticProgram_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\ConstrainedOptimizers.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\ConstrainedOptimizers.Runnel.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\GlobalOptimizers.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\NelderMeadOptimizer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Optimization\ConstrainedGoals.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Jacobian_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Series\FourierSeries_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Series\FourierSeriesFromSamples.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Series\FourierSeriesFromSamples_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Functions.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Integration.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Limits.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Integration_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Limits_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)NumericalStep.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdaptiveRungeKutta.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdaptiveRungeKuttaSystem.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\ImplicitEuler.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\OdeTrajectory.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\ShootingBvpSolver.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\Bisection.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\Brent.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdaptiveRungeKutta_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdaptiveRungeKuttaSystem_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\ImplicitEuler_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\OdeTrajectory_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\ShootingBvpSolver_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\Bisection_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\Brent_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\OdeStepControl.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\NewtonRaphson.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\NewtonRaphsonSystem.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\RungeKutta.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\RungeKuttaSystem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\NewtonRaphson_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\NewtonRaphsonSystem_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\RungeKutta_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\RungeKuttaSystem_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\OdeSolution_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdvancedOdeSolvers.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdvancedOdeSolvers.Support.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdvancedOdeSolvers.Explicit.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdvancedOdeSolvers.Implicit.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdvancedOdeSolvers.Ndf.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdvancedOdeSolvers.Delay.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdvancedOdeSolvers.Bvp.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdvancedOdeSolvers.Dense.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)InterpolationMethods.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)InterpolationMethods.Grid.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)InterpolationMethods.Remaining.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NumericalMethods\AdvancedOdeSolvers.Remaining.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PartialDifferentialEquations.FiniteElement.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ArrayCalculus.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)IntegralEquations.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PartialDifferentialEquations.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PartialDifferentialEquations.Evaluate.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Series\ChebyshevSeries.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Series\PadeApproximant.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Series\TaylorSeries.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Series\TaylorSeries_g.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)readme.txt" />

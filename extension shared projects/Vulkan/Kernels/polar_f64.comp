@@ -1,0 +1,18 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float64 : require
+// SPIR-V has no float64 sin or cos. The phase is rounded to float for those builtins.
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Mag { double mag[]; };
+layout(set = 0, binding = 1) buffer Phase { double phase[]; };
+layout(set = 0, binding = 2) buffer Re { double re[]; };
+layout(set = 0, binding = 3) buffer Im { double im[]; };
+layout(push_constant) uniform Push { uint n; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.n; i += step) {
+        float p = float(phase[i]);
+        double m = mag[i];
+        re[i] = m * double(cos(p));
+        im[i] = m * double(sin(p));
+    }
+}

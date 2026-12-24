@@ -1,0 +1,33 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float64 : require
+#extension GL_ARB_gpu_shader_fp64 : require
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Src { double src[]; };
+layout(set = 0, binding = 1) buffer Dst { double dst[]; };
+layout(push_constant) uniform Push { uint srcLen; uint dstLen; uint order; uint lo; uint hi; } pc;
+double sn(double v) { return double(sin(float(v))); }
+double cs(double v) { return double(cos(float(v))); }
+void main() {
+    double step = packDouble2x32(uvec2(pc.lo, pc.hi));
+    int order = int(pc.order);
+    int srcLen = int(pc.srcLen);
+    uint stride = gl_NumWorkGroups.x * 128u;
+    for (uint n = gl_GlobalInvocationID.x; n < pc.dstLen; n += stride) {
+        double x = double(n) * step;
+        int base = int(floor(x));
+        double acc = 0.0LF;
+        for (int tap = -order; tap < order; tap++) {
+            int j = base - tap;
+            if (j < 0 || j >= srcLen)
+                continue;
+            double t = x - double(j);
+            double ang = t / double(order) * 3.141592653589793LF;
+            double window = (1.0LF + cs(ang)) * 0.5LF;
+            double s = 1.0LF;
+            if (abs(t) > 1.0e-20LF)
+                s = sn(3.141592653589793LF * t) / (3.141592653589793LF * t);
+            acc += window * s * src[j];
+        }
+        dst[n] = acc;
+    }
+}

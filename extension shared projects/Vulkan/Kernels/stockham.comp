@@ -1,0 +1,187 @@
+#version 450
+// LOCAL and MAXN are replaced by compile.ps1. LOCAL threads, MAXN = LOCAL * 4.
+#ifndef LOCAL
+#define LOCAL 128
+#endif
+#ifndef MAXN
+#define MAXN 512
+#endif
+layout(local_size_x = LOCAL) in;
+layout(set = 0, binding = 0) buffer Re { float re[]; };
+layout(set = 0, binding = 1) buffer Im { float im[]; };
+layout(set = 0, binding = 2) buffer TwR { float twr[]; };
+layout(set = 0, binding = 3) buffer TwI { float twi[]; };
+layout(push_constant) uniform Push {
+    uint n;
+    uint stride;
+    uint span;
+    uint pitch;
+    uint group;
+    uint row0;
+} pc;
+shared float sr[MAXN];
+shared float si[MAXN];
+
+void Radix4(uint n, uint len) {
+    uint tx = gl_LocalInvocationID.x;
+    uint q = len >> 2u;
+    uint n4 = n >> 2u;
+    uint n2 = n >> 1u;
+    uint n34 = n2 + n4;
+    bool live = tx < n4;
+    float ar = 0.0;
+    float ai = 0.0;
+    float br = 0.0;
+    float bi = 0.0;
+    float cr = 0.0;
+    float ci = 0.0;
+    float dr = 0.0;
+    float di = 0.0;
+    float w1r = 1.0;
+    float w1i = 0.0;
+    float w2r = 1.0;
+    float w2i = 0.0;
+    float w3r = 1.0;
+    float w3i = 0.0;
+    uint o = 0u;
+    uint o1 = 0u;
+    uint o2 = 0u;
+    uint o3 = 0u;
+    if (live) {
+        uint g = tx / q;
+        uint k = tx - g * q;
+        uint step = n / len;
+        uint idx = k * step;
+        uint idx2 = idx << 1u;
+        uint idx3 = idx2 + idx;
+        o = g * len + k;
+        o1 = o + q;
+        o2 = o1 + q;
+        o3 = o2 + q;
+        w1r = twr[idx];
+        w1i = twi[idx];
+        w2r = twr[idx2];
+        w2i = twi[idx2];
+        w3r = twr[idx3];
+        w3i = twi[idx3];
+        ar = sr[tx];
+        ai = si[tx];
+        br = sr[tx + n4];
+        bi = si[tx + n4];
+        cr = sr[tx + n2];
+        ci = si[tx + n2];
+        dr = sr[tx + n34];
+        di = si[tx + n34];
+    }
+    barrier();
+    if (live) {
+        float Br = br * w1r - bi * w1i;
+        float Bi = br * w1i + bi * w1r;
+        float Cr = cr * w2r - ci * w2i;
+        float Ci = cr * w2i + ci * w2r;
+        float Dr = dr * w3r - di * w3i;
+        float Di = dr * w3i + di * w3r;
+        sr[o] = ar + Br + Cr + Dr;
+        si[o] = ai + Bi + Ci + Di;
+        sr[o1] = ar + Bi - Cr - Di;
+        si[o1] = ai - Br - Ci + Dr;
+        sr[o2] = ar - Br + Cr - Dr;
+        si[o2] = ai - Bi + Ci - Di;
+        sr[o3] = ar - Bi - Cr + Di;
+        si[o3] = ai + Br - Ci - Dr;
+    }
+    barrier();
+}
+
+void Radix2(uint n) {
+    uint tx = gl_LocalInvocationID.x;
+    uint halfCount = n >> 1u;
+    uint bdx = uint(LOCAL);
+    uint t2 = tx + bdx;
+    bool a0 = tx < halfCount;
+    bool a1 = t2 < halfCount;
+    float ur = 0.0;
+    float ui = 0.0;
+    float vr = 0.0;
+    float vi = 0.0;
+    float wr = 1.0;
+    float wi = 0.0;
+    float ur1 = 0.0;
+    float ui1 = 0.0;
+    float vr1 = 0.0;
+    float vi1 = 0.0;
+    float wr1 = 1.0;
+    float wi1 = 0.0;
+    if (a0) {
+        wr = twr[tx];
+        wi = twi[tx];
+        ur = sr[tx];
+        ui = si[tx];
+        vr = sr[tx + halfCount];
+        vi = si[tx + halfCount];
+    }
+    if (a1) {
+        wr1 = twr[t2];
+        wi1 = twi[t2];
+        ur1 = sr[t2];
+        ui1 = si[t2];
+        vr1 = sr[t2 + halfCount];
+        vi1 = si[t2 + halfCount];
+    }
+    barrier();
+    if (a0) {
+        float tr = vr * wr - vi * wi;
+        float ti = vr * wi + vi * wr;
+        sr[tx] = ur + tr;
+        si[tx] = ui + ti;
+        sr[tx + halfCount] = ur - tr;
+        si[tx + halfCount] = ui - ti;
+    }
+    if (a1) {
+        float tr = vr1 * wr1 - vi1 * wi1;
+        float ti = vr1 * wi1 + vi1 * wr1;
+        sr[t2] = ur1 + tr;
+        si[t2] = ui1 + ti;
+        sr[t2 + halfCount] = ur1 - tr;
+        si[t2 + halfCount] = ui1 - ti;
+    }
+    barrier();
+}
+
+void main() {
+    uint bx = gl_WorkGroupID.x + pc.row0;
+    uint item = bx / pc.group;
+    uint inner = bx - item * pc.group;
+    uint base = item * pc.span + inner * pc.pitch;
+    uint n = pc.n;
+    uint tx = gl_LocalInvocationID.x;
+    for (uint i = tx; i < n; i += uint(LOCAL)) {
+        uint elem = base + i * pc.stride;
+        sr[i] = re[elem];
+        si[i] = im[elem];
+    }
+    barrier();
+
+    uint logv = 0u;
+    for (uint v = n; v > 1u; v >>= 1u)
+        logv++;
+    uint len = 4u;
+    if ((logv & 1u) == 0u) {
+        while (len <= n) {
+            Radix4(n, len);
+            len <<= 2u;
+        }
+    } else {
+        while ((len << 1u) <= n) {
+            Radix4(n, len);
+            len <<= 2u;
+        }
+        Radix2(n);
+    }
+
+    for (uint i = tx; i < n; i += uint(LOCAL)) {
+        uint elem = base + i * pc.stride;
+        re[elem] = sr[i];
+        im[elem] = si[i];
+    }
+}

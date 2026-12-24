@@ -9,6 +9,9 @@ using Vorcyc.Mathematics.SignalProcessing.Signals;
 
 namespace DeepLearning_example;
 
+/// <summary>
+/// 两段不同频率的正弦抽 MFCC 均值，当成两类。演示音频特征进网络，不是文件数据集。
+/// </summary>
 internal static class AudioClassifyDemo
 {
     public static int Run()
@@ -44,7 +47,7 @@ internal static class AudioClassifyDemo
             new AdamOptimizer<float>(0.05f),
             [sample],
             epochs: 2000,
-            computingContext: ComputingContext.Parallel,
+            context: ComputingContext.PreferParallel,
             onEpochEnd: (epoch, loss) =>
             {
                 if (epoch is 1000 or 2000)
@@ -60,9 +63,9 @@ internal static class AudioClassifyDemo
         return 0;
     }
 
-    private static Signal MakeSine(int length, float rate, float frequency)
+    private static SignalFp32 MakeSine(int length, float rate, float frequency)
     {
-        var signal = new Signal(length, rate);
+        var signal = new SignalFp32(length, rate);
         signal.GenerateWave(WaveShape.Sine, frequency, Behaviour.Replace);
         return signal;
     }

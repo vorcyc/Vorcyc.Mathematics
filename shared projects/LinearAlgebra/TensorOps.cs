@@ -160,8 +160,11 @@ public static class TensorOps
         if (a.Length < m * k || b.Length < n * k || output.Length < m * n)
             throw new ArgumentException("Matrix buffer sizes are invalid.");
 
-        for (int row = 0; row < m; row++)
-            GemmTransposeRightRow(a, b, output, row, k, n);
+        var aData = a.ToArray();
+        var bData = b.ToArray();
+        var outData = new T[m * n];
+        GemmTransposeRight(aData, 0, m, k, bData, 0, n, outData, 0, context: null);
+        outData.AsSpan().CopyTo(output);
     }
 
     /// <summary>
@@ -195,22 +198,6 @@ public static class TensorOps
 
         for (int row = 0; row < m; row++)
             GemmTransposeRightRowArray(a, aOffset, b, bOffset, output, outputOffset, row, k, n, context);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void GemmTransposeRightRow<T>(
-        ReadOnlySpan<T> a,
-        ReadOnlySpan<T> b,
-        Span<T> output,
-        int row,
-        int k,
-        int n)
-        where T : struct, IFloatingPointIeee754<T>
-    {
-        ReadOnlySpan<T> aRow = a.Slice(row * k, k);
-        int outBase = row * n;
-        for (int col = 0; col < n; col++)
-            output[outBase + col] = VectorSpan.Dot(aRow, b.Slice(col * k, k));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

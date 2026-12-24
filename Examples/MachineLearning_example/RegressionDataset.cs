@@ -1,12 +1,12 @@
 namespace MachineLearning_example;
 
 /// <summary>
-/// 鍚堟垚鍥炲綊鏁版嵁锛岀敤浜庢紨绀?KNN / 绾挎€фā鍨嬨€?
+/// 合成回归数据，用来演示 KNN 和线性模型。
 /// </summary>
 internal static class RegressionDataset
 {
     /// <summary>
-    /// 鐢熸垚杩戜技绾挎€у叧绯荤殑澶氱淮鍥炲綊鏁版嵁銆?
+    /// 生成带少量噪声的多维线性关系。种子固定，每次运行的数据相同。
     /// </summary>
     public static (double[,] x, double[] y) CreateLinearSynthetic(int rows = 120, int cols = 4, int seed = 42)
     {

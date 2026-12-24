@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
@@ -12,20 +12,39 @@
     <Compile Include="$(MSBuildThisFileDirectory)BasisTransformation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DimensionMismatchException.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)LinearEquationSolver.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Matrix.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)MatrixHelper.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)MatrixOperations.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)MatrixFp32.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MatrixFp32.Structures.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MatrixFp64.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SparseMatrix_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SparseMatrix.Factors.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ComplexSparseMatrix_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)BandMatrix_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MatrixAdvanced.Remaining.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ComplexMatrix_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Matrix_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)BidiagonalSvd.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)MatrixDecomposition.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)MatrixDiagnostics.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MatrixAdvanced.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MatrixAdvanced.Support.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)FittingAlgorithms.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MatrixAdvanced.More.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)TensorDecomposition.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MatrixAdvanced.Funm.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MatrixAdvanced.Factors.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MatrixAdvanced.Krylov.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MatrixAdvanced.Structures.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TensorOps.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)MatrixMultiply.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Quaternion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Quaternion_g.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)TensorFp32.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)TensorFp64.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Tensor_g.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Tensor4D.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Tensor4D_g.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Tensor4DFp32.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Tensor4DFp64.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)VectorSpan.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)VectorSpanComputingContext.cs" />
   </ItemGroup>

@@ -1,7 +1,7 @@
 namespace Vorcyc.Mathematics.DeepLearning.Integration;
 
 /// <summary>
-/// Frame-count helpers aligned with <see cref="Vorcyc.Mathematics.SignalProcessing.Transforms.Stft.Spectrogram"/>.
+/// Frame-count helpers aligned with <see cref="Vorcyc.Mathematics.SignalProcessing.Transforms.StftFp32.Spectrogram"/>.
 /// </summary>
 internal static class StftLayoutHelper
 {

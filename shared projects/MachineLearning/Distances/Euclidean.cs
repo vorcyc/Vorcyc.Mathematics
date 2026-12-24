@@ -106,11 +106,23 @@ where TSelf : INumber<TSelf>, IRootFunctions<TSelf>
         return TSelf.One / (TSelf.One * TSelf.Sqrt(sum));
     }
 #endif
+    /// <summary>
+    /// Computes the absolute difference of <paramref name="x"/> and <paramref name="y"/>. See <see cref="Distance(TSelf, TSelf)"/>.
+    /// </summary>
+    /// <param name="x">The first value.</param>
+    /// <param name="y">The second value.</param>
+    /// <returns>The absolute difference.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Distance(float x, float y)
     {
         return Abs(x - y);
     }
+    /// <summary>
+    /// Computes the Euclidean distance between <paramref name="x"/> and <paramref name="y"/>. See <see cref="Distance(TSelf[], TSelf[])"/>.
+    /// </summary>
+    /// <param name="x">The first vector.</param>
+    /// <param name="y">The second vector.</param>
+    /// <returns>The Euclidean norm of the difference.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Distance(float[] x, float[] y)
     {
@@ -122,6 +134,27 @@ where TSelf : INumber<TSelf>, IRootFunctions<TSelf>
         }
         return Sqrt(sum);
     }
+
+    /// <summary>Euclidean distance of two double vectors.</summary>
+    public static double Distance(double[] x, double[] y)
+    {
+        double sum = 0;
+        for (int i = 0; i < x.Length; i++)
+        {
+            double u = x[i] - y[i];
+            sum += u * u;
+        }
+
+        return Math.Sqrt(sum);
+    }
+    /// <summary>
+    /// Computes the Euclidean distance between two points in the plane. See <see cref="Distance(TSelf, TSelf, TSelf, TSelf)"/>.
+    /// </summary>
+    /// <param name="vector1x">First coordinate of the first point.</param>
+    /// <param name="vector1y">Second coordinate of the first point.</param>
+    /// <param name="vector2x">First coordinate of the second point.</param>
+    /// <param name="vector2y">Second coordinate of the second point.</param>
+    /// <returns>The Euclidean distance between the two points.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Distance(float vector1x, float vector1y, float vector2x, float vector2y)
     {
@@ -130,6 +163,12 @@ where TSelf : INumber<TSelf>, IRootFunctions<TSelf>
         return Sqrt(dx * dx + dy * dy);
     }
 
+    /// <summary>
+    /// Computes a similarity that decreases as <paramref name="x"/> and <paramref name="y"/> move apart. See <see cref="Similarity(TSelf, TSelf)"/>.
+    /// </summary>
+    /// <param name="x">The first value.</param>
+    /// <param name="y">The second value.</param>
+    /// <returns>One divided by one plus the absolute difference.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Similarity(float x, float y)
     {

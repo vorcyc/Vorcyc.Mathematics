@@ -45,7 +45,7 @@ internal static class StatisticsParallel
         var partials = new T[workers];
         int chunk = (length + workers - 1) / workers;
 
-        Parallel.For(0, workers, worker =>
+        ComputingContextExecution.RunWorkers(workers, worker =>
         {
             int start = worker * chunk;
             if (start >= length)
@@ -92,7 +92,7 @@ internal static class StatisticsParallel
         var partials = new T[workers];
         int chunk = (length + workers - 1) / workers;
 
-        Parallel.For(0, workers, worker =>
+        ComputingContextExecution.RunWorkers(workers, worker =>
         {
             int start = worker * chunk;
             if (start >= length)

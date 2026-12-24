@@ -1,7 +1,7 @@
 namespace Vorcyc.Mathematics.SignalProcessing.Filters.Adaptive;
 
 /// <summary>
-/// Gradient adaptive step-size (GASS) variants of the LMS algorithm, see <see cref="GassLmsFilter"/>.
+/// Gradient adaptive step-size (GASS) variants of the LMS algorithm, see <see cref="GassLmsFilterFp32"/>.
 /// They differ in the way the sensitivity of the weights to the step size is tracked.
 /// </summary>
 public enum GassVariant

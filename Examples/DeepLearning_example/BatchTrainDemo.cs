@@ -7,6 +7,10 @@ using Vorcyc.Mathematics.DeepLearning.Training;
 
 namespace DeepLearning_example;
 
+/// <summary>
+/// 四组 XOR 合成一个 batch。FitBatched 接受 ComputingContext，这里用 PreferParallel。
+/// 网络层本身不查询 ComputingContext。
+/// </summary>
 internal static class BatchTrainDemo
 {
     public static int Run()
@@ -35,7 +39,7 @@ internal static class BatchTrainDemo
             new AdamOptimizer<float>(0.1f),
             [new TrainingSample<float>(inputs, targets)],
             epochs: 2500,
-            computingContext: ComputingContext.Parallel,
+            context: ComputingContext.PreferParallel,
             onEpochEnd: (epoch, loss) =>
             {
                 if (epoch is 1000 or 2500)

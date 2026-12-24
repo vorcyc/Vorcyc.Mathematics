@@ -104,14 +104,15 @@ namespace Vorcyc.Mathematics.DeepLearning.Layers;
 public static partial class Layers
 {
     /// <summary>
-    /// 瀵硅緭鍏ュ紶閲忚繘琛屾壒閲忓綊涓€鍖栥€?    /// </summary>
-    /// <typeparam name="T">寮犻噺鍏冪礌鐨勭被鍨嬶紝蹇呴』瀹炵幇 <see cref="IBinaryFloatingPointIeee754{TSelf}"/>鎺ュ彛銆?/typeparam>
-    /// <param name="input">杈撳叆鐨勫紶閲忋€?/param>
-    /// <param name="mean">鍧囧€煎紶閲忋€?/param>
-    /// <param name="variance">鏂瑰樊寮犻噺銆?/param>
-    /// <param name="shift">鍋忕Щ閲忓紶閲忋€?/param>
-    /// <param name="scale">缂╂斁鍥犲瓙寮犻噺銆?/param>
-    /// <returns>褰掍竴鍖栧悗鐨勫紶閲忋€?/returns>
+    /// Normalizes each depth channel by subtracting the mean, dividing by the square root of the variance plus 1e-5, then applying scale and shift.
+    /// </summary>
+    /// <typeparam name="T">The tensor element type. It must implement <see cref="IBinaryFloatingPointIeee754{TSelf}"/>.</typeparam>
+    /// <param name="input">The input tensor.</param>
+    /// <param name="mean">The per-channel mean.</param>
+    /// <param name="variance">The per-channel variance.</param>
+    /// <param name="shift">The per-channel value added after scaling.</param>
+    /// <param name="scale">The per-channel multiplier applied after normalization.</param>
+    /// <returns>The normalized tensor.</returns>
     public static Tensor<T> BatchNorm<T>(Tensor<T> input, Tensor<T> mean, Tensor<T> variance, Tensor<T> shift, Tensor<T> scale)
         where T : IBinaryFloatingPointIeee754<T>
     {
@@ -131,13 +132,14 @@ public static partial class Layers
         return normalized;
     }
     /// <summary>
-    /// 瀵硅緭鍏ュ紶閲忚繘琛屾壒閲忓綊涓€鍖栥€?    /// </summary>
-    /// <param name="input">杈撳叆鐨勫紶閲忋€?/param>
-    /// <param name="mean">鍧囧€煎紶閲忋€?/param>
-    /// <param name="variance">鏂瑰樊寮犻噺銆?/param>
-    /// <param name="shift">鍋忕Щ閲忓紶閲忋€?/param>
-    /// <param name="scale">缂╂斁鍥犲瓙寮犻噺銆?/param>
-    /// <returns>褰掍竴鍖栧悗鐨勫紶閲忋€?/returns>
+    /// Normalizes each depth channel of a single-precision tensor by subtracting the mean, dividing by the square root of the variance plus 1e-5, then applying scale and shift.
+    /// </summary>
+    /// <param name="input">The input tensor.</param>
+    /// <param name="mean">The per-channel mean.</param>
+    /// <param name="variance">The per-channel variance.</param>
+    /// <param name="shift">The per-channel value added after scaling.</param>
+    /// <param name="scale">The per-channel multiplier applied after normalization.</param>
+    /// <returns>The normalized tensor.</returns>
     public static TensorFp32 BatchNorm(TensorFp32 input, TensorFp32 mean, TensorFp32 variance, TensorFp32 shift, TensorFp32 scale)
     {
         var v = 1e-5f;//甯告暟

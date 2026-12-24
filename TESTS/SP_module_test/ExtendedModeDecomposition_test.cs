@@ -107,7 +107,7 @@ public static class ExtendedModeDecomposition_test
             EnsembleCount = 6,
             MaxImf = 2,
             RandomSeed = 7,
-            ComputingContext = ComputingContext.Parallel,
+            ComputingContext = ComputingContext.PreferParallel,
             EmdOptions = new EmdOptions { MaxSiftIterations = 20 },
         });
         Expect("ceemdan parallel modes", r.ModeCount >= 1);
@@ -163,7 +163,7 @@ public static class ExtendedModeDecomposition_test
             WindowLength = 40,
             ComponentCount = 4,
             GroupSize = 1,
-            ComputingContext = ComputingContext.Parallel,
+            ComputingContext = ComputingContext.PreferParallel,
         });
         Expect("ssa comps", r.Components.Count >= 1);
         Expect("ssa recon",
@@ -231,7 +231,7 @@ public static class ExtendedModeDecomposition_test
             new HhtOptions
             {
                 BuildSpectrum = false,
-                ComputingContext = ComputingContext.Create(CpuExecutionMode.Normal),
+                ComputingContext = ComputingContext.PreferSimd,
             });
         Expect("hht modes-only count", r.ModeCount == 1);
         Expect("hht modes-only amp len", r.InstantaneousAmplitudes[0].Length == x.Length);

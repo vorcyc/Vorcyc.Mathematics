@@ -146,15 +146,7 @@ public static partial class IComparableExtension
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T CompareMax<T>(this T[] values)
         where T : IComparable, IComparable<T>
-    {
-        T result = values[0];
-        for (int i = 1; i < values.Length; i++)
-        {
-            if (values[i].GreaterThan(result))
-                result = values[i];
-        }
-        return result;
-    }
+        => CompareMax(values.AsSpan());
 
     /// <summary>
     /// Returns the maximum value in a specified range of an array.
@@ -167,15 +159,7 @@ public static partial class IComparableExtension
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T CompareMax<T>(this T[] values, int start, int length)
         where T : IComparable, IComparable<T>
-    {
-        T result = values[start];
-        for (int i = start; i < start + length; i++)
-        {
-            if (values[i].GreaterThan(result))
-                result = values[i];
-        }
-        return result;
-    }
+        => CompareMax(values.AsSpan(start, length));
 
     /// <summary>
     /// Returns the maximum value in a span.
@@ -186,15 +170,7 @@ public static partial class IComparableExtension
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T CompareMax<T>(this Span<T> span)
         where T : IComparable, IComparable<T>
-    {
-        T result = span[0];
-        for (int i = 0; i < span.Length; i++)
-        {
-            if (span[i].GreaterThan(result))
-                result = span[i];
-        }
-        return result;
-    }
+        => CompareMax(span, context: null);
 
     /// <summary>
     /// Returns the minimum value in an array.
@@ -205,15 +181,7 @@ public static partial class IComparableExtension
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T CompareMin<T>(this T[] values)
         where T : IComparable, IComparable<T>
-    {
-        T result = values[0];
-        for (int i = 1; i < values.Length; i++)
-        {
-            if (values[i].CompareTo(result) == -1)
-                result = values[i];
-        }
-        return result;
-    }
+        => CompareMin(values.AsSpan());
 
     /// <summary>
     /// Returns the minimum value in a specified range of an array.
@@ -226,15 +194,7 @@ public static partial class IComparableExtension
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T CompareMin<T>(this T[] values, int start, int length)
         where T : IComparable, IComparable<T>
-    {
-        T result = values[start];
-        for (int i = start; i < start + length; i++)
-        {
-            if (values[i].LessThan(result))
-                result = values[i];
-        }
-        return result;
-    }
+        => CompareMin(values.AsSpan(start, length));
 
     /// <summary>
     /// Returns the minimum value in a span.
@@ -245,15 +205,7 @@ public static partial class IComparableExtension
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T CompareMin<T>(this Span<T> span)
         where T : IComparable, IComparable<T>
-    {
-        T result = span[0];
-        for (int i = 0; i < span.Length; i++)
-        {
-            if (span[i].LessThan(result))
-                result = span[i];
-        }
-        return result;
-    }
+        => CompareMin(span, context: null);
 
     #endregion
 

@@ -21,7 +21,7 @@ public static class PrototypeElliptic
     public static ComplexFp32[] Poles(int order, float ripplePass = 1f, float rippleStop = 20f)
     {
         // 1 - r*r (r = eps_p / eps_s) rounds to 1 in single precision once Rs is far above Rp, which collapses the Landen sequence.
-        return ToFp32(Poles<double>(order, ripplePass, rippleStop));
+        return ToComplex32(Poles<double>(order, ripplePass, rippleStop));
     }
 
     /// <summary>
@@ -80,7 +80,7 @@ public static class PrototypeElliptic
     public static ComplexFp32[] Zeros(int order, float ripplePass = 1, float rippleStop = 20)
     {
         // See Poles(int, float, float): single precision cannot carry the Landen sequence for a large Rs / Rp ratio.
-        return ToFp32(Zeros<double>(order, ripplePass, rippleStop));
+        return ToComplex32(Zeros<double>(order, ripplePass, rippleStop));
     }
 
     /// <summary>
@@ -146,7 +146,7 @@ public static class PrototypeElliptic
     /// <param name="landen">Landen sequence</param>
     public static ComplexFp32 Cde(ComplexFp32 x, float[] landen)
     {
-        var invX = 1 / ComplexFp32.Cos(x * ConstantsFp32.PI / 2);
+        var invX = 1 / ComplexFp32.Cos(x * ConstantsFp32.Pi / 2);
 
         for (var i = landen.Length - 1; i >= 0; i--)
         {
@@ -181,7 +181,7 @@ public static class PrototypeElliptic
     /// <param name="landen">Landen sequence</param>
     public static ComplexFp32 Sne(ComplexFp32 x, float[] landen)
     {
-        var invX = 1 / ComplexFp32.Sin(x * ConstantsFp32.PI / 2);
+        var invX = 1 / ComplexFp32.Sin(x * ConstantsFp32.Pi / 2);
 
         for (var i = landen.Length - 1; i >= 0; i--)
         {
@@ -231,7 +231,7 @@ public static class PrototypeElliptic
             x = 2 * x / ((1 + k) * (1 + ComplexFp32.Sqrt(1 - prevK * prevK * x * x)));
         }
 
-        return 2 * ComplexFp32.Asin(x) / ConstantsFp32.PI;
+        return 2 * ComplexFp32.Asin(x) / ConstantsFp32.Pi;
     }
 
     /// <summary>
@@ -373,7 +373,7 @@ public static class PrototypeElliptic
         return T.CreateChecked(2) * Complex<T>.Asin(x) / T.Pi;
     }
 
-    private static ComplexFp32[] ToFp32(Complex<double>[] z)
+    private static ComplexFp32[] ToComplex32(Complex<double>[] z)
     {
         // The zero "at infinity" of an odd order is ~1e20 for a large Rs / Rp ratio; the band transforms square it, which overflows a float.
         const double limit = 1e15;

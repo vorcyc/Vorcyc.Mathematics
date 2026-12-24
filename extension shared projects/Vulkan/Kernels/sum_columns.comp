@@ -1,0 +1,21 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Src { float src[]; };
+layout(set = 0, binding = 1) buffer Dst { float dst[]; };
+layout(push_constant) uniform Push { uint rows; uint cols; uint base; } pc;
+shared float sh[128];
+void main() {
+    uint col = gl_WorkGroupID.x + pc.base;
+    float v = 0.0;
+    for (uint row = gl_LocalInvocationID.x; row < pc.rows; row += 128u)
+        v += src[row * pc.cols + col];
+    sh[gl_LocalInvocationID.x] = v;
+    barrier();
+    for (uint s = 64u; s > 0u; s >>= 1u) {
+        if (gl_LocalInvocationID.x < s)
+            sh[gl_LocalInvocationID.x] += sh[gl_LocalInvocationID.x + s];
+        barrier();
+    }
+    if (gl_LocalInvocationID.x == 0u)
+        dst[col] = sh[0];
+}

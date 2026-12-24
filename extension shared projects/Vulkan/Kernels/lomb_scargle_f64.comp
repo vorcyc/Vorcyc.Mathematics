@@ -1,0 +1,56 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float64 : require
+#extension GL_ARB_gpu_shader_fp64 : require
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Times { double times[]; };
+layout(set = 0, binding = 1) buffer Samples { double samples[]; };
+layout(set = 0, binding = 2) buffer Freqs { double freqs[]; };
+layout(set = 0, binding = 3) buffer Dst { double dst[]; };
+layout(push_constant) uniform Push { uint n; uint freqCount; uint normalize; uint lo; uint hi; } pc;
+double sn(double v) { return double(sin(float(v))); }
+double cs(double v) { return double(cos(float(v))); }
+double a2(double y, double x) { return double(atan(float(y), float(x))); }
+void main() {
+    double energy = packDouble2x32(uvec2(pc.lo, pc.hi));
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.freqCount; i += step) {
+        if (pc.n == 0u) {
+            dst[i] = 0.0LF;
+            continue;
+        }
+        double freq = freqs[i];
+        double xc = 0.0LF;
+        double xs = 0.0LF;
+        double cc = 0.0LF;
+        double ss = 0.0LF;
+        double csm = 0.0LF;
+        for (uint j = 0u; j < pc.n; j++) {
+            double ang = freq * times[j];
+            double c = cs(ang);
+            double s = sn(ang);
+            double y = samples[j];
+            xc += y * c;
+            xs += y * s;
+            cc += c * c;
+            ss += s * s;
+            csm += c * s;
+        }
+        double tau = a2(csm + csm, cc - ss) / (freq + freq);
+        double ang = freq * tau;
+        double ct = cs(ang);
+        double st = sn(ang);
+        double ct2 = ct * ct;
+        double st2 = st * st;
+        double cst = ct * st * 2.0LF;
+        double pcw = ct * xc + st * xs;
+        double psw = ct * xs - st * xc;
+        double den = ct2 * cc + cst * csm + st2 * ss;
+        double acc = pcw * pcw / den;
+        den = ct2 * ss - cst * csm + st2 * cc;
+        acc += psw * psw / den;
+        double value = acc * 0.5LF;
+        if (pc.normalize != 0u)
+            value *= 2.0LF / energy;
+        dst[i] = value;
+    }
+}

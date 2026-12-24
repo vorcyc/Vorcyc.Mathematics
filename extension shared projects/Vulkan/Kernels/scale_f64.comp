@@ -1,0 +1,12 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_float64 : require
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Src { double src[]; };
+layout(set = 0, binding = 1) buffer Dst { double dst[]; };
+layout(push_constant) uniform Push { uint n; uint lo; uint hi; } pc;
+void main() {
+    double scale = packDouble2x32(uvec2(pc.lo, pc.hi));
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.n; i += step)
+        dst[i] = src[i] * scale;
+}

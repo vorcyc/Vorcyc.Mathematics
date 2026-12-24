@@ -1,0 +1,38 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Corr { float corr[]; };
+layout(set = 0, binding = 1) buffer Coeff { float coeff[]; };
+layout(set = 0, binding = 2) buffer Error { float error[]; };
+layout(set = 0, binding = 3) buffer Scratch { float scratch[]; };
+layout(push_constant) uniform Push { uint order; uint frames; } pc;
+void main() {
+    uint stride = gl_NumWorkGroups.x * 128u;
+    uint lags = pc.order + 1u;
+    for (uint frame = gl_GlobalInvocationID.x; frame < pc.frames; frame += stride) {
+        uint base = frame * lags;
+        float err = corr[base];
+        scratch[base] = 1.0;
+        for (uint j = 1u; j <= pc.order; j++)
+            scratch[base + j] = 0.0;
+        for (uint step = 1u; step <= pc.order; step++) {
+            float lambda = 0.0;
+            for (uint j = 0u; j < step; j++)
+                lambda -= scratch[base + j] * corr[base + (step - j)];
+            lambda /= err;
+            uint pairs = step >> 1u;
+            for (uint nn = 0u; nn <= pairs; nn++) {
+                uint opp = step - nn;
+                float left = scratch[base + nn];
+                float right = scratch[base + opp];
+                float nextRight = right + lambda * left;
+                float nextLeft = left + lambda * right;
+                scratch[base + nn] = nextLeft;
+                scratch[base + opp] = nextRight;
+            }
+            err *= 1.0 - lambda * lambda;
+        }
+        error[frame] = err;
+        for (uint j = 0u; j < lags; j++)
+            coeff[base + j] = scratch[base + j];
+    }
+}

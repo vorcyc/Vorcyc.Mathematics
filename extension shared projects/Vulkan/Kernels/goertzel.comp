@@ -1,0 +1,24 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Src { float src[]; };
+layout(set = 0, binding = 1) buffer Re { float re[]; };
+layout(set = 0, binding = 2) buffer Im { float im[]; };
+layout(set = 0, binding = 3) buffer Cosine { float cosine[]; };
+layout(set = 0, binding = 4) buffer Sine { float sine[]; };
+layout(push_constant) uniform Push { uint n; uint fftSize; uint bins; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint k = gl_GlobalInvocationID.x; k < pc.bins; k += step) {
+        float coeff = cosine[k] * 2.0;
+        float s1 = 0.0;
+        float s2 = 0.0;
+        for (uint j = 0u; j < pc.fftSize; j++) {
+            float value = j < pc.n ? src[j] : 0.0;
+            float s = s1 * coeff + value - s2;
+            s2 = s1;
+            s1 = s;
+        }
+        re[k] = cosine[k] * s1 - s2;
+        im[k] = sine[k] * s1;
+    }
+}

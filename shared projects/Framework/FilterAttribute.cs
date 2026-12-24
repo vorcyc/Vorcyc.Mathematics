@@ -1,191 +1,191 @@
 ﻿//namespace Vorcyc.Mathematics.Framework;
 
 ///// <summary>
-///// 表示滤波器的类型。
+///// Represents a filter type.
 ///// </summary>
 //public enum FilterType
 //{
 //    /// <summary>
-//    /// 无类型。
+//    /// No type.
 //    /// </summary>
 //    None,
 //    /// <summary>
-//    /// 低通滤波器。
+//    /// Low-pass filter.
 //    /// </summary>
 //    LowPass,
 //    /// <summary>
-//    /// 高通滤波器。
+//    /// High-pass filter.
 //    /// </summary>
 //    HighPass,
 //    /// <summary>
-//    /// 带通滤波器。
+//    /// Band-pass filter.
 //    /// </summary>
 //    BandPass,
 //    /// <summary>
-//    /// 带阻滤波器。
+//    /// Band-stop filter.
 //    /// </summary>
 //    BandStop,
 //    /// <summary>
-//    /// 全通滤波器。
+//    /// All-pass filter.
 //    /// </summary>
 //    AllPass,
 //    /// <summary>
-//    /// 陷波滤波器。
+//    /// Notch filter.
 //    /// </summary>
 //    Notch,
 //    /// <summary>
-//    /// 峰值滤波器。
+//    /// Peak filter.
 //    /// </summary>
 //    Peak,
 //    /// <summary>
-//    /// 低架滤波器。
+//    /// Low-shelf filter.
 //    /// </summary>
 //    LowShelf,
 //    /// <summary>
-//    /// 高架滤波器。
+//    /// High-shelf filter.
 //    /// </summary>
 //    HighShelf
 //}
 
 ///// <summary>
-///// 表示滤波器的设计类型。
+///// Represents a filter design.
 ///// </summary>
 //public enum FilterDesign
 //{
 //    /// <summary>
-//    /// 无设计。
+//    /// No design.
 //    /// </summary>
 //    None,
 //    /// <summary>
-//    /// 切比雪夫滤波器。
+//    /// Chebyshev filter.
 //    /// </summary>
 //    Chebyshev,
 //    /// <summary>
-//    /// 巴特沃兹滤波器。
+//    /// Butterworth filter.
 //    /// </summary>
 //    Butterworth,
 //    /// <summary>
-//    /// 贝塞尔滤波器。
+//    /// Bessel filter.
 //    /// </summary>
 //    Bessel,
 //    /// <summary>
-//    /// 椭圆滤波器。
+//    /// Elliptic filter.
 //    /// </summary>
 //    Elliptic,
 //    /// <summary>
-//    /// 高斯滤波器。
+//    /// Gaussian filter.
 //    /// </summary>
 //    Gaussian,
 //    /// <summary>
-//    /// 勒让德滤波器。
+//    /// Legendre filter.
 //    /// </summary>
 //    Legendre,
 //    /// <summary>
-//    /// 反切比雪夫滤波器。
+//    /// Inverse Chebyshev filter.
 //    /// </summary>
 //    InverseChebyshev,
 //    /// <summary>
-//    /// 椭圆滤波器（Cauer）。
+//    /// Elliptic filter (Cauer).
 //    /// </summary>
 //    Cauer,
 //    /// <summary>
-//    /// 汤姆森滤波器。
+//    /// Thomson filter.
 //    /// </summary>
 //    Thomson,
 //    /// <summary>
-//    /// 帕普利斯滤波器。
+//    /// Papoulis filter.
 //    /// </summary>
 //    Papoulis,
 //    /// <summary>
-//    /// Linkwitz-Riley滤波器。
+//    /// Linkwitz–Riley filter.
 //    /// </summary>
 //    LinkwitzRiley,
 //    /// <summary>
-//    /// 升余弦滤波器。
+//    /// Raised-cosine filter.
 //    /// </summary>
 //    RaisedCosine,
 //    /// <summary>
-//    /// 卡尔曼滤波器。
+//    /// Kalman filter.
 //    /// </summary>
 //    Kalman
 //}
 
 ///// <summary>
-///// 表示滤波器的结构类型。
+///// Represents a filter structure.
 ///// </summary>
 //public enum FilterStructure
 //{
 //    /// <summary>
-//    /// 无结构。
+//    /// No structure.
 //    /// </summary>
 //    None,
 //    /// <summary>
-//    /// 直接形式I滤波器。
+//    /// Direct form I.
 //    /// </summary>
 //    DirectFormI,
 //    /// <summary>
-//    /// 直接形式II滤波器。
+//    /// Direct form II.
 //    /// </summary>
 //    DirectFormII,
 //    /// <summary>
-//    /// 转置直接形式II滤波器。
+//    /// Transposed direct form II.
 //    /// </summary>
 //    TransposedDirectFormII,
 //    /// <summary>
-//    /// 二阶节（BiQuad）滤波器。
+//    /// Biquad section.
 //    /// </summary>
 //    BiQuad,
 //    /// <summary>
-//    /// 格型滤波器。
+//    /// Lattice filter.
 //    /// </summary>
 //    Lattice,
 //    /// <summary>
-//    /// 级联滤波器。
+//    /// Cascade filter.
 //    /// </summary>
 //    Cascade,
 //    /// <summary>
-//    /// 并联滤波器。
+//    /// Parallel filter.
 //    /// </summary>
 //    Parallel,
 //    /// <summary>
-//    /// 卡尔曼滤波器。
+//    /// Kalman filter.
 //    /// </summary>
 //    Kalman
 //}
 
 ///// <summary>
-///// 用于标记滤波器类的特性。
+///// Marks a filter class.
 ///// </summary>
 //[AttributeUsage(AttributeTargets.Class, Inherited = false)]
 //public class FilterAttribute : Attribute
 //{
 //    /// <summary>
-//    /// 获取滤波器的类型。
+//    /// Gets the filter type.
 //    /// </summary>
 //    public FilterType Type { get; }
 
 //    /// <summary>
-//    /// 获取滤波器的设计类型。
+//    /// Gets the filter design.
 //    /// </summary>
 //    public FilterDesign Design { get; }
 
 //    /// <summary>
-//    /// 获取滤波器的结构类型。
+//    /// Gets the filter structure.
 //    /// </summary>
 //    public FilterStructure Structure { get; }
 
 //    /// <summary>
-//    /// 获取滤波器的描述。
+//    /// Gets the filter description.
 //    /// </summary>
 //    public string Description { get; }
 
 //    /// <summary>
-//    /// 初始化 <see cref="FilterAttribute"/> 类的新实例。
+//    /// Initializes a new <see cref="FilterAttribute"/>.
 //    /// </summary>
-//    /// <param name="type">滤波器的类型。</param>
-//    /// <param name="design">滤波器的设计类型。</param>
-//    /// <param name="structure">滤波器的结构类型。</param>
-//    /// <param name="description">滤波器的描述。</param>
+//    /// <param name="type">Filter type.</param>
+//    /// <param name="design">Filter design.</param>
+//    /// <param name="structure">Filter structure.</param>
+//    /// <param name="description">Filter description.</param>
 //    public FilterAttribute(FilterType type = FilterType.None, FilterDesign design = FilterDesign.None, FilterStructure structure = FilterStructure.None, string description = "")
 //    {
 //        Type = type;

@@ -7,9 +7,9 @@ namespace Vorcyc.Mathematics.SignalProcessing.Transforms;
 /// <summary>
 /// Discrete-time Z-transform helpers: DTFT on the unit circle, rational H(z), stability.
 /// Discrete TF coefficients use negative powers of z:
-/// <c>b0 + b1·z⁻¹ + …</c> over <c>a0 + a1·z⁻¹ + …</c> (same as <see cref="Filters.Base.TransferFunction"/>).
+/// <c>b0 + b1·z⁻¹ + …</c> over <c>a0 + a1·z⁻¹ + …</c> (same as <see cref="Filters.Base.TransferFunctionFp32"/>).
 /// </summary>
-public static class ZTransform
+public static partial class ZTransform
 {
     /// <summary>
     /// Discrete-time Fourier transform (Z on the unit circle):
@@ -17,7 +17,7 @@ public static class ZTransform
     /// Exact for finite-length sequences (not an FFT approximation).
     /// Honors <paramref name="context"/> / <see cref="ComputingScope"/>:
     /// parallel over bins when the shared parallel gate fires; otherwise scalar or frequency-lane SIMD
-    /// (explicit <see cref="ComputingContext.Simd"/> selects SIMD regardless of Auto size ladders).
+    /// (explicit <see cref="ComputingContext.PreferSimd"/> selects SIMD regardless of Auto size ladders).
     /// </summary>
     public static ComplexFp32[] Dtft(ReadOnlySpan<float> input, int numPoints, ComputingContext? context = null)
     {
@@ -233,21 +233,21 @@ public static class ZTransform
 
     /// <summary>
     /// Scalar when resolved mode is Normal, or SIMD hardware unavailable.
-    /// Explicit <see cref="ComputingContext.Simd"/> / <see cref="ComputingContext.Parallel"/>
+    /// Explicit <see cref="ComputingContext.PreferSimd"/> / <see cref="ComputingContext.PreferParallel"/>
     /// (when parallel gate did not fire) select SIMD without Auto size ladders.
     /// </summary>
     static bool PreferScalar(ComputingContext? context, int problemSize)
     {
         if (!Vector.IsHardwareAccelerated)
             return true;
-        return ComputingContext.Resolve(context).ResolveCpuMode(problemSize) == CpuExecutionMode.Normal;
+        return ComputingContextExecution.ResolveKernelMode(context, problemSize, true) == CpuExecutionMode.Normal;
     }
 
     // ── DTFT kernels ─────────────────────────────────────────────────────────
 
     static ComplexFp32 DtftBinScalar(float[] data, int k, int numPoints)
     {
-        float angle = -2f * ConstantsFp32.PI * k / numPoints;
+        float angle = -2f * ConstantsFp32.Pi * k / numPoints;
         float c = MathF.Cos(angle);
         float s = MathF.Sin(angle);
         float wr = 1f, wi = 0f;
@@ -279,7 +279,7 @@ public static class ZTransform
         {
             for (int lane = 0; lane < w; lane++)
             {
-                float angle = -2f * ConstantsFp32.PI * (k + lane) / numPoints;
+                float angle = -2f * ConstantsFp32.Pi * (k + lane) / numPoints;
                 cBuf[lane] = MathF.Cos(angle);
                 sBuf[lane] = MathF.Sin(angle);
             }

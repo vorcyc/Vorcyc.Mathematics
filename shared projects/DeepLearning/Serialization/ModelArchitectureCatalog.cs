@@ -22,14 +22,32 @@ public readonly record struct LayerDescriptor(
 /// </summary>
 public static class ModelArchitectureCatalog
 {
+    /// <summary>
+    /// Describes each layer of a legacy sequential model.
+    /// </summary>
+    /// <typeparam name="T">The element type.</typeparam>
+    /// <param name="model">The model to describe.</param>
+    /// <returns>One descriptor per layer, in execution order.</returns>
     public static IReadOnlyList<LayerDescriptor> Describe<T>(Sequential<T> model)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
         => DescribeSequentialLayers(model.Layers);
 
+    /// <summary>
+    /// Describes each layer of a batch sequential model.
+    /// </summary>
+    /// <typeparam name="T">The element type.</typeparam>
+    /// <param name="model">The model to describe.</param>
+    /// <returns>One descriptor per layer, in execution order.</returns>
     public static IReadOnlyList<LayerDescriptor> Describe<T>(BatchSequential<T> model)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
         => DescribeBatchLayers(model.Layers);
 
+    /// <summary>
+    /// Describes the backbone layers with a backbone name prefix, then the head layers with a head name prefix.
+    /// </summary>
+    /// <typeparam name="T">The element type.</typeparam>
+    /// <param name="model">The model to describe.</param>
+    /// <returns>The combined descriptor list.</returns>
     public static IReadOnlyList<LayerDescriptor> Describe<T>(CnnMlpModel<T> model)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
     {
@@ -47,14 +65,35 @@ public static class ModelArchitectureCatalog
         return list;
     }
 
+    /// <summary>
+    /// Throws when the sequential model does not reproduce the expected layer count, type, name, and parameters.
+    /// </summary>
+    /// <typeparam name="T">The element type.</typeparam>
+    /// <param name="expected">The architecture that the model must match.</param>
+    /// <param name="model">The model to check.</param>
+    /// <exception cref="InvalidDataException">Thrown when the layer count, identity, or parameters differ.</exception>
     public static void VerifyMatches<T>(IReadOnlyList<LayerDescriptor> expected, Sequential<T> model)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
         => Verify(expected, DescribeSequentialLayers(model.Layers));
 
+    /// <summary>
+    /// Throws when the batch sequential model does not reproduce the expected layer count, type, name, and parameters.
+    /// </summary>
+    /// <typeparam name="T">The element type.</typeparam>
+    /// <param name="expected">The architecture that the model must match.</param>
+    /// <param name="model">The model to check.</param>
+    /// <exception cref="InvalidDataException">Thrown when the layer count, identity, or parameters differ.</exception>
     public static void VerifyMatches<T>(IReadOnlyList<LayerDescriptor> expected, BatchSequential<T> model)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
         => Verify(expected, DescribeBatchLayers(model.Layers));
 
+    /// <summary>
+    /// Throws when the described backbone and head do not reproduce the expected layer count, type, name, and parameters.
+    /// </summary>
+    /// <typeparam name="T">The element type.</typeparam>
+    /// <param name="expected">The architecture that the model must match, including backbone and head prefixes.</param>
+    /// <param name="model">The model to check.</param>
+    /// <exception cref="InvalidDataException">Thrown when the layer count, identity, or parameters differ.</exception>
     public static void VerifyMatches<T>(IReadOnlyList<LayerDescriptor> expected, CnnMlpModel<T> model)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
         => Verify(expected, Describe(model));
@@ -88,6 +127,11 @@ public static class ModelArchitectureCatalog
     {
         return layer switch
         {
+            BatchConvolution1DLayer<T> conv1 => new(
+                "BatchConv1D",
+                layer.Name,
+                [conv1.InputChannels, conv1.OutputChannels, conv1.KernelSize, conv1.Stride, conv1.Dilation],
+                []),
             BatchConvolution2DLayer<T> c => new(
                 "BatchConv2D",
                 layer.Name,
@@ -100,7 +144,28 @@ public static class ModelArchitectureCatalog
                 []),
             BatchBatchNormLayer<T> b => new("BatchBatchNorm", layer.Name, [b.Channels], []),
             BatchLayerNormLayer<T> l => new("BatchLayerNorm", layer.Name, [l.Channels], []),
+            BatchGroupNormLayer<T> group => new("BatchGroupNorm", layer.Name, [group.Channels, group.Groups], []),
+            BatchInstanceNormLayer<T> instance => new("BatchInstanceNorm", layer.Name, [instance.Channels], []),
             BatchFullyConnectedLayer<T> f => new("BatchFC", layer.Name, [f.InputSize, f.OutputSize], []),
+            BatchLstmLayer<T> lstm => new("BatchLSTM", layer.Name, [lstm.InputSize, lstm.HiddenSize], []),
+            BatchRnnLayer<T> rnn => new("BatchRNN", layer.Name, [rnn.InputSize, rnn.HiddenSize], []),
+            BatchTransformerEncoderLayer<T> encoder => new(
+                "BatchTransformerEncoder",
+                layer.Name,
+                [encoder.ModelSize, encoder.HeadCount, encoder.FeedForwardSize, encoder.CausalMask ? 1 : 0],
+                []),
+            BatchTransformerDecoderLayer<T> decoder => new(
+                "BatchTransformerDecoder",
+                layer.Name,
+                [decoder.ModelSize, decoder.HeadCount, decoder.FeedForwardSize, decoder.CausalMask ? 1 : 0],
+                []),
+            BatchPositionalEncodingLayer<T> => new("BatchPositionalEncoding", layer.Name, [], []),
+            BatchGruLayer<T> gru => new("BatchGRU", layer.Name, [gru.InputSize, gru.HiddenSize], []),
+            BatchEmbeddingLayer<T> embedding => new("BatchEmbedding", layer.Name, [embedding.VocabularySize, embedding.EmbeddingSize], []),
+            BatchAttentionLayer<T> attention => new("BatchAttention", layer.Name, [attention.ModelSize], []),
+            BatchBidirectionalLstmLayer<T> biLstm => new("BatchBidirectionalLSTM", layer.Name, [biLstm.InputSize, biLstm.HiddenSize], []),
+            BatchBidirectionalGruLayer<T> biGru => new("BatchBidirectionalGRU", layer.Name, [biGru.InputSize, biGru.HiddenSize], []),
+            BatchMultiHeadAttentionLayer<T> multiHead => new("BatchMultiHeadAttention", layer.Name, [multiHead.ModelSize, multiHead.HeadCount, multiHead.CausalMask ? 1 : 0], []),
             BatchDropoutLayer<T> drop => new("BatchDropout", layer.Name, [], [drop.DropRate]),
             BatchLeakyReLUActivation<T> leaky => new(
                 "BatchLeakyReLU",

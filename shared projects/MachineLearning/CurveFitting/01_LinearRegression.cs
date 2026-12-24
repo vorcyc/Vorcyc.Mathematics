@@ -1,9 +1,9 @@
-﻿/*
+/*
  *  LINQ 的精度更高！之所以这样是因为 LINQ 都以 Double来执行，最后再强制转成如 float。
  *  所以如果你直接选择泛型，就意味着精度不保；如果想都确保精度，那么需要都统一使用 double 类型，然后再强制转换成目标类型。
  */
 using System.Numerics;
-using Vorcyc.Mathematics.Statistics;
+using Vorcyc.Mathematics.LinearAlgebra;
 
 namespace Vorcyc.Mathematics.MachineLearning.CurveFitting;
 
@@ -23,8 +23,8 @@ internal static class LinearRegession
         where T : unmanaged, IFloatingPointIeee754<T>
     {
         int n = xData.Length;
-        T xMean = xData.Average();
-        T yMean = yData.Average();
+        T xMean = Mean_Normal(xData);
+        T yMean = Mean_Normal(yData);
         T numerator = T.Zero, denominator = T.Zero;
         for (int i = 0; i < n; i++)
         {
@@ -61,17 +61,114 @@ internal static class LinearRegession
     /// <param name="yData">因变量数据。</param>
     /// <returns>拟合结果，包括预测函数和参数。</returns>
     [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FitResult<T> Fit_SIMD<T>(
+    internal static FitResult<T> Fit_Simd<T>(
         Span<T> xData, Span<T> yData, CancellationToken cancellationToken = default)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
         int n = xData.Length;
         if (n < 2) throw new ArgumentException("At least two data points are required.");
-        int vectorSize = Vector<T>.Count;
         T nT = T.CreateChecked(n);
-        T xMean = xData.Average();
-        T yMean = yData.Average();
+        T xMean = VectorSpan.Sum_Simd(xData) / nT;
+        T yMean = VectorSpan.Sum_Simd(yData) / nT;
+        AccumulateCenteredProducts(xData, yData, xMean, yMean, out T numerator, out T denominator, cancellationToken);
+        if (denominator == T.Zero)
+            throw new InvalidOperationException("Cannot fit a line: all x values are identical.");
+        T a = numerator / denominator;
+        T b = yMean - a * xMean;
+        T mse = AccumulateSquaredError(xData, yData, a, b, cancellationToken) / nT;
+        Func<T, T> predict = x => a * x + b;
+        return new FitResult<T>(predict, new[] { a, b }, mse);
+    }
+
+    /// <summary>
+    /// 线性回归的并行路径：按点分段，每段调用 SIMD 累加，再合并充分统计量。
+    /// 低于共享并行阈值时走 <see cref="Fit_Simd{T}"/>。
+    /// </summary>
+    internal static FitResult<T> Fit_Parallel<T>(
+        Span<T> xData, Span<T> yData, ComputingContext? context = null,
+        CancellationToken cancellationToken = default)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        int n = xData.Length;
+        if (!ComputingContextExecution.UseParallel(context, n, 0))
+            return Fit_Simd(xData, yData, cancellationToken);
+        if (n < 2) throw new ArgumentException("At least two data points are required.");
+
+        T[] x = xData.ToArray();
+        T[] y = yData.ToArray();
+        int workers = ComputingContextExecution.ParallelWorkerCount(context);
+        T[] xParts = new T[workers];
+        T[] yParts = new T[workers];
+        CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            int len = end - start;
+            xParts[worker] = VectorSpan.Sum_Simd(x.AsSpan(start, len));
+            yParts[worker] = VectorSpan.Sum_Simd(y.AsSpan(start, len));
+        });
+        T xSum = T.Zero, ySum = T.Zero;
+        for (int w = 0; w < workers; w++)
+        {
+            xSum += xParts[w];
+            ySum += yParts[w];
+        }
+        T nT = T.CreateChecked(n);
+        T xMean = xSum / nT;
+        T yMean = ySum / nT;
+
+        T[] numParts = new T[workers];
+        T[] denParts = new T[workers];
+        CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+        {
+            int len = end - start;
+            AccumulateCenteredProducts(
+                x.AsSpan(start, len), y.AsSpan(start, len), xMean, yMean,
+                out T num, out T den, cancellationToken);
+            numParts[worker] = num;
+            denParts[worker] = den;
+        });
         T numerator = T.Zero, denominator = T.Zero;
+        for (int w = 0; w < workers; w++)
+        {
+            numerator += numParts[w];
+            denominator += denParts[w];
+        }
+        if (denominator == T.Zero)
+            throw new InvalidOperationException("Cannot fit a line: all x values are identical.");
+        T a = numerator / denominator;
+        T b = yMean - a * xMean;
+
+        T[] sseParts = new T[workers];
+        CurveFittingExecution.ForSlices(n, context, (worker, start, end) =>
+        {
+            int len = end - start;
+            sseParts[worker] = AccumulateSquaredError(x.AsSpan(start, len), y.AsSpan(start, len), a, b, cancellationToken);
+        });
+        T sse = T.Zero;
+        for (int w = 0; w < workers; w++)
+            sse += sseParts[w];
+        Func<T, T> predict = x0 => a * x0 + b;
+        return new FitResult<T>(predict, new[] { a, b }, sse / nT);
+    }
+
+    private static T Mean_Normal<T>(ReadOnlySpan<T> values)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        T sum = T.Zero;
+        for (int i = 0; i < values.Length; i++)
+            sum += values[i];
+        return sum / T.CreateChecked(values.Length);
+    }
+
+    private static void AccumulateCenteredProducts<T>(
+        ReadOnlySpan<T> xData, ReadOnlySpan<T> yData, T xMean, T yMean,
+        out T numerator, out T denominator, CancellationToken cancellationToken)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        int n = xData.Length;
+        int vectorSize = Vector<T>.Count;
+        numerator = T.Zero;
+        denominator = T.Zero;
         var xMeanVec = new Vector<T>(xMean);
         var yMeanVec = new Vector<T>(yMean);
         int i = 0;
@@ -92,15 +189,18 @@ internal static class LinearRegession
             numerator += dx * dy;
             denominator += dx * dx;
         }
-        if (denominator == T.Zero)
-            throw new InvalidOperationException("Cannot fit a line: all x values are identical.");
-        T a = numerator / denominator;
-        T b = yMean - a * xMean;
-        Func<T, T> predict = x => a * x + b;
+    }
+
+    private static T AccumulateSquaredError<T>(
+        ReadOnlySpan<T> xData, ReadOnlySpan<T> yData, T a, T b, CancellationToken cancellationToken)
+        where T : unmanaged, IFloatingPointIeee754<T>
+    {
+        int n = xData.Length;
+        int vectorSize = Vector<T>.Count;
         T mse = T.Zero;
-        i = 0;
         var aVec = new Vector<T>(a);
         var bVec = new Vector<T>(b);
+        int i = 0;
         for (; i <= n - vectorSize; i += vectorSize)
         {
             CurveFittingExecution.ThrowIfCancelled(cancellationToken, i);
@@ -110,13 +210,13 @@ internal static class LinearRegession
             var errorVec = yVec - predVec;
             mse += Vector.Sum(Vector.Multiply(errorVec, errorVec));
         }
+        Func<T, T> predict = x => a * x + b;
         for (; i < n; i++)
         {
             T error = yData[i] - predict(xData[i]);
             mse += error * error;
         }
-        mse /= nT;
-        return new FitResult<T>(predict, new[] { a, b }, mse);
+        return mse;
     }
 
     ///// <summary>
@@ -127,23 +227,23 @@ internal static class LinearRegession
     ///// <param name="yData">因变量数据。</param>
     ///// <returns>拟合结果，包括预测函数和参数。</returns>
     //[method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-    //internal static FitResult<T> Fit_SIMD<T>(Span<T> xData, Span<T> yData)
+    //internal static FitResult<T> Fit_Simd<T>(Span<T> xData, Span<T> yData)
     //    where T : unmanaged, IFloatingPointIeee754<T>
     //{
     //    if (typeof(T) == typeof(double))
     //    {
-    //        return Fit_SIMD_Double(MemoryMarshal.Cast<T, double>(xData), MemoryMarshal.Cast<T, double>(yData)).ToGeneric<T>();
+    //        return Fit_Simd_Double(MemoryMarshal.Cast<T, double>(xData), MemoryMarshal.Cast<T, double>(yData)).ToGeneric<T>();
     //    }
     //    else if (typeof(T) == typeof(float))
     //    {
-    //        return Fit_SIMD_Float(MemoryMarshal.Cast<T, float>(xData), MemoryMarshal.Cast<T, float>(yData)).ToGeneric<T>();
+    //        return Fit_Simd_Float(MemoryMarshal.Cast<T, float>(xData), MemoryMarshal.Cast<T, float>(yData)).ToGeneric<T>();
     //    }
     //    else
     //    {
     //        throw new NotSupportedException("Only double and float types are supported for SIMD operations.");
     //    }
     //}
-    //private static FitResultOfDouble Fit_SIMD_Double(Span<double> xData, Span<double> yData)
+    //private static FitResultFp64 Fit_Simd_Double(Span<double> xData, Span<double> yData)
     //{
     //    int n = xData.Length;
     //    if (n < 2) throw new ArgumentException("At least two data points are required.");
@@ -214,9 +314,9 @@ internal static class LinearRegession
     //        mse += error * error;
     //    }
     //    mse /= n;
-    //    return new FitResultOfDouble(predict, [a, b], mse);
+    //    return new FitResultFp64(predict, [a, b], mse);
     //}
-    //private static FitResultOfSingle Fit_SIMD_Float(Span<float> xData, Span<float> yData)
+    //private static FitResultFp32 Fit_Simd_Float(Span<float> xData, Span<float> yData)
     //{
     //    int n = xData.Length;
     //    if (n < 2) throw new ArgumentException("At least two data points are required.");
@@ -287,7 +387,7 @@ internal static class LinearRegession
     //        mse += error * error;
     //    }
     //    mse /= n;
-    //    return new FitResultOfSingle(predict, new[] { a, b }, mse);
+    //    return new FitResultFp32(predict, new[] { a, b }, mse);
     //}
     #endregion
 
@@ -303,13 +403,13 @@ internal static class LinearRegession
             xData[i] = (Half)(i * 0.1f);         // x 从 0 到 1999.9，步长 0.1
             yData[i] = (Half)2.0f + (Half)3.0f * xData[i]; // y = 2 + 3x
         }
-        var result_normal = CurveFitter<Half>.Linear(xData, yData, ComputingContext.Normal);
+        var result_normal = CurveFitter<Half>.Linear(xData, yData, ComputingContext.PreferSimd);
         Console.WriteLine($"y = {result_normal.Parameters[0]:F2}x + {result_normal.Parameters[1]:F2}, MSE = {result_normal.MeanSquaredError:F4}");
         Console.WriteLine($"Predict(6) = {result_normal.Predict((Half)6):F2}");
-        var result_simd = CurveFitter<Half>.Linear(xData, yData, ComputingContext.Simd);
+        var result_simd = CurveFitter<Half>.Linear(xData, yData, ComputingContext.PreferSimd);
         Console.WriteLine($"y = {result_simd.Parameters[0]:F2}x + {result_simd.Parameters[1]:F2}, MSE = {result_simd.MeanSquaredError:F4}");
         Console.WriteLine($"Predict(6) = {result_simd.Predict((Half)6):F2}");
-        //var result_parallel = Fit<float>.Linear(xData, yData, ComputingContext.Parallel);
+        //var result_parallel = Fit<float>.Linear(xData, yData, ComputingContext.PreferParallel);
         //Console.WriteLine($"y = {result_parallel.Parameters[0]:F2}x + {result_parallel.Parameters[1]:F2}, MSE = {result_parallel.MeanSquaredError:F4}");
         //Console.WriteLine($"Predict(6) = {result_parallel.Predict(6):F2}");
     }
@@ -339,9 +439,9 @@ internal static class LinearRegession
         Console.WriteLine("Fit_Normal:");
         Console.WriteLine($"y = {result_normal.Parameters[0]:F2}x + {result_normal.Parameters[1]:F2}, MSE = {result_normal.MeanSquaredError:F4}");
         Console.WriteLine($"Predict(6) = {result_normal.Predict(6):F2}");
-        // 使用 Fit_SIMD 方法进行拟合
-        var result_simd = LinearRegession.Fit_SIMD<float>(xData, yData);
-        Console.WriteLine("Fit_SIMD:");
+        // 使用 Fit_Simd 方法进行拟合
+        var result_simd = LinearRegession.Fit_Simd<float>(xData, yData);
+        Console.WriteLine("Fit_Simd:");
         Console.WriteLine($"y = {result_simd.Parameters[0]:F2}x + {result_simd.Parameters[1]:F2}, MSE = {result_simd.MeanSquaredError:F4}");
         Console.WriteLine($"Predict(6) = {result_simd.Predict(6):F2}");
         // 使用 Fit_Single 方法进行拟合
@@ -379,9 +479,9 @@ internal static class LinearRegession
         Console.WriteLine("Fit_Normal:");
         Console.WriteLine($"y = {result_normal.Parameters[0]:F2}x + {result_normal.Parameters[1]:F2}, MSE = {result_normal.MeanSquaredError:F4}");
         Console.WriteLine($"Predict(6) = {result_normal.Predict(6):F2}");
-        // 使用 Fit_SIMD 方法进行拟合
-        var result_simd = LinearRegession.Fit_SIMD<double>(xData, yData);
-        Console.WriteLine("Fit_SIMD:");
+        // 使用 Fit_Simd 方法进行拟合
+        var result_simd = LinearRegession.Fit_Simd<double>(xData, yData);
+        Console.WriteLine("Fit_Simd:");
         Console.WriteLine($"y = {result_simd.Parameters[0]:F2}x + {result_simd.Parameters[1]:F2}, MSE = {result_simd.MeanSquaredError:F4}");
         Console.WriteLine($"Predict(6) = {result_simd.Predict(6):F2}");
         //// 使用 Fit_Single 方法进行拟合

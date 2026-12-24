@@ -90,13 +90,9 @@ public class KMeansClusterer<T> : IMachineLearning
     private int[] _clustering;
     private T[][] _centroids;
 
+    /// <inheritdoc />
     public MachineLearningTask Task => MachineLearningTask.Clustering;
 
-    /// <summary>
-    /// Execution policy honored by the clustering loops. When null, the ambient
-    /// <see cref="ComputingScope"/> and then <see cref="ComputingContext.Default"/> are used.
-    /// </summary>
-    public ComputingContext? Context { get; set; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="KMeansClusterer{T}"/> class using the specified data, number of clusters, maximum iterations, and convergence tolerance.
@@ -105,8 +101,7 @@ public class KMeansClusterer<T> : IMachineLearning
     /// <param name="numClusters">The number of clusters to create.</param>
     /// <param name="maxIterations">The maximum number of iterations.</param>
     /// <param name="tolerance">The convergence tolerance.</param>
-    /// <param name="context">Execution policy context; when null the ambient scope or default context is used.</param>
-    public KMeansClusterer(T[][] data, int numClusters, int maxIterations, T tolerance, ComputingContext? context = null)
+    public KMeansClusterer(T[][] data, int numClusters, int maxIterations, T tolerance)
     {
         _data = data;
         _numClusters = numClusters;
@@ -114,7 +109,6 @@ public class KMeansClusterer<T> : IMachineLearning
         _tolerance = tolerance;
         _clustering = InitClustering(data.Length, numClusters);
         _centroids = Allocate(numClusters, data[0].Length);
-        Context = context;
     }
 
     /// <summary>
@@ -148,7 +142,7 @@ public class KMeansClusterer<T> : IMachineLearning
         for (int i = 0; i < numClusters; ++i)
             clustering[i] = i;
         for (int i = numClusters; i < numData; ++i)
-            clustering[i] = Random.Shared.Next(0, numClusters);
+            clustering[i] = System.Random.Shared.Next(0, numClusters);
         return clustering;
     }
 
@@ -211,7 +205,7 @@ public class KMeansClusterer<T> : IMachineLearning
         Array.Copy(_clustering, newClustering, _clustering.Length);
 
         ComputingContextExecution.ForEach(
-            Context,
+            null,
             0,
             _data.Length,
             i =>

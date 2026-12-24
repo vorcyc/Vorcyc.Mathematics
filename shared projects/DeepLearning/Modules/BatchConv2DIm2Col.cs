@@ -26,8 +26,7 @@ internal static class BatchConv2DIm2Col
         Memory<T> outputMemory,
         int outHeight,
         int outWidth,
-        int outChannels,
-        ComputingContext? context = null)
+        int outChannels)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
     {
         if (!MemoryMarshal.TryGetArray(inputMemory, out ArraySegment<T> inputSegment)
@@ -65,7 +64,7 @@ internal static class BatchConv2DIm2Col
             filterFlat, 0,
             outChannels,
             output, outputOffset,
-            context);
+            null);
 
         for (int p = 0; p < numPatches; p++)
         {
@@ -90,8 +89,7 @@ internal static class BatchConv2DIm2Col
         Memory<T> gradInputMemory,
         int outHeight,
         int outWidth,
-        int outChannels,
-        ComputingContext? context = null)
+        int outChannels)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
     {
         if (!MemoryMarshal.TryGetArray(inputMemory, out ArraySegment<T> inputSegment)
@@ -136,7 +134,7 @@ internal static class BatchConv2DIm2Col
         // col/filterFlat/gradOut are read-only in both kernels.
         var filterParams = filters.ToArray();
         var biasParam = bias;
-        ComputingContextExecution.ForEach(context, 0, numPatches, p =>
+        NeuralParallel.ForEach(0, numPatches, p =>
         {
             int colBase = p * patchSize;
             int gradOutBase = gradOutOffset + p * outChannels;
@@ -150,7 +148,7 @@ internal static class BatchConv2DIm2Col
                 }
             }
         }, (long)outChannels * patchSize);
-        ComputingContextExecution.ForEach(context, 0, outChannels, d =>
+        NeuralParallel.ForEach(0, outChannels, d =>
         {
             var filterGrad = filterParams[d].Gradient.Values;
             int filterBase = d * patchSize;

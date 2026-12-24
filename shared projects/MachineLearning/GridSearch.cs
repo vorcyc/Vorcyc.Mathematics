@@ -7,7 +7,10 @@ namespace Vorcyc.Mathematics.MachineLearning;
 /// </summary>
 public sealed class GridSearchResult<TOptions>
 {
+    /// <summary>Gets the candidate with the best cross-validation score.</summary>
     public required TOptions BestOptions { get; init; }
+
+    /// <summary>Gets the cross-validation score of <see cref="BestOptions"/>.</summary>
     public required CrossValidationResult BestScore { get; init; }
 }
 

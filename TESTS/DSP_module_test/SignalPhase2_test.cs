@@ -19,19 +19,19 @@ internal static class SignalPhase2_test
     {
         const int length = 128;
         const float rate = 8000f;
-        var signal = new Signal(length, rate);
+        var signal = new SignalFp32(length, rate);
         signal.GenerateWave(WaveShape.Sine, 100f);
 
         var kernel = DesignFilter.FirWinLp(15, 0.2f);
-        var filtered = new FirFilter(kernel).ApplyTo(signal);
+        var filtered = new FirFilterFp32(kernel).ApplyTo(signal);
 
         return filtered.Length > 0 && MathF.Abs(filtered.SamplingRate - rate) < 1e-5f;
     }
 
     private static bool OperationConvolveReturnsSignal()
     {
-        var signal = Signal.Unit(32, 1000f);
-        var kernel = Signal.Constant(0.25f, 4, 1000f);
+        var signal = SignalFp32.Unit(32, 1000f);
+        var kernel = SignalFp32.Constant(0.25f, 4, 1000f);
         var result = Operation.Convolve(signal, kernel);
 
         return result.Length == signal.Length + kernel.Length - 1;

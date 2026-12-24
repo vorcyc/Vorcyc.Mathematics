@@ -18,7 +18,9 @@
     <File Path="docs/logos/黑板上的数学符号，不要有人.png" />
   </Folder>
   <Folder Name="/extension shared projects/">
+    <Project Path="extension shared projects/Cuda/Cuda.shproj" Id="c4a8e2f1-7b36-4d95-8e14-6f2a9c0b15d7" />
     <Project Path="extension shared projects/FFTW/FFTW.shproj" Id="9d39e3a0-9a33-4c41-86ca-6381b3e9602b" />
+    <Project Path="extension shared projects/Vulkan/Vulkan.shproj" Id="b6e1c4a8-2f47-4d19-8a55-0c3d7e9b1a24" />
   </Folder>
   <Folder Name="/shared projects/">
     <Project Path="shared projects/Calculus/Calculus.shproj" />
@@ -30,17 +32,23 @@
     <Project Path="shared projects/Numerics/Numerics.shproj" />
     <Project Path="shared projects/SignalProcessing/SignalProcessing.shproj" />
     <Project Path="shared projects/Statistics/Statistics.shproj" />
+    <Project Path="shared projects/Symbolic/Symbolic.shproj" />
   </Folder>
   <Folder Name="/targets/">
     <Project Path="targets/dotNET10_Portable/dotNET10_Portable.csproj" />
+    <Project Path="targets/dotNET10_Portable_Extensions_Cuda/dotNET10_Portable_Extensions_Cuda.csproj" Id="d5b9f3a2-8c47-4e06-9f25-7a3b0d1c26e8" />
+    <Project Path="targets/dotNET10_Portable_Extensions_Vulkan/dotNET10_Portable_Extensions_Vulkan.csproj" Id="e8f04c2a-6b15-4e73-9d28-1a7c5f0e3b96" />
     <Project Path="targets/dotNET10_Portable_Extensions_FFTW/dotNET10_Portable_Extensions_FFTW.csproj" Id="cd5509dd-4a90-4023-9ba3-327e9569685d" />
   </Folder>
   <Folder Name="/TESTS/">
     <Project Path="TESTS/Calculus_module_test/Calculus_module_test.csproj" />
+    <Project Path="TESTS/Cuda_extension_test/Cuda_extension_test.csproj" />
+    <Project Path="TESTS/Vulkan_extension_test/Vulkan_extension_test.csproj" />
     <Project Path="TESTS/core_module_test/core_module_test.csproj" />
     <Project Path="TESTS/DL_module_test/DL_module_test.csproj" />
     <Project Path="TESTS/DSP_module_test/DSP_module_test.csproj" />
     <Project Path="TESTS/ML_module_test/ML_module_test.csproj" />
+    <Project Path="TESTS/SP_module_test/SP_module_test.csproj" />
   </Folder>
   <Folder Name="/docs/wiki/">
     <File Path="wiki/upload.ps1" />
@@ -125,5 +133,8 @@
     <Project Path="Examples/DeepLearning_example/DeepLearning_example.csproj" />
     <Project Path="Examples/MachineLearning_example/MachineLearning_example.csproj" />
     <Project Path="Examples/SignalProcessing_example/SignalProcessing_example.csproj" />
+    <Project Path="Examples/Cuda_example/Cuda_example.csproj" />
+    <Project Path="Examples/Vulkan_example/Vulkan_example.csproj" />
+    <Project Path="Examples/FFTW_example/FFTW_example.csproj" />
   </Folder>
 </Solution>

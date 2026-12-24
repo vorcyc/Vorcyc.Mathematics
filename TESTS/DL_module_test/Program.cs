@@ -37,6 +37,7 @@ class Program
         RunTest("AudioFrontendTraining", AudioFrontend_training_test.Run(), ref passed, ref failed);
         RunTest("WaveformScalarRegression", WaveformScalarRegression_test.Run(), ref passed, ref failed);
         RunTest("ComputingContextEquivalence", ComputingContext_equivalence_test.Run(), ref passed, ref failed);
+        RunTest("SequenceLayers", SequenceLayers_test.Run(), ref passed, ref failed);
 
         Console.WriteLine($"Results: {passed} passed, {failed} failed.");
         Environment.ExitCode = failed == 0 ? 0 : 1;

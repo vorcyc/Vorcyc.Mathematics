@@ -22,7 +22,7 @@ public static class PrototypeButterworth
 
         for (var k = 0; k < order; k++)
         {
-            var theta = ConstantsFp32.PI * (2 * k + 1) / (2 * order);
+            var theta = ConstantsFp32.Pi * (2 * k + 1) / (2 * order);
 
             poles[k] = new ComplexFp32(-MathF.Sin(theta), MathF.Cos(theta));
         }

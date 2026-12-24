@@ -1,0 +1,17 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Matrix { float matrix[]; };
+layout(set = 0, binding = 1) buffer Src { float src[]; };
+layout(set = 0, binding = 2) buffer Dst { float dst[]; };
+layout(push_constant) uniform Push { uint n; uint total; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.total; i += step) {
+        uint k = i % pc.n;
+        uint frame = i / pc.n;
+        float sum = 0.0;
+        for (uint j = 0u; j < pc.n; j++)
+            sum += matrix[k * pc.n + j] * src[frame * pc.n + j];
+        dst[i] = sum;
+    }
+}

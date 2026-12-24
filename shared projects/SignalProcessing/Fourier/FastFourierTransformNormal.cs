@@ -6,7 +6,7 @@ namespace Vorcyc.Mathematics.SignalProcessing.Fourier;
  * VORCYC CO,.LTD
  */
 //var input = new float[10] { -1, 2, -3, 4, -5, 6, -7, 8, -9, 10 };//, -11, 12, -13, 14, -15, 16 };
-//FastFourierTransform.Forward(input, 0, out ComplexFP32[] output, 16);
+//FastFourierTransform.Forward(input, 0, out ComplexFp32[] output, 16);
 //            foreach (var x in output)
 //                Console.WriteLine(x);
 //            Console.WriteLine("----------------");
@@ -170,7 +170,7 @@ internal static class FastFourierTransformNormal
             //   Multiplier for trigonometric recurrence
             ComplexFp32 multiplier = new(-2.0f * sine * sine, Sin(delta));
             //   Start value for transform factor, fi = 0
-            ComplexFp32 factor = ComplexFp32.One;// new ComplexFP32(1.0f);
+            ComplexFp32 factor = ComplexFp32.One;// new ComplexFp32(1.0f);
                                                  //   Iteration through groups of different transform factor
             for (int group = 0; group < step; ++group)
             {
@@ -206,7 +206,7 @@ internal static class FastFourierTransformNormal
             //   Multiplier for trigonometric recurrence
             ComplexFp32 multiplier = new(-2.0f * sine * sine, Sin(delta));
             //   Start value for transform factor, fi = 0
-            ComplexFp32 factor = ComplexFp32.One;// new ComplexFP32(1.0f);
+            ComplexFp32 factor = ComplexFp32.One;// new ComplexFp32(1.0f);
                                                  //   Iteration through groups of different transform factor
             for (int group = 0; group < step; ++group)
             {
@@ -254,7 +254,7 @@ internal static class FastFourierTransformNormal
     public static unsafe bool Forward(float* input, ComplexFp32* output, int N)
     {
         //   Check input parameters
-        if (input == null || output == null || N < 1 || !N.IsPowerOf2())
+        if (input == null || output == null || N < 1 || !N.IsPowerOf2)
             return false;
         //   Initialize data
         Rearrange(input, output, N);
@@ -296,7 +296,7 @@ internal static class FastFourierTransformNormal
     public static bool Forward(ReadOnlySpan<float> input, Span<ComplexFp32> output)
     {
         //   Check input parameters
-        if (input.IsEmpty || output.IsEmpty || input.Length < 1 || !input.Length.IsPowerOf2())
+        if (input.IsEmpty || output.IsEmpty || input.Length < 1 || !input.Length.IsPowerOf2)
             return false;
         //   Initialize data
         Rearrange(input, output);
@@ -316,7 +316,7 @@ internal static class FastFourierTransformNormal
     public static unsafe bool Forward(ComplexFp32* input, ComplexFp32* output, int N)
     {
         //   Check input parameters
-        if (input == null || output == null || N < 1 || !N.IsPowerOf2())
+        if (input == null || output == null || N < 1 || !N.IsPowerOf2)
             return false;
         //   Initialize data
         Rearrange(input, output, N);
@@ -329,7 +329,7 @@ internal static class FastFourierTransformNormal
     {
         var N = input.Length;
         //   Check input parameters
-        if (input.IsEmpty || output.IsEmpty || N < 1 || !N.IsPowerOf2())
+        if (input.IsEmpty || output.IsEmpty || N < 1 || !N.IsPowerOf2)
             return false;
         //   Initialize data
         Rearrange(input, output);
@@ -366,7 +366,7 @@ internal static class FastFourierTransformNormal
     public static unsafe bool Forward(ComplexFp32* data, int N)
     {
         //   Check input parameters
-        if (data == null || N < 1 || !N.IsPowerOf2())
+        if (data == null || N < 1 || !N.IsPowerOf2)
             return false;
         //   Rearrange
         Rearrange(data, N);
@@ -397,7 +397,7 @@ internal static class FastFourierTransformNormal
     {
         var N = data.Length;
         //   Check input parameters
-        if (data.IsEmpty || N < 1 || !N.IsPowerOf2())
+        if (data.IsEmpty || N < 1 || !N.IsPowerOf2)
             return false;
         //   Rearrange
         Rearrange(data);
@@ -419,7 +419,7 @@ internal static class FastFourierTransformNormal
     public static unsafe bool Inverse(ComplexFp32* input, ComplexFp32* output, int N, bool scale = true)
     {
         //   Check input parameters
-        if (input == null || output == null || N < 1 || !N.IsPowerOf2())
+        if (input == null || output == null || N < 1 || !N.IsPowerOf2)
             return false;
         //   Initialize data
         Rearrange(input, output, N);
@@ -458,7 +458,7 @@ internal static class FastFourierTransformNormal
     {
         var N = input.Length;
         //   Check input parameters
-        if (input.IsEmpty || output.IsEmpty || N < 1 || !N.IsPowerOf2())
+        if (input.IsEmpty || output.IsEmpty || N < 1 || !N.IsPowerOf2)
             return false;
         //   Initialize data
         Rearrange(input, output);
@@ -480,7 +480,7 @@ internal static class FastFourierTransformNormal
     public static unsafe bool Inverse(ComplexFp32* data, int N, bool scale = true)
     {
         //   Check input parameters
-        if (data == null || N < 1 || !N.IsPowerOf2())
+        if (data == null || N < 1 || !N.IsPowerOf2)
             return false;
         //   Initialize data
         Rearrange(data, N);
@@ -514,7 +514,7 @@ internal static class FastFourierTransformNormal
     {
         var N = data.Length;
         //   Check input parameters
-        if (data.IsEmpty || N < 1 || !N.IsPowerOf2())
+        if (data.IsEmpty || N < 1 || !N.IsPowerOf2)
             return false;
         //   Initialize data
         Rearrange(data);

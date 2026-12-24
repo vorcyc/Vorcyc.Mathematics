@@ -3,7 +3,7 @@ using Vorcyc.Mathematics.SignalProcessing.Filters.Fda;
 
 namespace SP_module_test;
 
-/// <summary>0.10.18: IirFilter&lt;T&gt; / IirFilter64 stay in T; float path matches IirFilter.</summary>
+/// <summary>0.10.18: IirFilter&lt;T&gt; / IirFilterFp64 stay in T; float path matches IirFilterFp32.</summary>
 internal static class IIR_018_test
 {
     static int _failures;
@@ -11,7 +11,7 @@ internal static class IIR_018_test
     public static void Go()
     {
         _failures = 0;
-        Console.WriteLine("Testing IirFilter<T> / IirFilter64 (0.10.18)...");
+        Console.WriteLine("Testing IirFilter<T> / IirFilterFp64 (0.10.18)...");
 
         AssertFloatMatchesClassic();
         AssertDoublePreservesVsCast();
@@ -33,7 +33,7 @@ internal static class IIR_018_test
         for (int i = 0; i < x.Length; i++)
             x[i] = (float)(rng.NextDouble() * 2 - 1);
 
-        var classic = new IirFilter(b, a);
+        var classic = new IirFilterFp32(b, a);
         var generic = new IirFilter<float>(b, a);
         var y1 = new float[x.Length];
         var y2 = generic.ApplyTo(x);
@@ -44,11 +44,11 @@ internal static class IIR_018_test
         float max = 0;
         for (int i = 0; i < x.Length; i++)
             max = Math.Max(max, Math.Abs(y1[i] - y2[i]));
-        Expect("float ≡ IirFilter", max == 0, $"maxΔ={max}");
+        Expect("float ≡ IirFilterFp32", max == 0, $"maxΔ={max}");
 
         var df = generic.ApplyDifferenceEquation(x);
         classic.Reset();
-        // DifferenceEquation path on classic via FilteringMethod is Signal-based; compare DF vs itself stability
+        // DifferenceEquation path on classic via FilteringMethod is SignalFp32-based; compare DF vs itself stability
         Expect("df finite", df.All(float.IsFinite));
     }
 
@@ -61,8 +61,8 @@ internal static class IIR_018_test
         for (int i = 0; i < x.Length; i++)
             x[i] = Math.Sin(2 * Math.PI * 0.03 * i);
 
-        var precise = new IirFilter64(b, a).ApplyTo(x);
-        var cast = new IirFilter(b, a);
+        var precise = new IirFilterFp64(b, a).ApplyTo(x);
+        var cast = new IirFilterFp32(b, a);
         var yCast = new float[x.Length];
         for (int i = 0; i < x.Length; i++)
             yCast[i] = cast.Process((float)x[i]);

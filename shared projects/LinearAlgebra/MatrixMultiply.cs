@@ -23,7 +23,7 @@ internal static class MatrixMultiply
         int bCols,
         Span<T> result)
         where T : struct, IFloatingPointIeee754<T>
-        => MultiplyCore(a, aRows, aCols, b, bRows, bCols, result);
+        => Multiply(a, aRows, aCols, b, bRows, bCols, result, context: null);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Multiply<T>(
@@ -45,13 +45,14 @@ internal static class MatrixMultiply
             throw new ArgumentException("Matrix dimensions do not match; cannot multiply.");
 
         int problemSize = m * n * k;
-        if (ComputingContextExecution.UseParallel(context, problemSize, ComputingContextExecution.ParallelMatrixMultiplyThreshold))
+        if (ComputingContextExecution.UseParallel(context, problemSize, ComputingContextExecution.ParallelMatrixMultiplyThreshold, DispatchKeys.MatrixMultiply, ComputingContextExecution.PrecisionOf<T>()))
         {
             MultiplyParallel(a, m, k, b, n, result, context);
             return;
         }
 
-        MultiplyCore(a.AsSpan(), aRows, aCols, b.AsSpan(), bRows, bCols, result.AsSpan());
+        bool useSimd = UseSimd(context);
+        MultiplyCore(a.AsSpan(), aRows, aCols, b.AsSpan(), bRows, bCols, result.AsSpan(), useSimd);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -67,7 +68,7 @@ internal static class MatrixMultiply
         where T : struct, IFloatingPointIeee754<T>
     {
         int problemSize = aRows * aCols * bCols;
-        if (ComputingContextExecution.UseParallel(context, problemSize, ComputingContextExecution.ParallelMatrixMultiplyThreshold))
+        if (ComputingContextExecution.UseParallel(context, problemSize, ComputingContextExecution.ParallelMatrixMultiplyThreshold, DispatchKeys.MatrixMultiply, ComputingContextExecution.PrecisionOf<T>()))
         {
             var resultBuffer = GC.AllocateUninitializedArray<T>(result.Length);
             Multiply(a.ToArray(), aRows, aCols, b.ToArray(), bRows, bCols, resultBuffer, context);
@@ -75,7 +76,8 @@ internal static class MatrixMultiply
             return;
         }
 
-        MultiplyCore(a, aRows, aCols, b, bRows, bCols, result);
+        bool useSimd = UseSimd(context);
+        MultiplyCore(a, aRows, aCols, b, bRows, bCols, result, useSimd);
     }
 
     private static void MultiplyCore<T>(
@@ -85,7 +87,8 @@ internal static class MatrixMultiply
         ReadOnlySpan<T> b,
         int bRows,
         int bCols,
-        Span<T> result)
+        Span<T> result,
+        bool useSimd)
         where T : struct, IFloatingPointIeee754<T>
     {
         int m = aRows;
@@ -98,13 +101,13 @@ internal static class MatrixMultiply
         int problemSize = m * n * k;
         if (problemSize > BlockedMultiplyThreshold)
         {
-            MultiplyBlocked(a, m, k, b, n, result);
+            MultiplyBlocked(a, m, k, b, n, result, useSimd);
             return;
         }
 
         if (k <= TransposeThreshold && n <= TransposeThreshold)
         {
-            MultiplyNaive(a, m, k, b, n, result);
+            MultiplyNaive(a, m, k, b, n, result, useSimd);
             return;
         }
 
@@ -116,7 +119,9 @@ internal static class MatrixMultiply
             ReadOnlySpan<T> aRow = a.Slice(i * k, k);
             int resultRow = i * n;
             for (int j = 0; j < n; j++)
-                result[resultRow + j] = VectorSpan.Dot(aRow, bTransposed.AsSpan(j * k, k));
+                result[resultRow + j] = useSimd
+                    ? VectorSpan.Dot_Simd(aRow, bTransposed.AsSpan(j * k, k))
+                    : VectorSpan.Dot_Normal(aRow, bTransposed.AsSpan(j * k, k));
         }
     }
 
@@ -138,17 +143,9 @@ internal static class MatrixMultiply
         {
             int aRow = i * k;
             int resultRow = i * n;
+            var aRowSpan = a.AsSpan(aRow, k);
             for (int j = 0; j < n; j++)
-            {
-                T sum = T.Zero;
-                int bRow = j * k;
-                for (int t = 0; t < k; t++)
-                {
-                    sum += a[aRow + t] * bTransposed[bRow + t];
-                }
-
-                result[resultRow + j] = sum;
-            }
+                result[resultRow + j] = VectorSpan.Dot_Simd(aRowSpan, bTransposed.AsSpan(j * k, k));
         }, workPerRow);
     }
 
@@ -158,7 +155,8 @@ internal static class MatrixMultiply
         int k,
         ReadOnlySpan<T> b,
         int n,
-        Span<T> result)
+        Span<T> result,
+        bool useSimd)
         where T : struct, IFloatingPointIeee754<T>
     {
         result.Clear();
@@ -180,7 +178,12 @@ internal static class MatrixMultiply
                         ReadOnlySpan<T> aSegment = a.Slice(i * k + k0, kLen);
                         int resultRow = i * n;
                         for (int j = j0; j < jMax; j++)
-                            result[resultRow + j] += VectorSpan.Dot(aSegment, bTransposed.AsSpan(j * k + k0, kLen));
+                        {
+                            var bSegment = bTransposed.AsSpan(j * k + k0, kLen);
+                            result[resultRow + j] += useSimd
+                                ? VectorSpan.Dot_Simd(aSegment, bSegment)
+                                : VectorSpan.Dot_Normal(aSegment, bSegment);
+                        }
                     }
                 }
             }
@@ -194,21 +197,46 @@ internal static class MatrixMultiply
         int k,
         ReadOnlySpan<T> b,
         int n,
-        Span<T> result)
+        Span<T> result,
+        bool useSimd)
         where T : struct, IFloatingPointIeee754<T>
     {
+        if (!useSimd)
+        {
+            for (int i = 0; i < m; i++)
+            {
+                int aRow = i * k;
+                int resultRow = i * n;
+                for (int j = 0; j < n; j++)
+                {
+                    T sum = T.Zero;
+                    for (int t = 0; t < k; t++)
+                        sum += a[aRow + t] * b[t * n + j];
+                    result[resultRow + j] = sum;
+                }
+            }
+
+            return;
+        }
+
+        var bTransposed = new T[n * k];
+        Transpose(b, k, n, bTransposed);
         for (int i = 0; i < m; i++)
         {
-            int aRow = i * k;
+            var aRowSpan = a.Slice(i * k, k);
             int resultRow = i * n;
             for (int j = 0; j < n; j++)
-            {
-                T sum = T.Zero;
-                for (int t = 0; t < k; t++)
-                    sum += a[aRow + t] * b[t * n + j];
-                result[resultRow + j] = sum;
-            }
+                result[resultRow + j] = VectorSpan.Dot_Simd(aRowSpan, bTransposed.AsSpan(j * k, k));
         }
+    }
+
+    static bool UseSimd(ComputingContext? context)
+    {
+        if (!System.Numerics.Vector.IsHardwareAccelerated)
+            return false;
+        if (KernelForce.Active == KernelForce.Kind.Scalar)
+            return false;
+        return ComputingContext.Resolve(context).Preference != DispatchPreference.Scalar;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -303,6 +303,10 @@ public class DataRowCollection<T> : IEnumerable<DataRow<T>>
         return $"DataRowCollection ({Count} rows):\n{string.Join("\n", _rows.Select(r => r.ToString()))}";
     }
 
+    /// <summary>
+    /// Returns an enumerator that iterates through the rows.
+    /// </summary>
+    /// <returns>An enumerator for the rows in this collection.</returns>
     public IEnumerator<DataRow<T>> GetEnumerator() => ((IEnumerable<DataRow<T>>)_rows).GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => _rows.GetEnumerator();
 }
@@ -532,11 +536,29 @@ public class DataColumnCollection<T> : IEnumerable<DataColumn<T>>
 /// </summary>
 public enum FilterCondition
 {
+    /// <summary>
+    /// The compared value must be greater than the filter value.
+    /// </summary>
     GreaterThan,
+    /// <summary>
+    /// The compared value must be greater than or equal to the filter value.
+    /// </summary>
     GreaterThanOrEqual,
+    /// <summary>
+    /// The compared value must be equal to the filter value.
+    /// </summary>
     Equal,
+    /// <summary>
+    /// The compared value must be less than the filter value.
+    /// </summary>
     LessThan,
+    /// <summary>
+    /// The compared value must be less than or equal to the filter value.
+    /// </summary>
     LessThanOrEqual,
+    /// <summary>
+    /// The compared value must not be equal to the filter value.
+    /// </summary>
     NotEqual
 }
 

@@ -1,9 +1,33 @@
 using SP_module_test;
 using Vorcyc.Mathematics.Framework.Utilities;
 
+if (args is ["dispatch"])
+{
+    Dispatch_test.Go();
+    return;
+}
+
+if (args is ["precision"])
+{
+    PrecisionDispatch_test.Go();
+    return;
+}
+
+if (args is ["dispatch-benchmark"])
+{
+    Dispatch_test.Benchmark();
+    return;
+}
+
 if (args is ["spectral-011"])
 {
     Spectral_011_test.Go();
+    return;
+}
+
+if (args is ["analysis"])
+{
+    AnalysisAlgorithms_test.Go();
     return;
 }
 
@@ -49,6 +73,13 @@ if (args is ["kalman-011"])
     return;
 }
 
+if (args is ["bit-fft"])
+{
+    BitAndPad_test.Go();
+    FFT_test.Go();
+    return;
+}
+
 EMD_test.Go();
 new string('-', 30).PrintLine(ConsoleColor.Green);
 VMD_test.Go();
@@ -58,6 +89,8 @@ new string('-', 30).PrintLine(ConsoleColor.Green);
 ExtendedModeDecomposition_test.Go();
 new string('-', 30).PrintLine(ConsoleColor.Green);
 ZLaplace_test.Go();
+new string('-', 30).PrintLine(ConsoleColor.Green);
+BitAndPad_test.Go();
 new string('-', 30).PrintLine(ConsoleColor.Green);
 FFT_test.Go();
 new string('-', 30).PrintLine(ConsoleColor.Green);
@@ -79,6 +112,8 @@ Audit_024_test.Go();
 new string('-', 30).PrintLine(ConsoleColor.Green);
 Spectral_011_test.Go();
 new string('-', 30).PrintLine(ConsoleColor.Green);
+AnalysisAlgorithms_test.Go();
+new string('-', 30).PrintLine(ConsoleColor.Green);
 SysId_011_test.Go();
 new string('-', 30).PrintLine(ConsoleColor.Green);
 Adaptive_011_test.Go();
@@ -93,4 +128,9 @@ AdaptiveRobust_011_test.Go();
 new string('-', 30).PrintLine(ConsoleColor.Green);
 Kalman_011_test.Go();
 new string('-', 30).PrintLine(ConsoleColor.Green);
+SignalGap_test.Go();
+ControlGap_test.Go();
+RemainingSignalControl_test.Go();
+Dispatch_test.Go();
+PrecisionDispatch_test.Go();
 Console.WriteLine("SP_module_test done.");

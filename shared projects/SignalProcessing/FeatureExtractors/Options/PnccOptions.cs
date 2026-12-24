@@ -4,7 +4,7 @@ using Vorcyc.Mathematics.SignalProcessing.Windowing;
 namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options;
 
 /// <summary>
-/// Defines properties for configuring <see cref="PnccExtractor"/>. 
+/// Defines properties for configuring <see cref="PnccExtractorFp32"/>. 
 /// General contracts are:
 /// <list type="bullet">
 ///     <item>Sampling rate must be positive number</item>
@@ -36,13 +36,25 @@ namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options;
 [DataContract]
 public class PnccOptions : FilterbankOptions
 {
+    /// <summary>
+    /// Gets or sets the power-law exponent. The default is 15.
+    /// </summary>
     [DataMember]
     public int Power { get; set; } = 15;
+    /// <summary>
+    /// Gets or sets whether log energy is included. The default is false.
+    /// </summary>
     [DataMember]
     public bool IncludeEnergy { get; set; }
+    /// <summary>
+    /// Gets or sets the floor used for log energy. The default is float.Epsilon.
+    /// </summary>
     [DataMember]
     public float LogEnergyFloor { get; set; } = float.Epsilon;
 
+    /// <summary>
+    /// Sets the frequency range to 100 through 6800 hertz, FilterBankSize to 40, and the window to Hamming.
+    /// </summary>
     public PnccOptions()
     {
         LowFrequency = 100;
@@ -51,6 +63,9 @@ public class PnccOptions : FilterbankOptions
         Window = WindowType.Hamming;
     }
 
+    /// <summary>
+    /// Gets the base errors plus a message when FeatureCount is not positive.
+    /// </summary>
     public override List<string> Errors
     {
         get

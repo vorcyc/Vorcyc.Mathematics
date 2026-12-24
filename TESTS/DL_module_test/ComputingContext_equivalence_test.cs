@@ -76,29 +76,29 @@ internal static class ComputingContext_equivalence_test
     private static bool CompareForwardBatch(BatchLayerBase<float> a, BatchLayerBase<float> b, BatchTensor<float> input, float tol)
     {
         BatchTensor<float> normal, parallel;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             normal = a.Forward(input, training: true);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             parallel = b.Forward(input, training: true);
         return ComputingContext_assert.BatchTensorsClose(normal, parallel, tol, out _);
     }
 
     private static bool CompareBackwardBatch(BatchLayerBase<float> a, BatchLayerBase<float> b, BatchTensor<float> input, BatchTensor<float> gradOut, float tol)
     {
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
         {
             a.Forward(input, training: true);
         }
 
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
         {
             b.Forward(input, training: true);
         }
 
         BatchTensor<float> gradInA, gradInB;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             gradInA = a.Backward(gradOut);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             gradInB = b.Backward(gradOut);
 
         return ComputingContext_assert.BatchTensorsClose(gradInA, gradInB, tol, out _)
@@ -111,9 +111,9 @@ internal static class ComputingContext_equivalence_test
         var (a, b) = (new BatchNormLayer<float>(24), new BatchNormLayer<float>(24));
         InitBatchNormSame(a, b);
         Tensor<float> normal, parallel;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             normal = a.Forward(input, training: true);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             parallel = b.Forward(input, training: true);
         return ComputingContext_assert.TensorsClose(normal, parallel, Tol, out _);
     }
@@ -125,15 +125,15 @@ internal static class ComputingContext_equivalence_test
         var (a, b) = (new BatchNormLayer<float>(16), new BatchNormLayer<float>(16));
         InitBatchNormSame(a, b);
 
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             a.Forward(input, training: true);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             b.Forward(input, training: true);
 
         Tensor<float> gradA, gradB;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             gradA = a.Backward(gradOut);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             gradB = b.Backward(gradOut);
 
         return ComputingContext_assert.TensorsClose(gradA, gradB, Tol, out _)
@@ -344,9 +344,9 @@ internal static class ComputingContext_equivalence_test
         FillPattern(bias.Values, 0.02f);
 
         TensorFp32 normal, parallel;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             normal = Layers.Conv2D(input, filters, bias);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             parallel = Layers.Conv2D(input, filters, bias);
         return ComputingContext_assert.TensorsClose(normal, parallel, Tol, out _);
     }
@@ -355,9 +355,9 @@ internal static class ComputingContext_equivalence_test
     {
         var input = MakeLegacyTensor(8, 8, 6);
         TensorFp32 normal, parallel;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             normal = Layers.ReLU(input);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             parallel = Layers.ReLU(input);
         return ComputingContext_assert.TensorsClose(normal, parallel, Tol, out _);
     }
@@ -374,9 +374,9 @@ internal static class ComputingContext_equivalence_test
         FillPattern(bias.Values, 0.03f);
 
         TensorFp32 normal, parallel;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             normal = Layers.Dense(input, weights, bias);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             parallel = Layers.Dense(input, weights, bias);
         return ComputingContext_assert.TensorsClose(normal, parallel, Tol, out _);
     }
@@ -385,9 +385,9 @@ internal static class ComputingContext_equivalence_test
     {
         var input = MakeLegacyTensor(8, 8, 4);
         TensorFp32 normal, parallel;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             normal = Layers.MaxPool2D(input);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             parallel = Layers.MaxPool2D(input);
         return ComputingContext_assert.TensorsClose(normal, parallel, Tol, out _);
     }
@@ -405,9 +405,9 @@ internal static class ComputingContext_equivalence_test
         FillPattern(scale.Values, 1.1f);
 
         TensorFp32 normal, parallel;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             normal = Layers.BatchNorm(input, mean, variance, shift, scale);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             parallel = Layers.BatchNorm(input, mean, variance, shift, scale);
         return ComputingContext_assert.TensorsClose(normal, parallel, Tol, out _);
     }
@@ -418,9 +418,9 @@ internal static class ComputingContext_equivalence_test
         var input = BatchTensorSignalExtensions.FromSignal(MakeSine(512, rate, 300f));
         var layer = new BatchPreEmphasisLayer(0.97f);
         BatchTensor<float> normal, parallel;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             normal = layer.Forward(input);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             parallel = layer.Forward(input);
         return ComputingContext_assert.BatchTensorsClose(normal, parallel, Tol, out _);
     }
@@ -431,9 +431,9 @@ internal static class ComputingContext_equivalence_test
         var input = BatchTensorSignalExtensions.FromSignal(MakeSine(1024, rate, 440f));
         var layer = new BatchStftMagnitudeLayer(256, 128);
         BatchTensor<float> normal, parallel;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             normal = layer.Forward(input);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             parallel = layer.Forward(input);
         return ComputingContext_assert.BatchTensorsClose(normal, parallel, Tol, out _);
     }
@@ -448,9 +448,9 @@ internal static class ComputingContext_equivalence_test
         var melLayer = (BatchMelFilterbankLayer)stack[2];
 
         BatchTensor<float> normal, parallel;
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             normal = melLayer.Forward(spectral);
-        using (ComputingScope.Enter(ComputingContext.Parallel))
+        using (ComputingScope.Enter(ComputingContext.PreferParallel))
             parallel = melLayer.Forward(spectral);
         return ComputingContext_assert.BatchTensorsClose(normal, parallel, Tol, out _);
     }
@@ -476,8 +476,8 @@ internal static class ComputingContext_equivalence_test
         }
 
         return ComputingContext_assert.BatchTensorsClose(
-            RunStack(ComputingContext.Normal),
-            RunStack(ComputingContext.Parallel),
+            RunStack(ComputingContext.PreferSimd),
+            RunStack(ComputingContext.PreferParallel),
             Tol,
             out _);
     }
@@ -489,8 +489,8 @@ internal static class ComputingContext_equivalence_test
         var extractor = AudioTrainingSamples.CreateDefaultMfccExtractor((int)rate, 13);
         var serial = extractor.ComputeFrom(samples);
 
-        List<float[]> parallelNormal = extractor.ParallelComputeFrom(samples, context: ComputingContext.Normal);
-        List<float[]> parallelFast = extractor.ParallelComputeFrom(samples, context: ComputingContext.Parallel);
+        List<float[]> parallelNormal = extractor.ParallelComputeFrom(samples, context: ComputingContext.PreferSimd);
+        List<float[]> parallelFast = extractor.ParallelComputeFrom(samples, context: ComputingContext.PreferParallel);
 
         return ComputingContext_assert.FeatureListsClose(serial, parallelNormal, Tol, out _)
             && ComputingContext_assert.FeatureListsClose(serial, parallelFast, Tol, out _);
@@ -505,9 +505,9 @@ internal static class ComputingContext_equivalence_test
 
         var trainer = new Trainer<float>();
         trainer.FitBatched(modelA, new MeanSquaredErrorLoss<float>(), new SgdOptimizer<float>(0.01f),
-            [sample], epochs: 50, computingContext: ComputingContext.Normal);
+            [sample], epochs: 50, context: ComputingContext.PreferSimd);
         trainer.FitBatched(modelB, new MeanSquaredErrorLoss<float>(), new SgdOptimizer<float>(0.01f),
-            [sample], epochs: 50, computingContext: ComputingContext.Normal);
+            [sample], epochs: 50, context: ComputingContext.PreferSimd);
 
         return ComputingContext_assert.TensorsClose(
             modelA.Forward(sample.Input, training: false),
@@ -525,9 +525,9 @@ internal static class ComputingContext_equivalence_test
 
         var trainer = new Trainer<float>();
         trainer.FitBatched(modelNormal, new MeanSquaredErrorLoss<float>(), new SgdOptimizer<float>(0.01f),
-            [sample], epochs: 80, computingContext: ComputingContext.Normal);
+            [sample], epochs: 80, context: ComputingContext.PreferSimd);
         trainer.FitBatched(modelParallel, new MeanSquaredErrorLoss<float>(), new SgdOptimizer<float>(0.01f),
-            [sample], epochs: 80, computingContext: ComputingContext.Parallel);
+            [sample], epochs: 80, context: ComputingContext.PreferParallel);
 
         return ComputingContext_assert.TensorsClose(
             modelNormal.Forward(sample.Input, training: false),
@@ -548,9 +548,9 @@ internal static class ComputingContext_equivalence_test
 
         var trainer = new Trainer<float>();
         trainer.FitCnnMlp(modelNormal, new MeanSquaredErrorLoss<float>(), new AdamOptimizer<float>(0.05f),
-            [sample], epochs: 200, computingContext: ComputingContext.Normal);
+            [sample], epochs: 200, context: ComputingContext.PreferSimd);
         trainer.FitCnnMlp(modelParallel, new MeanSquaredErrorLoss<float>(), new AdamOptimizer<float>(0.05f),
-            [sample], epochs: 200, computingContext: ComputingContext.Parallel);
+            [sample], epochs: 200, context: ComputingContext.PreferParallel);
 
         var outNormal = modelNormal.Forward(batch, training: false);
         var outParallel = modelParallel.Forward(batch, training: false);
@@ -570,11 +570,11 @@ internal static class ComputingContext_equivalence_test
         InitSequentialSame(modelScope, modelParam);
 
         var trainer = new Trainer<float>();
-        using (ComputingScope.Enter(ComputingContext.Normal))
+        using (ComputingScope.Enter(ComputingContext.PreferSimd))
             trainer.Fit(modelScope, new MeanSquaredErrorLoss<float>(), new SgdOptimizer<float>(0.05f),
                 dataset, epochs: 30, shuffle: false);
         trainer.Fit(modelParam, new MeanSquaredErrorLoss<float>(), new SgdOptimizer<float>(0.05f),
-            dataset, epochs: 30, shuffle: false, computingContext: ComputingContext.Normal);
+            dataset, epochs: 30, shuffle: false, context: ComputingContext.PreferSimd);
 
         return ComputingContext_assert.TensorsClose(
             modelScope.Forward(dataset[0].Input, training: false),
@@ -605,9 +605,9 @@ internal static class ComputingContext_equivalence_test
 
         var trainer = new Trainer<float>();
         trainer.FitBatchSequential(modelNormal, new BatchCategoricalCrossEntropyLoss<float>(), new AdamOptimizer<float>(0.05f),
-            [sample], epochs: 100, computingContext: ComputingContext.Normal);
+            [sample], epochs: 100, context: ComputingContext.PreferSimd);
         trainer.FitBatchSequential(modelParallel, new BatchCategoricalCrossEntropyLoss<float>(), new AdamOptimizer<float>(0.05f),
-            [sample], epochs: 100, computingContext: ComputingContext.Parallel);
+            [sample], epochs: 100, context: ComputingContext.PreferParallel);
 
         return ComputingContext_assert.BatchTensorsClose(
             modelNormal.Forward(sample.Input, training: false),
@@ -691,9 +691,9 @@ internal static class ComputingContext_equivalence_test
         return new TrainingSample<float>(inputs, targets);
     }
 
-    private static Signal MakeSine(int length, float rate, float frequency)
+    private static SignalFp32 MakeSine(int length, float rate, float frequency)
     {
-        var signal = new Signal(length, rate);
+        var signal = new SignalFp32(length, rate);
         signal.GenerateWave(WaveShape.Sine, frequency, Behaviour.Replace);
         return signal;
     }

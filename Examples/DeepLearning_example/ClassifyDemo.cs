@@ -6,6 +6,9 @@ using Vorcyc.Mathematics.DeepLearning.Training;
 
 namespace DeepLearning_example;
 
+/// <summary>
+/// 平面上靠近原点和靠近 (1, 1) 的两类点。标签是 one-hot，损失是交叉熵。
+/// </summary>
 internal static class ClassifyDemo
 {
     public static int Run()

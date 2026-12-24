@@ -24,7 +24,7 @@ public static class EmpiricalWaveletTransform
         options ??= new EwtOptions();
         int n0 = signal.Length;
         if (n0 < MinLength)
-            throw new ArgumentException($"Signal length must be ≥ {MinLength}.", nameof(signal));
+            throw new ArgumentException($"SignalFp32 length must be ≥ {MinLength}.", nameof(signal));
 
         int maxBands = Math.Clamp(options.MaxBands, 1, 32);
         double gamma = options.TransitionWidth > 0 ? options.TransitionWidth : 0.05;

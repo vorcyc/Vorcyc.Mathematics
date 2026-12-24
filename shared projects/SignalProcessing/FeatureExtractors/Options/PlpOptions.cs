@@ -4,7 +4,7 @@ using Vorcyc.Mathematics.SignalProcessing.Windowing;
 namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
 {
     /// <summary>
-    /// Defines properties for configuring <see cref="PlpExtractor"/>. 
+    /// Defines properties for configuring <see cref="PlpExtractorFp32"/>. 
     /// General contracts are:
     /// <list type="bullet">
     ///     <item>Sampling rate must be positive number</item>
@@ -56,21 +56,36 @@ namespace Vorcyc.Mathematics.SignalProcessing.FeatureExtractors.Options
         [DataMember]
         public int LifterSize { get; set; }
         
+        /// <summary>
+        /// Gets or sets the center frequencies, in hertz, of the PLP filter bank.
+        /// </summary>
         [DataMember]
         public float[] CenterFrequencies { get; set; }
 
+        /// <summary>
+        /// Gets or sets whether log energy is included. The default is false.
+        /// </summary>
         [DataMember]
         public bool IncludeEnergy { get; set; }
 
+        /// <summary>
+        /// Gets or sets the floor used for log energy. The default is float.Epsilon.
+        /// </summary>
         [DataMember]
         public float LogEnergyFloor { get; set; } = float.Epsilon;
 
+        /// <summary>
+        /// Sets FilterBankSize to 24 and the window to Hamming.
+        /// </summary>
         public PlpOptions()
         {
             FilterBankSize = 24;
             Window = WindowType.Hamming;
         }
 
+        /// <summary>
+        /// Gets the base errors plus a message when FeatureCount is not positive.
+        /// </summary>
         public override List<string> Errors
         {
             get

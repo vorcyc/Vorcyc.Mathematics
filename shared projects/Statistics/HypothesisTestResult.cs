@@ -6,6 +6,9 @@ namespace Vorcyc.Mathematics.Statistics;
 /// Result of a hypothesis test including statistic, p-value, and degrees of freedom.
 /// </summary>
 /// <typeparam name="T">Numeric type for statistic and p-value.</typeparam>
+/// <param name="Statistic">Test statistic.</param>
+/// <param name="PValue">P-value reported by the test.</param>
+/// <param name="DegreesOfFreedom">Degrees of freedom reported by the test.</param>
 public readonly record struct HypothesisTestResult<T>(T Statistic, T PValue, int DegreesOfFreedom)
     where T : IFloatingPointIeee754<T>
 {

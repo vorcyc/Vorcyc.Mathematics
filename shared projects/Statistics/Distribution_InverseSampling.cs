@@ -62,32 +62,57 @@ public static partial class Distribution
     #region Student / Chi / F
 
     /// <summary>Student t distribution CDF.</summary>
+    /// <typeparam name="T">Floating-point type of the distribution.</typeparam>
+    /// <param name="t">Evaluation point.</param>
+    /// <param name="degreesOfFreedom">Degrees of freedom.</param>
+    /// <returns>The cumulative probability.</returns>
     public static T StudentTCDF<T>(T t, T degreesOfFreedom) where T : IFloatingPointIeee754<T>
-        => T.CreateChecked(StatisticalMath.StudentTCdf(
-            double.CreateChecked(t),
-            double.CreateChecked(degreesOfFreedom)));
+    {
+        T x = degreesOfFreedom / (degreesOfFreedom + t * t);
+        T beta = VMath.RegularizedIncompleteBeta(x, degreesOfFreedom / T.CreateChecked(2), T.CreateChecked(0.5));
+        T cdf = T.One - T.CreateChecked(0.5) * beta;
+        return t >= T.Zero ? cdf : T.One - cdf;
+    }
 
     /// <summary>Chi-squared distribution CDF.</summary>
+    /// <typeparam name="T">Floating-point type of the distribution.</typeparam>
+    /// <param name="x">Evaluation point.</param>
+    /// <param name="degreesOfFreedom">Degrees of freedom.</param>
+    /// <returns>The cumulative probability.</returns>
     public static T ChiSquaredCDF<T>(T x, T degreesOfFreedom) where T : IFloatingPointIeee754<T>
-        => T.CreateChecked(StatisticalMath.ChiSquaredCdf(
-            double.CreateChecked(x),
-            double.CreateChecked(degreesOfFreedom)));
+    {
+        if (x <= T.Zero)
+            return T.Zero;
+
+        if (T.Abs(degreesOfFreedom - T.One) < T.CreateChecked(1e-12))
+            return NormalCDF(T.Sqrt(x), T.Zero, T.One) - NormalCDF(-T.Sqrt(x), T.Zero, T.One);
+
+        T shape = degreesOfFreedom / T.CreateChecked(2);
+        return VMath.LowerIncompleteGamma(shape, x * T.CreateChecked(0.5)) / VMath.Gamma(shape);
+    }
 
     /// <summary>F distribution CDF.</summary>
+    /// <typeparam name="T">Floating-point type of the distribution.</typeparam>
+    /// <param name="f">Evaluation point.</param>
+    /// <param name="df1">Numerator degrees of freedom.</param>
+    /// <param name="df2">Denominator degrees of freedom.</param>
+    /// <returns>The cumulative probability.</returns>
     public static T FCDF<T>(T f, T df1, T df2) where T : IFloatingPointIeee754<T>
-        => T.CreateChecked(StatisticalMath.FCdf(
-            double.CreateChecked(f),
-            double.CreateChecked(df1),
-            double.CreateChecked(df2)));
+    {
+        if (f <= T.Zero)
+            return T.Zero;
+        T x = df1 * f / (df1 * f + df2);
+        return VMath.RegularizedIncompleteBeta(x, df1 / T.CreateChecked(2), df2 / T.CreateChecked(2));
+    }
 
     #endregion
 
     #region Sampling
 
     /// <summary>Draw one sample from N(mean, stdDev^2).</summary>
-    public static T SampleNormal<T>(T mean, T stdDev, Random? random = null) where T : IFloatingPointIeee754<T>
+    public static T SampleNormal<T>(T mean, T stdDev, System.Random? random = null) where T : IFloatingPointIeee754<T>
     {
-        random ??= Random.Shared;
+        random ??= System.Random.Shared;
         double u1 = 1.0 - random.NextDouble();
         double u2 = random.NextDouble();
         double z = Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Cos(2.0 * Math.PI * u2);
@@ -95,17 +120,17 @@ public static partial class Distribution
     }
 
     /// <summary>Draw one sample from Exp(lambda).</summary>
-    public static T SampleExponential<T>(T lambda, Random? random = null) where T : IFloatingPointIeee754<T>
+    public static T SampleExponential<T>(T lambda, System.Random? random = null) where T : IFloatingPointIeee754<T>
     {
-        random ??= Random.Shared;
+        random ??= System.Random.Shared;
         double u = random.NextDouble();
         return -T.Log(T.CreateChecked(1 - u)) / lambda;
     }
 
     /// <summary>Draw one sample from Poisson(lambda).</summary>
-    public static int SamplePoisson<T>(T lambda, Random? random = null) where T : IFloatingPointIeee754<T>
+    public static int SamplePoisson<T>(T lambda, System.Random? random = null) where T : IFloatingPointIeee754<T>
     {
-        random ??= Random.Shared;
+        random ??= System.Random.Shared;
         double l = double.CreateChecked(lambda);
         double lExp = Math.Exp(-l);
         int k = 0;
@@ -119,9 +144,9 @@ public static partial class Distribution
     }
 
     /// <summary>Draw one sample from Binomial(n, p).</summary>
-    public static int SampleBinomial<T>(int n, T p, Random? random = null) where T : IFloatingPointIeee754<T>
+    public static int SampleBinomial<T>(int n, T p, System.Random? random = null) where T : IFloatingPointIeee754<T>
     {
-        random ??= Random.Shared;
+        random ??= System.Random.Shared;
         int successes = 0;
         double pd = double.CreateChecked(p);
         for (int i = 0; i < n; i++)
@@ -133,7 +158,7 @@ public static partial class Distribution
     }
 
     /// <summary>Draw one sample from Beta(alpha, beta) via gamma ratio.</summary>
-    public static T SampleBeta<T>(T alpha, T beta, Random? random = null) where T : IFloatingPointIeee754<T>
+    public static T SampleBeta<T>(T alpha, T beta, System.Random? random = null) where T : IFloatingPointIeee754<T>
     {
         T x = SampleGamma(alpha, T.One, random);
         T y = SampleGamma(beta, T.One, random);
@@ -141,9 +166,9 @@ public static partial class Distribution
     }
 
     /// <summary>Draw one sample from Gamma(shape, scale).</summary>
-    public static T SampleGamma<T>(T shape, T scale, Random? random = null) where T : IFloatingPointIeee754<T>
+    public static T SampleGamma<T>(T shape, T scale, System.Random? random = null) where T : IFloatingPointIeee754<T>
     {
-        random ??= Random.Shared;
+        random ??= System.Random.Shared;
         double k = double.CreateChecked(shape);
         double theta = double.CreateChecked(scale);
 
@@ -156,7 +181,7 @@ public static partial class Distribution
         return T.CreateChecked(SampleGammaDouble(k, theta, random));
     }
 
-    private static double SampleGammaDouble(double shape, double scale, Random random)
+    private static double SampleGammaDouble(double shape, double scale, System.Random random)
     {
         double d = shape - 1.0 / 3.0;
         double c = 1.0 / Math.Sqrt(9.0 * d);
@@ -179,7 +204,7 @@ public static partial class Distribution
     }
 
     /// <summary>Fill span with independent N(mean, stdDev^2) samples.</summary>
-    public static void FillNormal<T>(Span<T> destination, T mean, T stdDev, Random? random = null)
+    public static void FillNormal<T>(Span<T> destination, T mean, T stdDev, System.Random? random = null)
         where T : IFloatingPointIeee754<T>
     {
         for (int i = 0; i < destination.Length; i++)

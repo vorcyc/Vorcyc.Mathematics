@@ -80,6 +80,12 @@ public class Cosine
 
 #endif
 
+    /// <summary>
+    /// Computes the cosine distance between <paramref name="x"/> and <paramref name="y"/>, using the same formula as <see cref="Distance(TSelf[], TSelf[])"/>.
+    /// </summary>
+    /// <param name="x">The first vector.</param>
+    /// <param name="y">The second vector.</param>
+    /// <returns>One minus the cosine similarity, or 1 when the dot product is zero.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Distance(float[] x, float[] y)
     {
@@ -98,7 +104,28 @@ public class Cosine
         return sum == 0.0f ? 1.0f : 1.0f - (sum / den);
     }
 
+    /// <summary>Cosine distance of two double vectors.</summary>
+    public static double Distance(double[] x, double[] y)
+    {
+        double sum = 0, p = 0, q = 0;
+        for (int i = 0; i < x.Length; i++)
+        {
+            sum += x[i] * y[i];
+            p += x[i] * x[i];
+            q += y[i] * y[i];
+        }
 
+        double den = Math.Sqrt(p) * Math.Sqrt(q);
+        return sum == 0 ? 1 : 1 - sum / den;
+    }
+
+
+    /// <summary>
+    /// Computes the cosine similarity between <paramref name="x"/> and <paramref name="y"/>, using the same formula as <see cref="Similarity(TSelf[], TSelf[])"/>.
+    /// </summary>
+    /// <param name="x">The first vector.</param>
+    /// <param name="y">The second vector.</param>
+    /// <returns>The cosine similarity, or 0 when the dot product is zero.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Similarity(float[] x, float[] y)
     {

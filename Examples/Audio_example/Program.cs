@@ -2,6 +2,9 @@ using Audio_example.Pipeline;
 
 namespace Audio_example;
 
+/// <summary>
+/// 准备标注 WAV、抽取 MFCC，再训练一个音高分类器。依赖本机音频文件，不是纯算法演示。
+/// </summary>
 internal static class Program
 {
     public static int Main(string[] args)
@@ -134,7 +137,7 @@ internal static class Program
         Console.WriteLine("""
             Vorcyc.Mathematics — Audio 示例 (NAudio)
 
-            依赖: NAudio 读/写 WAV；Vorcyc Signal + MFCC + BatchSequential 训练。
+            依赖: NAudio 读/写 WAV；Vorcyc SignalFp32 + MFCC + BatchSequential 训练。
 
             用法:
               dotnet run --project Examples/Audio_example

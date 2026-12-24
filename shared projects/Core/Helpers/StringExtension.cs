@@ -1,9 +1,7 @@
-﻿namespace Vorcyc.Mathematics.Helpers;
+namespace Vorcyc.Mathematics.Helpers;
 
 /// <summary>
-/// 为 <see cref="string"/> 提供扩展成员的工具类。
-/// 注意：本文件使用“extension”扩展成员语法（假定 C# 未来版本支持），
-/// 以便像实例方法一样扩展字符串以及定义运算符。
+/// Provides extension members for <see cref="string"/>, including instance methods and operators.
 /// </summary>
 public static class StringExtension
 {
@@ -12,12 +10,12 @@ public static class StringExtension
     extension(string str)
     {
         /// <summary>
-        /// 截断当前字符串到指定的最大长度。
+        /// Truncates the string to a maximum length.
         /// </summary>
-        /// <param name="maxLength">最大长度（小于等于 0 时返回空字符串）。</param>
+        /// <param name="maxLength">The maximum number of characters to keep. A value less than or equal to zero produces an empty string.</param>
         /// <returns>
-        /// 当 <c>str</c> 为空或 <paramref name="maxLength"/> 小于等于 0 时返回空字符串；
-        /// 否则返回不超过指定长度的子串。
+        /// An empty string when the string is null or empty, or when <paramref name="maxLength"/> is less than or equal to zero.
+        /// Otherwise, the original string when it is already within the limit, or its leading substring of the requested length.
         /// </returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string Truncate(int maxLength)
@@ -32,14 +30,14 @@ public static class StringExtension
         }
 
         /// <summary>
-        /// 使用系统路径分隔符将两个字符串进行路径样式的拼接。
+        /// Combines two strings as path segments, inserting the current platform's directory separator.
         /// </summary>
-        /// <param name="str1">左操作数（路径/片段）。</param>
-        /// <param name="str2">右操作数（路径/片段）。</param>
-        /// <returns>基于当前平台的路径合并结果。</returns>
+        /// <param name="str1">The left path or path segment.</param>
+        /// <param name="str2">The right path or path segment.</param>
+        /// <returns>The combined path for the current platform.</returns>
         /// <remarks>
-        /// 本运算符等价于 <see cref="System.IO.Path.Combine(string, string)"/>。
-        /// 若用于一般字符串拼接，请注意其会插入路径分隔符。
+        /// This operator is equivalent to <see cref="System.IO.Path.Combine(string, string)"/>.
+        /// It inserts a directory separator, so it is not a general string concatenation.
         /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static string operator /(string str1, string str2)
@@ -48,11 +46,11 @@ public static class StringExtension
             return System.IO.Path.Combine(str1, str2);
         }
 
-        ///// <summary>
-        ///// 统计当前字符串中指定字符的出现次数。
-        ///// </summary>
-        ///// <param name="c">要统计的字符。</param>
-        ///// <returns>出现次数；当 <c>str</c> 为空时返回 0。</returns>
+        // <summary>
+        // 统计当前字符串中指定字符的出现次数。
+        // </summary>
+        // <param name="c">要统计的字符。</param>
+        // <returns>出现次数；当 <c>str</c> 为空时返回 0。</returns>
         //public int GetCharCount(char c)
         //{
         //    if (string.IsNullOrEmpty(str))
@@ -72,10 +70,10 @@ public static class StringExtension
         //}
 
         /// <summary>
-        /// 统计当前字符串中指定字符的出现次数。
+        /// Counts the occurrences of a character in the string.
         /// </summary>
-        /// <param name="c">要统计的字符。</param>
-        /// <returns>出现次数；当 <c>str</c> 为空时返回 0。</returns>
+        /// <param name="c">The character to count.</param>
+        /// <returns>The number of occurrences. Returns 0 when the string is null or empty.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetCharCount(char c)
         {
@@ -86,17 +84,17 @@ public static class StringExtension
         }
 
 
-        ///// <summary>
-        ///// 在当前字符串中，从指定起始索引开始查找某字符的第 <paramref name="occurrence"/> 次出现位置。
-        ///// </summary>
-        ///// <param name="c">要查找的字符。</param>
-        ///// <param name="startIndex">起始索引（包含）。</param>
-        ///// <param name="occurrence">要查找的出现序号（1 表示第一次出现）。</param>
-        ///// <returns>
-        ///// 找到则返回索引；否则返回 -1。
-        ///// 当 <c>str</c> 为空、<paramref name="occurrence"/> ≤ 0、
-        ///// 或 <paramref name="startIndex"/> 越界时，直接返回 -1。
-        ///// </returns>
+        // <summary>
+        // 在当前字符串中，从指定起始索引开始查找某字符的第 <paramref name="occurrence"/> 次出现位置。
+        // </summary>
+        // <param name="c">要查找的字符。</param>
+        // <param name="startIndex">起始索引（包含）。</param>
+        // <param name="occurrence">要查找的出现序号（1 表示第一次出现）。</param>
+        // <returns>
+        // 找到则返回索引；否则返回 -1。
+        // 当 <c>str</c> 为空、<paramref name="occurrence"/> ≤ 0、
+        // 或 <paramref name="startIndex"/> 越界时，直接返回 -1。
+        // </returns>
         //public int GetIndexOf(char c, int startIndex, int occurrence)
         //{
         //    if (string.IsNullOrEmpty(str) || occurrence <= 0 || startIndex < 0 || startIndex >= str.Length)
@@ -121,15 +119,15 @@ public static class StringExtension
 
 
         /// <summary>
-        /// 在当前字符串中，从指定起始索引开始查找某字符的第 <paramref name="occurrence"/> 次出现位置。
+        /// Finds the index of a specific occurrence of a character, starting at a given index.
         /// </summary>
-        /// <param name="c">要查找的字符。</param>
-        /// <param name="startIndex">起始索引（包含）。</param>
-        /// <param name="occurrence">要查找的出现序号（1 表示第一次出现）。</param>
+        /// <param name="c">The character to find.</param>
+        /// <param name="startIndex">The index at which the search starts, inclusive.</param>
+        /// <param name="occurrence">The 1-based occurrence to find. 1 selects the first match at or after <paramref name="startIndex"/>.</param>
         /// <returns>
-        /// 找到则返回索引；否则返回 -1。
-        /// 当 <c>str</c> 为空、<paramref name="occurrence"/> ≤ 0、
-        /// 或 <paramref name="startIndex"/> 越界时，直接返回 -1。
+        /// The index of the match when it is found; otherwise, -1.
+        /// Returns -1 when the string is null or empty, when <paramref name="occurrence"/> is less than or equal to zero,
+        /// or when <paramref name="startIndex"/> is outside the string.
         /// </returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetIndexOf(char c, int startIndex, int occurrence)
@@ -156,12 +154,12 @@ public static class StringExtension
         }
 
 
-        ///// <summary>
-        ///// 统计当前字符串中子串的非重叠出现次数。
-        ///// </summary>
-        ///// <param name="substring">要统计的子串。</param>
-        ///// <param name="comparisonType">比较方式（默认区分大小写，Ordinal）。</param>
-        ///// <returns>非重叠出现次数；当任一为空时返回 0。</returns>
+        // <summary>
+        // 统计当前字符串中子串的非重叠出现次数。
+        // </summary>
+        // <param name="substring">要统计的子串。</param>
+        // <param name="comparisonType">比较方式（默认区分大小写，Ordinal）。</param>
+        // <returns>非重叠出现次数；当任一为空时返回 0。</returns>
         //public int GetSubStringCount(string substring, StringComparison comparisonType = StringComparison.Ordinal)
         //{
         //    if (string.IsNullOrEmpty(str) || string.IsNullOrEmpty(substring))
@@ -181,11 +179,11 @@ public static class StringExtension
 
 
         /// <summary>
-        /// 统计当前字符串中子串的非重叠出现次数。
+        /// Counts non-overlapping occurrences of a substring.
         /// </summary>
-        /// <param name="substring">要统计的子串。</param>
-        /// <param name="comparisonType">比较方式（默认区分大小写，Ordinal）。</param>
-        /// <returns>非重叠出现次数；当任一为空时返回 0。</returns>
+        /// <param name="substring">The substring to count.</param>
+        /// <param name="comparisonType">The comparison used to match the substring. The default is <see cref="StringComparison.Ordinal"/>.</param>
+        /// <returns>The number of non-overlapping occurrences. Returns 0 when the string or <paramref name="substring"/> is null or empty.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetSubStringCount(string substring, StringComparison comparisonType = StringComparison.Ordinal)
         {
@@ -211,13 +209,14 @@ public static class StringExtension
         }
 
         /// <summary>
-        /// 获取当前字符串中，首个由起止分隔符包围的子串。
+        /// Returns the text between the first pair of start and end delimiters.
         /// </summary>
-        /// <param name="startDelimiter">起始分隔符。</param>
-        /// <param name="endDelimiter">结束分隔符。</param>
-        /// <param name="comparisonType">比较方式（默认区分大小写，Ordinal）。</param>
+        /// <param name="startDelimiter">The opening delimiter.</param>
+        /// <param name="endDelimiter">The closing delimiter.</param>
+        /// <param name="comparisonType">The comparison used to find the delimiters. The default is <see cref="StringComparison.Ordinal"/>.</param>
         /// <returns>
-        /// 成功则返回位于两个分隔符之间的子串；否则返回空字符串。
+        /// The text between the delimiters when both are found; otherwise, an empty string.
+        /// An empty string is also returned when the string or either delimiter is null or empty.
         /// </returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string GetSubStringByDelimiter(string startDelimiter, string endDelimiter, StringComparison comparisonType = StringComparison.Ordinal)
@@ -243,14 +242,15 @@ public static class StringExtension
         }
 
         /// <summary>
-        /// 获取当前字符串中，第 <paramref name="occurrence"/> 次由起止分隔符包围的子串。
+        /// Returns the text between a specific occurrence of a start delimiter and its following end delimiter.
         /// </summary>
-        /// <param name="startDelimiter">起始分隔符。</param>
-        /// <param name="endDelimiter">结束分隔符。</param>
-        /// <param name="occurrence">目标出现序号（1 表示第一次出现）。</param>
-        /// <param name="comparisonType">比较方式（默认区分大小写，Ordinal）。</param>
+        /// <param name="startDelimiter">The opening delimiter.</param>
+        /// <param name="endDelimiter">The closing delimiter.</param>
+        /// <param name="occurrence">The 1-based occurrence to return. 1 selects the first pair.</param>
+        /// <param name="comparisonType">The comparison used to find the delimiters. The default is <see cref="StringComparison.Ordinal"/>.</param>
         /// <returns>
-        /// 成功则返回对应的子串；否则返回空字符串。
+        /// The text between that pair of delimiters when it is found; otherwise, an empty string.
+        /// An empty string is also returned when <paramref name="occurrence"/> is less than or equal to zero, or when the string or either delimiter is null or empty.
         /// </returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string GetSubStringByDelimiter(string startDelimiter, string endDelimiter, int occurrence, StringComparison comparisonType = StringComparison.Ordinal)

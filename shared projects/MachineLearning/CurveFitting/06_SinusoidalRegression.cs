@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using Vorcyc.Mathematics.Statistics;
 
 namespace Vorcyc.Mathematics.MachineLearning.CurveFitting;
@@ -11,22 +11,22 @@ internal static class SinusoidalRegression
     public static FitResult<T> Fit_Normal<T>(
         Span<T> xData, Span<T> yData, int maxIterations = 100, CancellationToken cancellationToken = default)
         where T : unmanaged, IFloatingPointIeee754<T>
-        => Fit(xData, yData, maxIterations, ComputingContext.Normal, cancellationToken);
+        => Fit(xData, yData, maxIterations, ComputingContext.PreferSimd, cancellationToken);
 
     public static FitResult<T> Fit<T>(
-        Span<T> xData, Span<T> yData, int maxIterations = 100, ComputingContext? computingContext = null,
+        Span<T> xData, Span<T> yData, int maxIterations = 100, ComputingContext? context = null,
         CancellationToken cancellationToken = default)
         where T : unmanaged, IFloatingPointIeee754<T>
-        => FitCore(xData, yData, maxIterations, computingContext, cancellationToken);
+        => FitCore(xData, yData, maxIterations, context, cancellationToken);
 
     public static FitResult<T> Fit_SIMD<T>(
-        Span<T> xData, Span<T> yData, int maxIterations = 100, ComputingContext? computingContext = null,
+        Span<T> xData, Span<T> yData, int maxIterations = 100, ComputingContext? context = null,
         CancellationToken cancellationToken = default)
         where T : unmanaged, IFloatingPointIeee754<T>
-        => Fit(xData, yData, maxIterations, computingContext, cancellationToken);
+        => Fit(xData, yData, maxIterations, context, cancellationToken);
 
     private static FitResult<T> FitCore<T>(
-        Span<T> xData, Span<T> yData, int maxIterations, ComputingContext? computingContext,
+        Span<T> xData, Span<T> yData, int maxIterations, ComputingContext? context,
         CancellationToken cancellationToken)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
@@ -75,7 +75,7 @@ internal static class SinusoidalRegression
         T initB = EstimateAngularFrequency(xScaled, yArr, yMean, cancellationToken);
         T[] seed = RefinePhaseGrid(xScaled, yArr, initA, initB, initD, cancellationToken);
 
-        T[] parameters = LevenbergMarquardt(xScaled, yArr, seed, maxIterations, computingContext, cancellationToken);
+        T[] parameters = LevenbergMarquardt(xScaled, yArr, seed, maxIterations, context, cancellationToken);
 
         // B_scaled = B_original * xRange  =>  B_original = B_scaled / xRange
         parameters[1] /= xRange;
@@ -235,7 +235,7 @@ internal static class SinusoidalRegression
         T decreaseFactor = T.CreateChecked(10);
         const long workPerItem = 48;
 
-        var dispatch = CurveFittingExecution.ResolveDispatch<T>(context, n, workPerItem);
+        var dispatch = CurveFittingExecution.ResolveDispatch<T>(context, n, workPerItem, DispatchKeys.FitSinusoidal);
         bool useSimd = dispatch == CurveFitDispatchKind.Simd;
 
         T[] residuals = new T[n];
@@ -495,7 +495,7 @@ internal static class SinusoidalRegression
     private static void TestNoisySine()
     {
         Console.WriteLine("\nTest 2: Noisy Sine Function");
-        Random rand = new(42);
+        System.Random rand = new(42);
         int n = 30;
         double[] x = new double[n];
         double[] y = new double[n];

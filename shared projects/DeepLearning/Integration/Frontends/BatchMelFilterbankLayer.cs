@@ -63,7 +63,7 @@ public sealed class BatchMelFilterbankLayer : BatchLayerBase<float>
         var output = new BatchTensor<float>(input.Batch, input.Height, _melBands, 1);
 
         long workPer = (long)input.Height * _melBands * _inputBins;
-        ComputingContextExecution.ForEach(null, 0, input.Batch, n =>
+        NeuralParallel.ForEach(0, input.Batch, n =>
         {
             for (var t = 0; t < input.Height; t++)
             {

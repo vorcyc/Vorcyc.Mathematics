@@ -36,10 +36,15 @@ public /*readonly*/ struct ComplexFp32
                                                      | NumberStyles.AllowCurrencySymbol | NumberStyles.AllowHexSpecifier);
 
 
+    /// <summary>Gets the complex value 0 + 0i.</summary>
     public static readonly ComplexFp32 Zero = new(0f, 0f);
+    /// <summary>Gets the complex value 1 + 0i.</summary>
     public static readonly ComplexFp32 One = new(1f, 0f);
+    /// <summary>Gets the complex value 0 + 1i.</summary>
     public static readonly ComplexFp32 ImaginaryOne = new(0f, 1f);
+    /// <summary>Gets a complex value whose real and imaginary parts are both not a number.</summary>
     public static readonly ComplexFp32 NaN = new(float.NaN, float.NaN);
+    /// <summary>Gets a complex value whose real and imaginary parts are both positive infinity.</summary>
     public static readonly ComplexFp32 Infinity = new(float.PositiveInfinity, float.PositiveInfinity);
 
     private static float InverseOfLog10 = 0.43429448190325f; // 1 / Log(10)
@@ -57,6 +62,11 @@ public /*readonly*/ struct ComplexFp32
     //private readonly float m_real; // Do not rename (binary serialization)
     //private readonly float m_imaginary; // Do not rename (binary serialization)
 
+    /// <summary>
+    /// Creates a single-precision complex value.
+    /// </summary>
+    /// <param name="real">The real part. The default is 0.</param>
+    /// <param name="imaginary">The imaginary part. The default is 0.</param>
     public ComplexFp32(float real = 0f, float imaginary = 0f)
     {
         Real = real;
@@ -1223,6 +1233,12 @@ public /*readonly*/ struct ComplexFp32
     // Explicit Conversions To Complex
     //
 
+    /// <summary>
+    /// Explicitly converts a <see cref="decimal"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
+    /// <exception cref="OverflowException">Thrown when <paramref name="value"/> cannot be represented by the element type.</exception>
     public static explicit operator ComplexFp32(decimal value)
     {
         return new ComplexFp32((float)value, 0f);
@@ -1236,6 +1252,11 @@ public /*readonly*/ struct ComplexFp32
         return new ComplexFp32((float)value, 0f);
     }
 
+    /// <summary>
+    /// Explicitly converts a <see cref="BigInteger"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero. A magnitude that does not fit becomes an infinity.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     public static explicit operator ComplexFp32(BigInteger value)
     {
         return new ComplexFp32((float)value, 0f);
@@ -1254,6 +1275,11 @@ public /*readonly*/ struct ComplexFp32
     // Implicit Conversions To Complex
     //
 
+    /// <summary>
+    /// Implicitly converts a <see cref="byte"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     public static implicit operator ComplexFp32(byte value)
     {
         return new ComplexFp32(value, 0f);
@@ -1267,6 +1293,11 @@ public /*readonly*/ struct ComplexFp32
         return new ComplexFp32(value, 0f);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="double"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     public static implicit operator ComplexFp32(double value)
     {
         return new ComplexFp32((float)value, 0f);
@@ -1280,16 +1311,31 @@ public /*readonly*/ struct ComplexFp32
         return new ComplexFp32((float)value, 0f);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="short"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     public static implicit operator ComplexFp32(short value)
     {
         return new ComplexFp32(value, 0f);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="int"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     public static implicit operator ComplexFp32(int value)
     {
         return new ComplexFp32(value, 0f);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="long"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     public static implicit operator ComplexFp32(long value)
     {
         return new ComplexFp32(value, 0f);
@@ -1303,29 +1349,54 @@ public /*readonly*/ struct ComplexFp32
         return new ComplexFp32(value, 0f);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="sbyte"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     [CLSCompliant(false)]
     public static implicit operator ComplexFp32(sbyte value)
     {
         return new ComplexFp32(value, 0f);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="float"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     public static implicit operator ComplexFp32(float value)
     {
         return new ComplexFp32(value, 0f);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="ushort"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     [CLSCompliant(false)]
     public static implicit operator ComplexFp32(ushort value)
     {
         return new ComplexFp32(value, 0f);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="uint"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     [CLSCompliant(false)]
     public static implicit operator ComplexFp32(uint value)
     {
         return new ComplexFp32(value, 0f);
     }
 
+    /// <summary>
+    /// Implicitly converts a <see cref="ulong"/> value to a <see cref="ComplexFp32"/> whose imaginary part is zero.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The complex value.</returns>
     [CLSCompliant(false)]
     public static implicit operator ComplexFp32(ulong value)
     {

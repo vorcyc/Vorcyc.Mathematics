@@ -1,0 +1,24 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer Src { float src[]; };
+layout(set = 0, binding = 1) buffer Re { float re[]; };
+layout(set = 0, binding = 2) buffer Im { float im[]; };
+layout(set = 0, binding = 3) buffer Cosine { float cosine[]; };
+layout(set = 0, binding = 4) buffer Sine { float sine[]; };
+layout(push_constant) uniform Push { uint n; uint total; } pc;
+void main() {
+    uint step = gl_NumWorkGroups.x * 128u;
+    uint mid = pc.n >> 1u;
+    for (uint i = gl_GlobalInvocationID.x; i < pc.total; i += step) {
+        uint m = i % mid;
+        uint frame = i / mid;
+        uint inBase = frame * pc.n;
+        uint outAt = frame * mid + m;
+        float rv = src[inBase + (m << 1u)];
+        float iv = src[inBase + (pc.n - 1u - (m << 1u))];
+        float c = cosine[m];
+        float s = sine[m];
+        re[outAt] = 2.0 * (rv * c + iv * s);
+        im[outAt] = 2.0 * (iv * c - rv * s);
+    }
+}

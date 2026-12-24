@@ -9,7 +9,7 @@ internal static class MovingAverageFitter
     /// <see cref="ComputingContextExecution.ForEach"/> 始终传入调用方 context（同 KMeans / Matrix / Standardization）。
     /// </summary>
     public static FitResult<T> Fit<T>(
-        T[] xData, T[] yData, int windowSize, ComputingContext? computingContext = null,
+        T[] xData, T[] yData, int windowSize, ComputingContext? context = null,
         CancellationToken cancellationToken = default)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
@@ -30,11 +30,11 @@ internal static class MovingAverageFitter
                 throw new ArgumentException("X data points must be strictly increasing.");
         }
 
-        var dispatch = CurveFittingExecution.ResolveDispatch<T>(computingContext, n, windowSize);
+        var dispatch = CurveFittingExecution.ResolveDispatch<T>(context, n, windowSize, DispatchKeys.FitMovingAverage);
         bool useSimd = dispatch == CurveFitDispatchKind.Simd;
 
         T[] smoothed = new T[n];
-        ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+        ComputingContextExecution.ForEach(context, 0, n, i =>
         {
             int start = Math.Max(0, i - halfWindow);
             int end = Math.Min(n - 1, i + halfWindow);
@@ -67,8 +67,8 @@ internal static class MovingAverageFitter
 
     /// <summary>兼容旧名。</summary>
     public static FitResult<T> Fit_Normal<T>(
-        T[] xData, T[] yData, int windowSize, ComputingContext? computingContext = null,
+        T[] xData, T[] yData, int windowSize, ComputingContext? context = null,
         CancellationToken cancellationToken = default)
         where T : unmanaged, IFloatingPointIeee754<T>
-        => Fit(xData, yData, windowSize, computingContext, cancellationToken);
+        => Fit(xData, yData, windowSize, context, cancellationToken);
 }

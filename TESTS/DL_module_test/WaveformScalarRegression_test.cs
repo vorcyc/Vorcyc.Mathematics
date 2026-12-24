@@ -16,7 +16,7 @@ internal static class WaveformScalarRegression_test
         const int length = 128;
         float[] amplitudes = [0.25f, 0.5f, 0.75f, 1.0f];
 
-        var signals = new Signal[amplitudes.Length];
+        var signals = new SignalFp32[amplitudes.Length];
         for (var i = 0; i < amplitudes.Length; i++)
         {
             signals[i] = MakeScaledSine(length, rate, 400f, amplitudes[i]);
@@ -45,9 +45,9 @@ internal static class WaveformScalarRegression_test
         return MathF.Abs(prediction - 0.6f) < 0.15f;
     }
 
-    private static Signal MakeScaledSine(int length, float rate, float frequency, float amplitude)
+    private static SignalFp32 MakeScaledSine(int length, float rate, float frequency, float amplitude)
     {
-        var signal = new Signal(length, rate);
+        var signal = new SignalFp32(length, rate);
         signal.GenerateWave(WaveShape.Sine, frequency, Behaviour.Replace);
         for (var i = 0; i < signal.Length; i++)
         {

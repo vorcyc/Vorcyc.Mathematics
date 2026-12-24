@@ -27,7 +27,7 @@ internal static class NonlinearRegression
         T? lambdaDecreaseFactor = null,
         T? stepSize = null,
         T? residualTolerance = null,
-        ComputingContext? computingContext = null,
+        ComputingContext? context = null,
         CancellationToken cancellationToken = default)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
@@ -58,7 +58,7 @@ internal static class NonlinearRegression
         T defaultStepSize = T.CreateChecked(1e-6);
         T h = stepSize ?? defaultStepSize;
         long workPerItem = Math.Max(8, m * 4);
-        var dispatch = CurveFittingExecution.ResolveDispatch<T>(computingContext, n, workPerItem);
+        var dispatch = CurveFittingExecution.ResolveDispatch<T>(context, n, workPerItem);
         bool useSimd = dispatch == CurveFitDispatchKind.Simd;
         T[] colI = new T[n];
         T[] colJ = new T[n];
@@ -73,7 +73,7 @@ internal static class NonlinearRegression
                 jacobian[i] = new T[m];
             }
 
-            ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+            ComputingContextExecution.ForEach(context, 0, n, i =>
             {
                 residuals[i] = model(xDataArray[i], parameters) - yDataArray[i];
                 for (int j = 0; j < m; j++)
@@ -215,7 +215,7 @@ internal static class NonlinearRegression
         T? lambdaDecreaseFactor = null,
         T? stepSize = null,
         T? residualTolerance = null,
-        ComputingContext? computingContext = null,
+        ComputingContext? context = null,
         CancellationToken cancellationToken = default)
         where T : unmanaged, IFloatingPointIeee754<T>
     {
@@ -250,7 +250,7 @@ internal static class NonlinearRegression
         T defaultStepSize = T.CreateChecked(1e-6);
         T h = stepSize ?? defaultStepSize;
         long workPerItem = Math.Max(8, m * 4);
-        var dispatch = CurveFittingExecution.ResolveDispatch<T>(computingContext, n, workPerItem);
+        var dispatch = CurveFittingExecution.ResolveDispatch<T>(context, n, workPerItem);
         bool useSimd = dispatch == CurveFitDispatchKind.Simd;
         T[] colI = new T[n];
         T[] colJ = new T[n];
@@ -265,7 +265,7 @@ internal static class NonlinearRegression
                 jacobian[i] = new T[m];
             }
 
-            ComputingContextExecution.ForEach(computingContext, 0, n, i =>
+            ComputingContextExecution.ForEach(context, 0, n, i =>
             {
                 residuals[i] = model(xData[i], parameters) - yDataArray[i];
                 for (int j = 0; j < m; j++)

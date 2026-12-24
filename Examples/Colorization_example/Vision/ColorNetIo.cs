@@ -4,6 +4,9 @@ using Vorcyc.Mathematics.LinearAlgebra;
 
 namespace Colorization_example.Vision;
 
+/// <summary>
+/// 把 BGR 图收成网络要的 224 亮度输入，再把网络输出的色度贴回原分辨率。
+/// </summary>
 internal static class ColorNetIo
 {
   private const float LumaOffset = 0.44505388568813414f;
