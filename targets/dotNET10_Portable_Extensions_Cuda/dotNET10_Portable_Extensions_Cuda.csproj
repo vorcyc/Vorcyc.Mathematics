@@ -13,19 +13,19 @@
 		<Company>Vorcyc</Company>
 		<Description>Optional CUDA driver backend for Vorcyc.Mathematics. Loads nvcuda.dll from the NVIDIA driver and JITs embedded PTX. No CUDA Toolkit, cuFFT, cuBLAS, or NVRTC dependency.</Description>
 		<Copyright>Vorcyc® Mathematics</Copyright>
-		<Version>0.12.2</Version>
-		<AssemblyVersion>0.12.2</AssemblyVersion>
+		<Version>0.12.3</Version>
+		<AssemblyVersion>0.12.3</AssemblyVersion>
 		<Title>Vorcyc® Mathematics — CUDA</Title>
 		<PackageIcon>logo1.png</PackageIcon>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<PackageTags>.NET Math DSP CUDA FFT GPU</PackageTags>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-		<PackageLicenseFile>License.txt</PackageLicenseFile>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<RepositoryUrl>https://github.com/vorcyc/Vorcyc.Mathematics</RepositoryUrl>
 	</PropertyGroup>
 
 	<ItemGroup>
-	  <None Include="..\..\docs\License.txt" Link="License.txt">
+	  <None Include="..\..\LICENSE" Link="LICENSE">
 	    <PackagePath>\</PackagePath>
 	    <Pack>True</Pack>
 	  </None>

@@ -4,7 +4,7 @@ High-performance **.NET 10** math library: SIMD/parallel CPU numerics, signal pr
 
 ![VMath logo](https://raw.githubusercontent.com/vorcyc/Vorcyc.Mathematics/main/docs/logos/logo1.png)
 
-**Version:** 0.12.2 · **TFM:** `net10.0` · **NuGet:** `Vorcyc.Mathematics`
+**Version:** 0.12.3 · **TFM:** `net10.0` · **NuGet:** `Vorcyc.Mathematics` · **License:** MIT
 
 [中文](readme_zh.md)
 
@@ -64,13 +64,13 @@ Further numerical interfaces cover generalized eigenvalues and left eigenvectors
 
 ## Extension packages
 
-**FFTW** (`Vorcyc.Mathematics.Extensions.FFTW`, 0.12.2) — native FFTW bindings for high-performance DFTs (package version aligned; no FFTW API change).  
+**FFTW** (`Vorcyc.Mathematics.Extensions.FFTW`, 0.12.3) — native FFTW bindings for high-performance DFTs (package version aligned; no FFTW API change). The package does not ship FFTW; install `libfftw3-3` and `libfftw3f-3` yourself.  
 → [wiki/wiki_en/Module_Extensions_FFTW.md](wiki/wiki_en/Module_Extensions_FFTW.md)
 
-**CUDA** (`Vorcyc.Mathematics.Extensions.Cuda`, 0.12.2) — optional GPU path for `float`, `double`, `Half`, and `BFloat16`. Loads `nvcuda.dll` and JITs embedded PTX. No CUDA Toolkit. Explicit `CudaBuffer`, `CudaFft`, `CudaOps`, `CudaFir`, and `CudaDct` (FIR, DCT, MDCT, MFCC, cross spectrum, resampling, spectral estimation, and LPC). `ComputingContext` stays CPU-only. NVIDIA stays on this package.  
+**CUDA** (`Vorcyc.Mathematics.Extensions.Cuda`, 0.12.3) — optional GPU path for `float`, `double`, `Half`, and `BFloat16`. Loads `nvcuda.dll` and JITs embedded PTX. No CUDA Toolkit. Explicit `CudaBuffer`, `CudaFft`, `CudaOps`, `CudaFir`, and `CudaDct` (FIR, DCT, MDCT, MFCC, cross spectrum, resampling, spectral estimation, and LPC). `ComputingContext` stays CPU-only. NVIDIA stays on this package.  
 → [wiki/wiki_en/Module_Extensions_Cuda.md](wiki/wiki_en/Module_Extensions_Cuda.md)
 
-**Vulkan** (`Vorcyc.Mathematics.Extensions.Vulkan`, 0.12.2) — optional float and double DSP for a Vulkan 1.2 compute device. Double needs `shaderFloat64`. Loads `vulkan-1.dll` and runs embedded SPIR-V. No Vulkan SDK at runtime. Explicit `VulkanBuffer<T>`, `VulkanFft`, `VulkanOps`, `VulkanFir`, `VulkanSpectral`, `VulkanDct`, `VulkanFeatures`, and `VulkanResampler` (FIR, DCT, MDCT, MFCC, cross spectrum, resampling, spectral estimation, cepstra, Hartley, Goertzel, and LPC). `ComputingContext` stays CPU-only.  
+**Vulkan** (`Vorcyc.Mathematics.Extensions.Vulkan`, 0.12.3) — optional float and double DSP for a Vulkan 1.2 compute device. Double needs `shaderFloat64`. Loads `vulkan-1.dll` and runs embedded SPIR-V. No Vulkan SDK at runtime. Explicit `VulkanBuffer<T>`, `VulkanFft`, `VulkanOps`, `VulkanFir`, `VulkanSpectral`, `VulkanDct`, `VulkanFeatures`, and `VulkanResampler` (FIR, DCT, MDCT, MFCC, cross spectrum, resampling, spectral estimation, cepstra, Hartley, Goertzel, and LPC). `ComputingContext` stays CPU-only.  
 → [wiki/wiki_en/Module_Extensions_Vulkan.md](wiki/wiki_en/Module_Extensions_Vulkan.md)
 
 ---
@@ -105,7 +105,7 @@ dotnet run --project TESTS/DL_module_test/DL_module_test.csproj -c Release
 | `benchmarks/` | BenchmarkDotNet projects |
 | `wiki/wiki_en/` | English wiki (`HOME.md`; packed as NuGet README) |
 | `wiki/wiki_hans/` | Simplified Chinese wiki (independent) |
-| `docs/` | Architecture, conventions, license, logos |
+| `docs/` | Architecture, conventions, logos |
 
 Open `Vorcyc.Mathematics.slnx` in Visual Studio or build individual projects with `dotnet`.
 
@@ -149,6 +149,136 @@ The two wikis are maintained independently. This solution README is a separate e
 
 ---
 
+## Benchmarks
+
+Release comparison of VMath against Math.NET Numerics 5.0.0 and FFTW 3.3.5. Lower mean is faster. A ratio above 1 means VMath is faster than that baseline.
+
+Measured on 2026-12-29/30: AMD Ryzen 9 5950X, Windows 11, .NET 10.0.16, BenchmarkDotNet 0.15.8. 141 cases. Across 55 Math.NET comparisons VMath is faster in 48. FFTW with a reused Estimate plan is faster than VMath on every FFT size in this run.
+
+FFT cases repeat the transform 1,024 times per invoke. Complex VMath and Math.NET transforms are in-place, so each call restores the input first. FFTW uses one plan created in setup and then `fftw_execute`; that is the usual FFTW usage, and it is faster than `Dft1D.Forward`, which plans on every call. Math.NET real FFT copies the input into a packed `N+2` buffer on every call. VMath inverse FFT is unnormalized; Math.NET `Fourier.Inverse` applies the default `1/N` scale. Sum is compared with `Enumerable.Sum` because Math.NET has no `Sum`.
+
+Reproduce:
+
+```powershell
+dotnet run --project benchmarks/basic_benchmark -c Release -- --filter *Comparison*
+```
+
+FFTW needs `libfftw3-3` and `libfftw3f-3` on `PATH`, next to the benchmark executable, or in `bin/fftw-native`.
+
+### Complex FFT, float
+
+| N | VMath | Math.NET | FFTW | Math.NET / VMath | FFTW / VMath |
+|--:|-------:|---------:|-----:|------------------:|--------------:|
+| 256 | 1.94 µs | 5.32 µs | 0.24 µs | 2.74× | 0.12× |
+| 1024 | 9.40 µs | 29.51 µs | 0.90 µs | 3.14× | 0.10× |
+| 4096 | 44.07 µs | 114.62 µs | 7.06 µs | 2.60× | 0.16× |
+| 16384 | 268.77 µs | 340.71 µs | 51.75 µs | 1.27× | 0.19× |
+| 65536 | 823.57 µs | 1,753.03 µs | 228.03 µs | 2.13× | 0.28× |
+
+### Complex FFT, double
+
+| N | VMath | Math.NET | FFTW | Math.NET / VMath | FFTW / VMath |
+|--:|-------:|---------:|-----:|------------------:|--------------:|
+| 256 | 1.97 µs | 5.64 µs | 0.93 µs | 2.87× | 0.47× |
+| 1024 | 10.90 µs | 48.80 µs | 1.62 µs | 4.48× | 0.15× |
+| 4096 | 100.96 µs | 141.35 µs | 24.06 µs | 1.40× | 0.24× |
+| 16384 | 311.46 µs | 448.22 µs | 95.33 µs | 1.44× | 0.31× |
+| 65536 | 1,037.04 µs | 2,418.50 µs | 446.56 µs | 2.33× | 0.43× |
+
+### Complex inverse FFT, float
+
+| N | VMath | Math.NET | FFTW | Math.NET / VMath | FFTW / VMath |
+|--:|-------:|---------:|-----:|------------------:|--------------:|
+| 256 | 2.14 µs | 5.33 µs | 0.24 µs | 2.49× | 0.11× |
+| 1024 | 10.60 µs | 29.38 µs | 1.47 µs | 2.77× | 0.14× |
+| 4096 | 43.55 µs | 112.47 µs | 6.19 µs | 2.58× | 0.14× |
+| 16384 | 287.91 µs | 364.28 µs | 50.18 µs | 1.27× | 0.17× |
+| 65536 | 821.54 µs | 1,886.46 µs | 240.39 µs | 2.30× | 0.29× |
+
+### Real FFT, float
+
+| N | VMath | Math.NET | FFTW | Math.NET / VMath | FFTW / VMath |
+|--:|-------:|---------:|-----:|------------------:|--------------:|
+| 256 | 2.15 µs | 6.59 µs | 0.23 µs | 3.06× | 0.11× |
+| 1024 | 9.57 µs | 33.41 µs | 1.17 µs | 3.49× | 0.12× |
+| 4096 | 41.07 µs | 113.95 µs | 3.87 µs | 2.77× | 0.09× |
+| 16384 | 222.86 µs | 409.26 µs | 28.95 µs | 1.84× | 0.13× |
+| 65536 | 678.53 µs | 1,920.44 µs | 131.26 µs | 2.83× | 0.19× |
+
+### Real FFT, double
+
+| N | VMath | Math.NET | FFTW | Math.NET / VMath | FFTW / VMath |
+|--:|-------:|---------:|-----:|------------------:|--------------:|
+| 256 | 2.21 µs | 7.60 µs | 0.76 µs | 3.44× | 0.35× |
+| 1024 | 8.94 µs | 36.95 µs | 2.51 µs | 4.13× | 0.28× |
+| 4096 | 44.11 µs | 127.43 µs | 14.04 µs | 2.89× | 0.32× |
+| 16384 | 247.62 µs | 584.05 µs | 54.35 µs | 2.36× | 0.22× |
+| 65536 | 863.48 µs | 2,637.52 µs | 402.14 µs | 3.05× | 0.47× |
+
+### Matrix multiply, float
+
+| N | VMath | Math.NET | Math.NET / VMath |
+|--:|-------:|---------:|------------------:|
+| 32 | 13.38 µs | 16.63 µs | 1.24× |
+| 64 | 25.49 µs | 47.45 µs | 1.86× |
+| 128 | 102.50 µs | 171.57 µs | 1.67× |
+| 256 | 529.11 µs | 897.25 µs | 1.70× |
+| 512 | 2,227.27 µs | 4,911.36 µs | 2.21× |
+
+### Matrix multiply, double
+
+| N | VMath | Math.NET | Math.NET / VMath |
+|--:|-------:|---------:|------------------:|
+| 32 | 11.31 µs | 17.25 µs | 1.53× |
+| 64 | 28.02 µs | 47.68 µs | 1.70× |
+| 128 | 261.80 µs | 278.80 µs | 1.06× |
+| 256 | 810.72 µs | 1,061.43 µs | 1.31× |
+| 512 | 4,434.70 µs | 6,028.28 µs | 1.36× |
+
+### Linear solve, float
+
+| N | VMath | Math.NET | Math.NET / VMath |
+|--:|-------:|---------:|------------------:|
+| 32 | 18.36 µs | 10.05 µs | 0.55× |
+| 64 | 91.73 µs | 66.65 µs | 0.73× |
+| 128 | 714.62 µs | 615.80 µs | 0.86× |
+| 256 | 4,717.48 µs | 6,899.19 µs | 1.46× |
+
+### Linear solve, double
+
+| N | VMath | Math.NET | Math.NET / VMath |
+|--:|-------:|---------:|------------------:|
+| 32 | 15.48 µs | 11.31 µs | 0.73× |
+| 64 | 92.63 µs | 73.91 µs | 0.80× |
+| 128 | 773.60 µs | 839.42 µs | 1.09× |
+| 256 | 4,746.32 µs | 7,555.42 µs | 1.59× |
+
+### Statistics and dot product, float
+
+| Work | N | VMath | Baseline | Baseline / VMath |
+|------|--:|-------:|---------:|------------------:|
+| Sum vs LINQ | 10,000 | 0.97 µs | 8.67 µs | 8.95× |
+| Mean | 10,000 | 0.97 µs | 50.68 µs | 52.26× |
+| Variance | 10,000 | 1.96 µs | 16.23 µs | 8.26× |
+| StdDev | 10,000 | 2.12 µs | 15.94 µs | 7.53× |
+| Dot | 10,000 | 1.08 µs | 7.59 µs | 7.00× |
+| Sum vs LINQ | 100,000 | 65.97 µs | 82.34 µs | 1.25× |
+| Mean | 100,000 | 66.13 µs | 506.05 µs | 7.65× |
+| Variance | 100,000 | 125.94 µs | 158.65 µs | 1.26× |
+| StdDev | 100,000 | 133.29 µs | 159.23 µs | 1.19× |
+| Dot | 100,000 | 117.92 µs | 76.17 µs | 0.65× |
+| Sum vs LINQ | 1,000,000 | 780.61 µs | 834.88 µs | 1.07× |
+| Mean | 1,000,000 | 785.85 µs | 5,062.41 µs | 6.44× |
+| Variance | 1,000,000 | 1,590.94 µs | 1,636.88 µs | 1.03× |
+| StdDev | 1,000,000 | 1,583.38 µs | 1,584.49 µs | 1.00× |
+| Dot | 1,000,000 | 1,597.43 µs | 807.74 µs | 0.51× |
+
+At 100,000 and 1,000,000 values the VMath reductions allocate about 0.4–8 MB of parallel partials. Math.NET and LINQ allocate nothing on those calls.
+
+---
+
 ## License
 
-See [docs/License.txt](docs/License.txt).
+This library is MIT-licensed. See [LICENSE](LICENSE).
+
+The optional FFTW package calls native FFTW libraries, which you install separately. FFTW is GPL. See [THIRD-PARTY-NOTICES.txt](targets/dotNET10_Portable_Extensions_FFTW/THIRD-PARTY-NOTICES.txt).

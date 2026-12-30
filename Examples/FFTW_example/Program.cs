@@ -86,6 +86,7 @@ internal static class Program
               dotnet run --project Examples/FFTW_example
 
             演示一维复数正逆变换，以及余弦的 Hilbert 变换。
+            需要自行安装 FFTW：把 libfftw3-3.dll 和 libfftw3f-3.dll 放到程序目录，或加入 PATH。
             找不到 FFTW 本地库时打印原因并以 0 退出。
             """);
         return 0;

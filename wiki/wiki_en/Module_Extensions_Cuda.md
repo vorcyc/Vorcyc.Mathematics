@@ -6,7 +6,7 @@ Location: [Home](HOME) / [CUDA extension](Module_Extensions_Cuda)
 
 > Assembly name: Vorcyc.Mathematics.Extensions.Cuda  
 > Namespace: Vorcyc.Mathematics.Extensions.Cuda  
-> Package version: 0.12.2  
+> Package version: 0.12.3  
 > Dependencies: Vorcyc.Mathematics. No native DLL.
 
 The main package stays CPU-only. `ComputingContext` is unchanged and has no GPU mode. These types do not replace `FftFp32` or `RealFftFp32`. History and the reason the main package stays free of CUDA are in the [GPU policy](Module_GPU_Policy).

@@ -9,7 +9,7 @@ namespace Vorcyc.Mathematics.Extensions.FFTW.Interop;
 public static partial class fftw
 #pragma warning restore CS8981 // The type name only contains lower-cased ascii characters. Such names may become reserved for the language.
 {
-    private const string LibraryName = "runtimes//win-x64//native//libfftw3-3.dll";
+    private const string LibraryName = "libfftw3-3";
 
     /// <summary>
     /// Allocates FFTW-optimized unmanaged memory

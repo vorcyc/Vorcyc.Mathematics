@@ -1,6 +1,6 @@
 # Vorcyc® Mathematics — Vulkan
 
-Optional GPU path for [Vorcyc® Mathematics](https://www.nuget.org/packages/Vorcyc.Mathematics) 0.12.2. It runs float and double DSP on a Vulkan 1.2 compute device: it loads `vulkan-1.dll` from the driver and executes embedded SPIR-V. It does not ship a loader, a shader compiler, validation layers, or a third-party binding.
+Optional GPU path for [Vorcyc® Mathematics](https://www.nuget.org/packages/Vorcyc.Mathematics) 0.12.3. It runs float and double DSP on a Vulkan 1.2 compute device: it loads `vulkan-1.dll` from the driver and executes embedded SPIR-V. It does not ship a loader, a shader compiler, validation layers, or a third-party binding.
 
 `ComputingContext` stays a CPU policy. These types do not replace `FftFp32` or `RealFftFp32`. NVIDIA spectral work stays on `Vorcyc.Mathematics.Extensions.Cuda`. This package can still run when an NVIDIA driver exposes Vulkan. It does not switch that device over to CUDA.
 

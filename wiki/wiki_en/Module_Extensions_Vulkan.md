@@ -6,7 +6,7 @@ Location: [Home](HOME) / [Vulkan extension](Module_Extensions_Vulkan)
 
 > Assembly name: Vorcyc.Mathematics.Extensions.Vulkan  
 > Namespace: Vorcyc.Mathematics.Extensions.Vulkan  
-> Package version: 0.12.2  
+> Package version: 0.12.3  
 > Dependencies: Vorcyc.Mathematics. No bundled native DLL.
 
 The main package stays CPU-only. `ComputingContext` is unchanged and has no GPU mode. These types do not replace `FftFp32` or `RealFftFp32`. NVIDIA spectral work stays on [`Vorcyc.Mathematics.Extensions.Cuda`](Module_Extensions_Cuda). This package can still run when an NVIDIA driver exposes Vulkan. It does not refuse that device and it does not fall back to CUDA. See the [GPU policy](Module_GPU_Policy).

@@ -1,13 +1,15 @@
 # Vorcyc® Mathematics — FFTW
 
-.NET wrapper over FFTW for [Vorcyc® Mathematics](https://www.nuget.org/packages/Vorcyc.Mathematics) 0.12.2. It uses `PinnableArray<T>`, `ComplexFp32`, and `System.Numerics.Complex` from the main library.
+.NET wrapper over FFTW for [Vorcyc® Mathematics](https://www.nuget.org/packages/Vorcyc.Mathematics) 0.12.3. It uses `PinnableArray<T>`, `ComplexFp32`, and `System.Numerics.Complex` from the main library.
 
-The package ships the native libraries for `win-x64`:
+The managed wrapper is MIT-licensed. This package does not ship FFTW. Install the native FFTW libraries yourself:
 
 - `libfftw3f-3.dll` — single precision
 - `libfftw3-3.dll` — double precision
 
-They are packed under `runtimes/win-x64/native`. There is no build of FFTW for other runtimes in this package. If the loader cannot find the DLL, the first call throws `DllNotFoundException`.
+On Windows, put both DLLs next to the application executable, or add their directory to `PATH`. Official builds are at [https://www.fftw.org/](https://www.fftw.org/). If the loader cannot find the DLL, the first call throws `DllNotFoundException`.
+
+FFTW is licensed under the GNU GPL. See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) and [COPYING](COPYING).
 
 Lengths do not have to be powers of two. That is the path to use when `Vorcyc.Mathematics.Extensions.Cuda` or `Vorcyc.Mathematics.Extensions.Vulkan` cannot take the size. These types do not replace `FftFp32` or `RealFftFp32`.
 

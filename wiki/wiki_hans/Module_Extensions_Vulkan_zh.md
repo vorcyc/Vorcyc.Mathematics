@@ -6,7 +6,7 @@ Location: [首页](HOME_zh) / [Vulkan 扩展](Module_Extensions_Vulkan_zh)
 
 > 程序集名：Vorcyc.Mathematics.Extensions.Vulkan  
 > 命名空间：Vorcyc.Mathematics.Extensions.Vulkan  
-> 包版本：0.12.2  
+> 包版本：0.12.3  
 > 依赖：Vorcyc.Mathematics。不捆绑本地 DLL。
 
 主包仍然只在 CPU 上计算。`ComputingContext` 没有改，也没有 GPU 模式。这些类型不替换 `FftFp32` 或 `RealFftFp32`。NVIDIA 上的频谱仍走 [`Vorcyc.Mathematics.Extensions.Cuda`](Module_Extensions_Cuda_zh)。NVIDIA 驱动如果暴露了 Vulkan，这个包也能跑。它不拒绝那张卡，也不会自动改走 CUDA。见 [GPU 策略说明](Module_GPU_Policy_zh)。

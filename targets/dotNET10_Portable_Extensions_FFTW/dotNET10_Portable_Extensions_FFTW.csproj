@@ -13,23 +13,27 @@
 		<Company>Vorcyc</Company>
 		<Description>.NET binding of FFTW library based-on Vorcyc.Mathematics. lib</Description>
 		<Copyright>Vorcyc® Mathematics</Copyright>
-		<Version>0.12.2</Version>
-		<AssemblyVersion>0.12.2</AssemblyVersion>
+		<Version>0.12.3</Version>
+		<AssemblyVersion>0.12.3</AssemblyVersion>
 		<Title>Vorcyc® Mathematics — FFTW</Title>
 		<PackageIcon>logo1.png</PackageIcon>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<PackageTags>.NET Math Statistics DSP LinearAlgebra Numerics ArrayEx Generic-Math misc</PackageTags>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-		<PackageLicenseFile>License.txt</PackageLicenseFile>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<RepositoryUrl>https://github.com/vorcyc/Vorcyc.Mathematics</RepositoryUrl>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<None Include="runtimes\win-x64\native\*.dll" Pack="true" PackagePath="runtimes/win-x64/native" CopyToOutputDirectory="PreserveNewest" />
-	</ItemGroup>
-
-	<ItemGroup>
-	  <None Include="..\..\docs\License.txt" Link="License.txt">
+	  <None Include="..\..\LICENSE" Link="LICENSE">
+	    <PackagePath>\</PackagePath>
+	    <Pack>True</Pack>
+	  </None>
+	  <None Include="COPYING">
+	    <PackagePath>\</PackagePath>
+	    <Pack>True</Pack>
+	  </None>
+	  <None Include="THIRD-PARTY-NOTICES.txt">
 	    <PackagePath>\</PackagePath>
 	    <Pack>True</Pack>
 	  </None>

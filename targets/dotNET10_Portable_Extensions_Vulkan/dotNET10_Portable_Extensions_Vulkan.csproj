@@ -13,19 +13,19 @@
 		<Company>Vorcyc</Company>
 		<Description>Optional Vulkan compute backend for Vorcyc.Mathematics. Loads vulkan-1.dll from the GPU driver and runs embedded SPIR-V. Float and double DSP, including spectral estimation, frame features, and resampling. No Vulkan SDK at runtime.</Description>
 		<Copyright>Vorcyc® Mathematics</Copyright>
-		<Version>0.12.2</Version>
-		<AssemblyVersion>0.12.2</AssemblyVersion>
+		<Version>0.12.3</Version>
+		<AssemblyVersion>0.12.3</AssemblyVersion>
 		<Title>Vorcyc® Mathematics — Vulkan</Title>
 		<PackageIcon>logo1.png</PackageIcon>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<PackageTags>.NET Math DSP Vulkan SPIR-V GPU</PackageTags>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-		<PackageLicenseFile>License.txt</PackageLicenseFile>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<RepositoryUrl>https://github.com/vorcyc/Vorcyc.Mathematics</RepositoryUrl>
 	</PropertyGroup>
 
 	<ItemGroup>
-	  <None Include="..\..\docs\License.txt" Link="License.txt">
+	  <None Include="..\..\LICENSE" Link="LICENSE">
 	    <PackagePath>\</PackagePath>
 	    <Pack>True</Pack>
 	  </None>

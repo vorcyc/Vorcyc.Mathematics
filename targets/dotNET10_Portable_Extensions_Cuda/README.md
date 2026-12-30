@@ -1,6 +1,6 @@
 # Vorcyc® Mathematics — CUDA
 
-Optional GPU path for [Vorcyc® Mathematics](https://www.nuget.org/packages/Vorcyc.Mathematics) 0.12.2. It loads `nvcuda.dll` from the NVIDIA driver and JITs embedded PTX. It does not ship the CUDA Toolkit, cuFFT, cuBLAS, NVRTC, or a bundled runtime.
+Optional GPU path for [Vorcyc® Mathematics](https://www.nuget.org/packages/Vorcyc.Mathematics) 0.12.3. It loads `nvcuda.dll` from the NVIDIA driver and JITs embedded PTX. It does not ship the CUDA Toolkit, cuFFT, cuBLAS, NVRTC, or a bundled runtime.
 
 `ComputingContext` stays a CPU policy. These types do not replace `FftFp32` or `RealFftFp32`.
 

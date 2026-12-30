@@ -13,19 +13,19 @@
 		<Company>Vorcyc</Company>
 		<Description>A pure dotNET and high performance math library.</Description>
 		<Copyright>Vorcyc® Mathematics</Copyright>
-		<Version>0.12.2</Version>
-		<AssemblyVersion>0.12.2</AssemblyVersion>
+		<Version>0.12.3</Version>
+		<AssemblyVersion>0.12.3</AssemblyVersion>
 		<Title>Vorcyc® Mathematics</Title>
 		<PackageIcon>logo1.png</PackageIcon>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<PackageTags>.NET Math Statistics DSP LinearAlgebra Numerics ArrayEx Generic-Math misc</PackageTags>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-		<PackageLicenseFile>License.txt</PackageLicenseFile>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<RepositoryUrl>https://github.com/vorcyc/Vorcyc.Mathematics</RepositoryUrl>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<None Include="..\..\docs\License.txt">
+		<None Include="..\..\LICENSE">
 			<Pack>True</Pack>
 			<PackagePath>\</PackagePath>
 		</None>
@@ -46,13 +46,6 @@
 		<InternalsVisibleTo Include="SP_module_test" />
 		<InternalsVisibleTo Include="basic_benchmark" />
 		<InternalsVisibleTo Include="Core_example" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<None Update="License.txt">
-			<Pack>True</Pack>
-			<PackagePath>\</PackagePath>
-		</None>
 	</ItemGroup>
 
 	<Import Project="..\..\shared projects\SignalProcessing\SignalProcessing.projitems" Label="Shared" />

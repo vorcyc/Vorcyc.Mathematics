@@ -9,7 +9,7 @@ namespace Vorcyc.Mathematics.Extensions.FFTW.Interop;
 public static partial class fftwf
 
 {
-    private const string LibraryName = "runtimes//win-x64//native//libfftw3f-3.dll";
+    private const string LibraryName = "libfftw3f-3";
 
     /// <summary>
     /// Allocates FFTW-optimized unmanaged memory

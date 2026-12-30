@@ -1,0 +1,19 @@
+Vorcyc.Mathematics.Extensions.FFTW third-party notices
+
+The managed wrapper in this package is licensed under the MIT License.
+See LICENSE.
+
+This package does not redistribute FFTW. It loads the native FFTW libraries
+at runtime:
+
+- libfftw3-3.dll
+- libfftw3f-3.dll
+
+Install those libraries yourself. Official builds and source:
+https://www.fftw.org/
+
+FFTW is Copyright (c) 2003, 2007-14 Matteo Frigo
+Copyright (c) 2003, 2007-14 Massachusetts Institute of Technology
+
+FFTW is licensed under the GNU General Public License, version 2 or (at your
+option) any later version. The GPL text is in COPYING.

@@ -6,7 +6,7 @@ Location: [首页](HOME_zh) / [CUDA 扩展](Module_Extensions_Cuda_zh)
 
 > 程序集名：Vorcyc.Mathematics.Extensions.Cuda  
 > 命名空间：Vorcyc.Mathematics.Extensions.Cuda  
-> 包版本：0.12.2  
+> 包版本：0.12.3  
 > 依赖：Vorcyc.Mathematics。没有本地 DLL。
 
 主包仍然只在 CPU 上计算。`ComputingContext` 没有改，也没有 GPU 模式。这些类型不替换 `FftFp32` 或 `RealFftFp32`。主包不带 CUDA 的原因见 [GPU 策略说明](Module_GPU_Policy_zh)。
